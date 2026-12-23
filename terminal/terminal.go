@@ -12,8 +12,11 @@ import (
 
 // Options for one drawing. The zero value gives Unicode text without colour codes and without a width limit.
 type Options struct {
-	Layout     lines.Options
-	Width      int // columns the drawing should fit, 0 means no limit
+	Layout lines.Options
+	// Width is the columns that the drawing should fit, 0 means no limit. A drawing that is wider gets other places
+	// for its boxes and narrower labels, which break at spaces and, in a word that is too long, after slashes. One
+	// that still does not fit keeps its natural size.
+	Width      int
 	Characters Characters
 	Coloring   Coloring
 	// TextWidth returns the cells one character takes, with its accents or as a whole emoji. Nil counts wide

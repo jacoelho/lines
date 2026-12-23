@@ -17,6 +17,7 @@ const (
 	crossCost    = 90
 	extentCost   = 6
 	endCost      = 45         // beside the short side of a bar
+	tooWideCost  = 250        // for each gap between boxes that a draft is wider than its limit
 	draftLimit   = 150        // items up to which crossings are counted
 	draftWork    = 10_000_000 // moves times links, which bounds the search where crossings are counted
 )
@@ -39,12 +40,40 @@ type draft struct {
 	ends  [][2]pieceIndex
 	of    [][]joinIndex
 	bars  []bar // by pieceIndex
+	room  room
 	boxes []box // by joinIndex
 	// crossings counts the joins that each join crosses, by joinIndex. A draft of more than draftLimit pieces
 	// has none.
 	crossings []int
 	crossed   bitRows
 	next      bitRows // what crossed becomes if the move is accepted, by position among the moved joins
+}
+
+// room is the width that a draft should stay within.
+type room struct {
+	limit   int // 0 for none
+	gap     int
+	widths  []int // by pieceIndex
+	columns []int // the widest piece of each column, reused between calls
+}
+
+// excess returns how far the columns of a draft go past the limit. low and high are its first and last column.
+func (r *room) excess(at []place, low, high int) int {
+	if r.limit <= 0 {
+		return 0
+	}
+	n := high - low + 1
+	r.columns = append(r.columns[:0], make([]int, n)...)
+	for i, p := range at {
+		r.columns[p.col-low] = max(r.columns[p.col-low], r.widths[i])
+	}
+	width := 0 // a gap more than between the columns, for lines beside the outer ones
+	for _, w := range r.columns {
+		if w > 0 {
+			width += w + r.gap
+		}
+	}
+	return max(0, width-r.limit)
 }
 
 // box is the rectangle of cells that a join spans, in four lanes of 16 bits: its least column and row, and
@@ -146,9 +175,10 @@ func (pl *placer) barOf(i graph.ItemIndex) bar {
 	return standing
 }
 
-// freely places one part in two dimensions, near what each item is joined to. It moves items over a
+// freely places one part in two dimensions, near what each item is joined to and if possible within a width,
+// where 0 is no limit. It moves items over a
 // grid of places and accepts a worse draft less and less often, then gives rows and columns their sizes.
-func (pl *placer) freely(p part) (settled, error) {
+func (pl *placer) freely(p part, width int) (settled, error) {
 	if at, ok := pl.found[p.items[0]]; ok {
 		return pl.measure(at, p), nil
 	}
@@ -157,6 +187,10 @@ func (pl *placer) freely(p part) (settled, error) {
 		bars[i] = pl.barOf(item)
 	}
 	d := &draft{of: make([][]joinIndex, len(p.items)), bars: bars}
+	d.room = room{limit: width, gap: pl.columnGap(), widths: make([]int, len(p.items))}
+	for i, item := range p.items {
+		d.room.widths[i] = pl.size[item].Width
+	}
 	index := make(map[graph.ItemIndex]pieceIndex, len(p.items))
 	for i, item := range p.items {
 		index[item] = pieceIndex(i)
@@ -342,6 +376,9 @@ func (d *draft) cost(i, j pieceIndex, moved []joinIndex, limit int) int {
 			hi = place{max(hi.col, p.col), max(hi.row, p.row)}
 		}
 		total += extentCost * (hi.col - lo.col + 1) * (hi.row - lo.row + 1)
+		if total <= limit {
+			total += tooWideCost * d.room.excess(d.at, lo.col, hi.col) / d.room.gap
+		}
 	}
 	for _, e := range moved {
 		if total > limit {
@@ -461,6 +498,9 @@ func turn(a, b, c place) int {
 	return 0
 }
 
+// columnGap is the least distance between two columns.
+func (pl *placer) columnGap() int { return pl.p.Gap.Width + int(pl.attempt.Spread)*pl.grid.X }
+
 // measure gives each column the width of its widest item and each row the height of its highest.
 func (pl *placer) measure(at []place, p part) settled {
 	xs, ys := distinct(at, func(p place) int { return p.col }), distinct(at, func(p place) int { return p.row })
@@ -481,7 +521,7 @@ func (pl *placer) measure(at []place, p part) settled {
 	}
 	gapX, gapY := make([]int, len(xs)), make([]int, len(ys))
 	for c := range gapX {
-		gapX[c] = pl.p.Gap.Width + int(pl.attempt.Spread)*pl.grid.X
+		gapX[c] = pl.columnGap()
 	}
 	for r := range gapY {
 		gapY[r] = pl.p.Gap.Height + int(pl.attempt.Spread)*pl.grid.Y

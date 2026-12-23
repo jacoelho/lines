@@ -27,27 +27,14 @@ type Drawing struct {
 
 var defaultSeeds = []uint64{1, 2, 3}
 
-// tooWide says what happens to a drawing that is wider than its limit.
-type tooWide uint8
-
-const (
-	kept tooWide = iota
-	refused
-)
-
-// Arrange lays the graph out once for each seed. A result within maxWidth goes before a wider one, 0 is no limit.
-func Arrange(ctx context.Context, p *graph.Problem, seeds []uint64, maxWidth int) (Drawing, error) {
-	d, _, err := arrange(ctx, p, seeds, maxWidth, kept)
+// Arrange lays the graph out once for each seed at its natural size. A graph without seeds gets the default ones.
+func Arrange(ctx context.Context, p *graph.Problem, seeds []uint64) (Drawing, error) {
+	d, _, err := Fit(ctx, p, seeds, 0)
 	return d, err
 }
 
-// Fit returns what Arrange does when that is within maxWidth, and otherwise reports false. It takes less work
-// than Arrange, because it routes no links between boxes that take more than the width.
+// Fit lays the graph out within maxWidth, 0 is no limit, and reports false when it finds no such drawing.
 func Fit(ctx context.Context, p *graph.Problem, seeds []uint64, maxWidth int) (Drawing, bool, error) {
-	return arrange(ctx, p, seeds, maxWidth, refused)
-}
-
-func arrange(ctx context.Context, p *graph.Problem, seeds []uint64, maxWidth int, wide tooWide) (Drawing, bool, error) {
 	if len(seeds) == 0 {
 		seeds = defaultSeeds
 	}
@@ -56,7 +43,7 @@ func arrange(ctx context.Context, p *graph.Problem, seeds []uint64, maxWidth int
 	seeds = slices.Compact(seeds)
 
 	results, errs := make([][]Drawing, len(seeds)), make([]error, len(seeds))
-	each(len(seeds), len(seeds), func(i int) { results[i], errs[i] = attempt(ctx, p, seeds[i], maxWidth, wide) })
+	each(len(seeds), len(seeds), func(i int) { results[i], errs[i] = attempt(ctx, p, seeds[i], maxWidth) })
 	for _, err := range errs {
 		if err != nil && !refuses(err) {
 			return Drawing{}, false, err
@@ -64,12 +51,12 @@ func arrange(ctx context.Context, p *graph.Problem, seeds []uint64, maxWidth int
 	}
 	tried := slices.Concat(results...)
 	if len(tried) == 0 {
-		if wide == kept {
+		if maxWidth <= 0 {
 			return Drawing{}, false, errs[0]
 		}
 		return Drawing{}, false, nil
 	}
-	chosen, err := improve(ctx, p, choose(p, tried, maxWidth), maxWidth)
+	chosen, err := improve(ctx, p, choose(p, tried), maxWidth)
 	if err != nil {
 		return Drawing{}, false, err
 	}
@@ -105,10 +92,9 @@ func each(n, workers int, do func(int)) {
 const maxLayeredSum = 120
 
 // tryLayers draws a graph without a direction also in layers to the right and downwards, and returns the best
-// of those that have fewer bends than the free one and are better. It leaves large graphs as they are, and free
-// drawings that are wider than maxWidth.
+// of those that have fewer bends than the free one and are better. It leaves large graphs as they are.
 func tryLayers(ctx context.Context, p *graph.Problem, free Drawing, seeds []uint64, maxWidth int) (Drawing, error) {
-	if len(p.Links) > maxImprovedLinks || !fits(free.Size.Width, maxWidth) {
+	if len(p.Links) > maxImprovedLinks {
 		return free, nil
 	}
 	before := measure(p, free)
@@ -126,14 +112,14 @@ func tryLayers(ctx context.Context, p *graph.Problem, free Drawing, seeds []uint
 		if errs[i] != nil {
 			return Drawing{}, errs[i]
 		}
-		if found[i] && measure(p, d).improves(before, maxWidth) {
+		if found[i] && measure(p, d).improves(before) {
 			better = append(better, d)
 		}
 	}
 	if len(better) == 0 {
 		return free, nil
 	}
-	return choose(p, better, maxWidth), nil
+	return choose(p, better), nil
 }
 
 // inLayers returns the improved drawing of a graph in layers along a direction. It reports false when the
@@ -148,14 +134,14 @@ func inLayers(
 	}
 	layered := *p
 	layered.Direction = flow
-	tried, err := attempt(ctx, &layered, seed, maxWidth, refused)
+	tried, err := attempt(ctx, &layered, seed, maxWidth)
 	if err != nil && !refuses(err) {
 		return Drawing{}, false, err
 	}
 	if len(tried) == 0 {
 		return Drawing{}, false, nil
 	}
-	d := choose(&layered, tried, maxWidth)
+	d := choose(&layered, tried)
 	if score.Sum(named(p, d), p.Gap.Width, p.Gap.Height) > mostSum {
 		return Drawing{}, false, nil
 	}
@@ -173,7 +159,7 @@ func refuses(err error) bool {
 // links apart. It gives up on links that share a line when more distance does not help. It tries fewer
 // distances for a large graph. It returns every drawing that it made and did not refuse, also with the
 // *lines.InvalidError of a distance at which the graph is too large.
-func attempt(ctx context.Context, p *graph.Problem, seed uint64, maxWidth int, wide tooWide) ([]Drawing, error) {
+func attempt(ctx context.Context, p *graph.Problem, seed uint64, maxWidth int) ([]Drawing, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -188,25 +174,22 @@ func attempt(ctx context.Context, p *graph.Problem, seed uint64, maxWidth int, w
 	var tried []Drawing
 	shared := math.MaxInt
 	for _, spread := range spreads {
-		rects, err := place.Place(ctx, p, place.Attempt{Seed: seed, Spread: spread})
+		rects, err := place.Place(ctx, p, place.Attempt{Seed: seed, Spread: spread, Width: maxWidth})
 		if err != nil {
 			return tried, err
 		}
-		if wide == refused && !fits(width(rects), maxWidth) {
-			continue
+		if !fits(width(rects), maxWidth) {
+			break
 		}
 		routed, err := route.Route(ctx, p, rects, flows)
 		if err != nil {
 			return tried, err
 		}
 		d := trim(p, rects, routed)
-		narrow := fits(d.Size.Width, maxWidth)
-		if narrow || wide == kept {
-			tried = append(tried, d)
-		}
-		if !narrow {
+		if !fits(d.Size.Width, maxWidth) {
 			continue
 		}
+		tried = append(tried, d)
 		g := named(p, d)
 		before := shared
 		shared = score.Shared(g)
@@ -232,11 +215,7 @@ func width(rects []graph.Rect) int {
 	return right - left
 }
 
-func choose(p *graph.Problem, from []Drawing, maxWidth int) Drawing {
-	over := func(d Drawing) bool { return !fits(d.Size.Width, maxWidth) }
-	if narrow := slices.DeleteFunc(slices.Clone(from), over); len(narrow) > 0 {
-		from = narrow
-	}
+func choose(p *graph.Problem, from []Drawing) Drawing {
 	drawings := make([]graph.Drawing, len(from))
 	for i, d := range from {
 		drawings[i] = named(p, d)
