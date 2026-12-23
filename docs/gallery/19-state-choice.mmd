@@ -1,0 +1,17 @@
+stateDiagram-v2
+%% title: State: choice, fork, join and a note
+%% check: A diamond for the choice, bars for the fork and the join, and a note beside Check.
+  state decide <<choice>>
+  state split <<fork>>
+  state together <<join>>
+  [*] --> Check
+  note right of Check : Runs every night
+  Check --> decide
+  decide --> Failed : errors
+  decide --> split : clean
+  split --> Copy
+  split --> Index
+  Copy --> together
+  Index --> together
+  together --> [*]
+  Failed --> [*]

@@ -1,0 +1,17 @@
+flowchart LR
+  subgraph web
+    shop
+    admin
+  end
+  subgraph back
+    api --> auth
+    api --> orders
+  end
+  subgraph data
+    db
+    cache
+  end
+  shop --> api
+  admin --> api
+  orders --> db
+  auth --> cache

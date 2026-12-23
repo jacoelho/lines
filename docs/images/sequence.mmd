@@ -1,0 +1,13 @@
+sequenceDiagram
+  participant B as Browser
+  participant S as Server
+  participant D as Database
+  B->>+S: Log in
+  S->>+D: Find the account
+  D-->>-S: Account
+  alt password matches
+    S-->>B: Session cookie
+  else password is wrong
+    S-->>B: Error 401
+  end
+  deactivate S

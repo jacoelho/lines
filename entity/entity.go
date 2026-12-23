@@ -1,0 +1,156 @@
+// Package entity describes entity-relationship diagrams: tables of attributes, joined by relations.
+package entity
+
+import (
+	"cmp"
+	"context"
+	"strings"
+
+	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/internal/figure"
+	"github.com/jacoelho/lines/internal/layout/graph"
+)
+
+// Diagram is an entity-relationship diagram. IDs are unique over entities.
+type Diagram struct {
+	Title     string
+	Direction lines.Direction
+	Entities  []Entity
+	Relations []Relation
+}
+
+// Entity is a table with a row for each attribute.
+type Entity struct {
+	ID         string
+	Label      string // empty shows the ID
+	Attributes []Attribute
+	Style      lines.Style
+}
+
+// Attribute is one row of an entity.
+type Attribute struct {
+	Type, Name string
+	Keys       []Key
+	Comment    string
+}
+
+// Key marks an attribute that identifies a row.
+type Key int
+
+// The keys.
+const (
+	PrimaryKey Key = iota + 1
+	ForeignKey
+	UniqueKey
+)
+
+// Relation joins two entities. An empty ID becomes "from->to", then "from->to#2" for the next one.
+type Relation struct {
+	ID                             string
+	From, To                       string
+	FromCardinality, ToCardinality Cardinality
+	Kind                           Kind
+	Label                          string
+}
+
+// Kind says whether the relation is part of the identity of its entities.
+type Kind int
+
+// The kinds of relation.
+const (
+	Identifying Kind = iota
+	NonIdentifying
+)
+
+// Cardinality is the number of rows at one end that belong to a row at the other.
+type Cardinality int
+
+// The cardinalities.
+const (
+	ExactlyOne Cardinality = iota
+	ZeroOrOne
+	OneOrMore
+	ZeroOrMore
+)
+
+var keyNames = map[Key]string{PrimaryKey: "PK", ForeignKey: "FK", UniqueKey: "UK"}
+
+var strokes = map[Kind]lines.Stroke{Identifying: lines.Solid, NonIdentifying: lines.Dashed}
+
+var signs = map[Cardinality]struct {
+	marker  lines.Marker
+	written string
+}{
+	ExactlyOne: {lines.OneMarker, "1"},
+	ZeroOrOne:  {lines.ZeroOrOneMarker, "0..1"},
+	OneOrMore:  {lines.OneOrMoreMarker, "1..*"},
+	ZeroOrMore: {lines.ZeroOrMoreMarker, "0..*"},
+}
+
+// Arrange places the entity diagram for a medium.
+func (d Diagram) Arrange(ctx context.Context, m lines.Medium, o lines.Options) (lines.Scene, error) {
+	f := figure.Figure{Title: d.Title, Direction: d.Direction}
+	for _, e := range d.Entities {
+		content, err := sections(e)
+		if err != nil {
+			return lines.Scene{}, err
+		}
+		f.Add(figure.Box{ID: e.ID, Parent: graph.NoItem, Style: e.Style, Sections: content, Look: figure.Table})
+	}
+	for _, r := range d.Relations {
+		name := figure.EdgeName(r.ID, r.From, r.To)
+		stroke, err := figure.Lookup(strokes, r.Kind, name)
+		if err != nil {
+			return lines.Scene{}, err
+		}
+		from, err := figure.Lookup(signs, r.FromCardinality, name)
+		if err != nil {
+			return lines.Scene{}, err
+		}
+		to, err := figure.Lookup(signs, r.ToCardinality, name)
+		if err != nil {
+			return lines.Scene{}, err
+		}
+		edge := figure.Edge{ID: r.ID, From: r.From, To: r.To, Stroke: stroke, Texts: []figure.Text{{Text: r.Label}}}
+		if m.Cardinality == lines.Written {
+			edge.Texts = append(edge.Texts,
+				figure.Text{Text: from.written, At: graph.NearFrom}, figure.Text{Text: to.written, At: graph.NearTo})
+		} else {
+			edge.Tail, edge.Head = from.marker, to.marker
+		}
+		f.Edges = append(f.Edges, edge)
+	}
+	return f.Arrange(ctx, m, o)
+}
+
+func sections(e Entity) ([]figure.Section, error) {
+	header := figure.Label(cmp.Or(e.Label, e.ID))
+	if len(e.Attributes) == 0 {
+		return header, nil
+	}
+	var keyed, commented bool
+	for _, a := range e.Attributes {
+		keyed = keyed || len(a.Keys) > 0
+		commented = commented || a.Comment != ""
+	}
+	var body figure.Section
+	for _, a := range e.Attributes {
+		cells := []figure.Cell{{Text: a.Type, Role: lines.MutedText}, {Text: a.Name, Role: lines.MemberText}}
+		if keyed {
+			names := make([]string, len(a.Keys))
+			for i, key := range a.Keys {
+				name, err := figure.Lookup(keyNames, key, e.ID)
+				if err != nil {
+					return nil, err
+				}
+				names[i] = name
+			}
+			cells = append(cells, figure.Cell{Text: strings.Join(names, ", "), Role: lines.MutedText})
+		}
+		if commented {
+			cells = append(cells, figure.Cell{Text: a.Comment, Role: lines.MutedText})
+		}
+		body = append(body, figure.Row{Cells: cells})
+	}
+	return append(header, body), nil
+}

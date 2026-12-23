@@ -1,0 +1,11 @@
+classDiagram
+%% title: Class: relations
+%% check: Hollow triangle for inheritance and realisation, filled diamond for composition, open diamond for aggregation, arrow for association and dependency. Dotted for realisation and dependency.
+  direction LR
+  Animal <|-- Dog : inheritance
+  Shape <|.. Circle : realisation
+  Car *-- Engine : composition
+  Team o-- Player : aggregation
+  Order --> Customer : association
+  Report ..> Printer : dependency
+  Left -- Right : link

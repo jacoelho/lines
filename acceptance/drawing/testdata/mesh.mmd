@@ -1,0 +1,11 @@
+flowchart
+  web --> api
+  api --> auth
+  api --> orders
+  api --> stock
+  orders --> db
+  stock --> db
+  orders --> queue
+  queue --> mail
+  auth --> users
+  users --> db

@@ -1,1 +1,136 @@
 # lines
+
+`lines` is a Go library that draws diagrams as SVG, PNG or terminal text. A diagram is a Go value or Mermaid text. The library runs without a browser, and its only dependencies are `golang.org/x/image` and `golang.org/x/text`.
+
+![A flowchart of a web shop, with a decision, a database and a container](docs/images/flowchart.png)
+
+The library is new and has no tagged release, so its API can change.
+
+## Install
+
+The library needs Go 1.27 or later.
+
+```sh
+go get github.com/jacoelho/lines
+```
+
+## Draw a diagram
+
+This program reads Mermaid text, writes `diagram.svg` and prints the same diagram:
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"os"
+	"strings"
+
+	"github.com/jacoelho/lines/mermaid"
+	"github.com/jacoelho/lines/svg"
+	"github.com/jacoelho/lines/terminal"
+)
+
+func main() {
+	ctx := context.Background()
+	d, err := mermaid.Parse("flowchart LR\n  A[Read] --> B[Arrange] --> C[Render]", mermaid.Options{})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	image, err := svg.Render(ctx, d, svg.Options{})
+	if err != nil {
+		log.Fatal(err)
+	}
+	if err := os.WriteFile("diagram.svg", image.Data, 0o644); err != nil {
+		log.Fatal(err)
+	}
+
+	text, err := terminal.Render(ctx, d, terminal.Options{Width: 80})
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(strings.Join(text.Lines, "\n"))
+}
+```
+
+It prints:
+
+```text
+┌──────┐    ┌─────────┐    ┌────────┐
+│ Read ├───▶│ Arrange ├───▶│ Render │
+└──────┘    └─────────┘    └────────┘
+```
+
+A program can also build the diagram itself. This value is a flowchart with two nodes:
+
+```go
+d := flowchart.Diagram{
+	Direction: lines.Right,
+	Nodes: []flowchart.Node{
+		{ID: "read", Label: "Read"},
+		{ID: "ok", Label: "Valid?", Shape: flowchart.Diamond},
+	},
+	Edges: []flowchart.Edge{{From: "read", To: "ok", Label: "text"}},
+}
+image, err := png.Render(ctx, d, png.Options{Scale: 3})
+```
+
+## Choose a diagram
+
+| Diagram | Package | Mermaid keyword |
+| --- | --- | --- |
+| Flowchart | `flowchart` | `flowchart`, `graph` |
+| Sequence | `sequence` | `sequenceDiagram` |
+| Class | `class` | `classDiagram` |
+| State | `state` | `stateDiagram-v2`, `stateDiagram` |
+| Entity relationship | `entity` | `erDiagram` |
+
+### Sequence
+
+![A login, with messages between a browser, a server and a database](docs/images/sequence.png)
+
+### Class
+
+![An interface with two classes that implement it, and a canvas that shows shapes](docs/images/class.png)
+
+### State
+
+![The states of a document, from draft to published](docs/images/state.png)
+
+### Entity relationship
+
+![Customers, orders, order lines and products as tables](docs/images/entity.png)
+
+The Mermaid text of each image is beside it in [docs/images](docs/images).
+
+## Choose an output
+
+| Package | Result | Notes |
+| --- | --- | --- |
+| `svg` | SVG document | Theme colours are CSS variables that start with `--lines-`. Each node and edge has its ID in `data-id`. |
+| `png` | PNG image | One drawing unit becomes two pixels unless `Scale` says otherwise. |
+| `terminal` | One string for each row | `Width` sets the columns to fit. ASCII characters and colour codes are optional. |
+
+Each output arranges the diagram again for its own text sizes. A terminal drawing that cannot fit `Width` keeps its natural size.
+
+## Know the limits
+
+- **Mermaid syntax:** `mermaid.Parse` refuses text that it does not support. The error is a `*mermaid.Error` with the line, the column and the statement.
+- **Large graphs:** a flowchart with 200 nodes and 500 edges takes about 0.7 seconds to draw. Many edges that end at one node take much longer. The context passed to `Render` can stop the work. A drawing that would need too much memory, such as a chain of thousands of nodes, is refused with a `*lines.InvalidError`.
+- **Processors:** the library builds for 64-bit processors only.
+- **Fonts:** Chinese, Japanese and Korean text in a PNG needs a font in `Options.Fonts`. Without one, `png.Render` returns a `*png.GlyphError`.
+- **Layout:** some drawings keep a defect, such as an edge that runs through a box. The result lists each one in `Warnings`.
+
+## Read more
+
+- [Architecture](ARCHITECTURE.md): phases, packages and design decisions
+- [Gallery](docs/gallery): 22 diagrams that show each feature. `go run docs/gallery/gallery.go` draws them on one page, `docs/gallery/gallery.html`
+
+Run `make check` to check formatting, lint and tests. Run `go run docs/images/samples.go` to draw the images on this page again.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The emoji font has its own licence, the [SIL Open Font License](internal/typeface/emoji/OFL.txt).

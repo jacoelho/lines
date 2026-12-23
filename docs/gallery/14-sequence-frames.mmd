@@ -1,0 +1,30 @@
+sequenceDiagram
+%% title: Sequence: frames
+%% check: Frames alt, loop, opt, par, critical and break hold their messages. Loop is inside alt. Dashed lines separate the branches.
+  participant A as App
+  participant B as Broker
+  participant C as Consumer
+  alt connected
+    A->>B: Publish
+    loop every message
+      B->>C: Deliver
+    end
+  else offline
+    A->>A: Store
+  end
+  opt tracing is on
+    A->>B: Trace
+  end
+  par to the consumer
+    B->>C: Notify
+  and to the app
+    B->>A: Acknowledge
+  end
+  critical commit
+    C->>B: Commit
+  option timeout
+    C->>C: Roll back
+  end
+  break queue is full
+    B->>A: Refuse
+  end

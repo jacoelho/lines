@@ -1,0 +1,13 @@
+stateDiagram-v2
+%% title: State: parallel regions
+%% check: Keyboard has two regions with a line between them, and each region has its own start dot.
+  [*] --> Keyboard
+  state Keyboard {
+    [*] --> NumOff
+    NumOff --> NumOn : num lock
+    NumOn --> NumOff : num lock
+    --
+    [*] --> CapsOff
+    CapsOff --> CapsOn : caps lock
+    CapsOn --> CapsOff : caps lock
+  }

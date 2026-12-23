@@ -1,0 +1,7 @@
+flowchart TB
+%% title: Flowchart: top to bottom
+%% check: The flow goes down. The edge back to Edit does not cross a box.
+  edit[Edit] --> test{Tests pass?}
+  test -->|no| edit
+  test -->|yes| review[Review] --> merge[Merge]
+  review -->|changes| edit

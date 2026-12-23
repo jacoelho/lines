@@ -1,0 +1,12 @@
+flowchart
+%% title: Flowchart: no direction
+%% check: This library places the nodes freely, because the text names no direction. No boxes overlap.
+  api[API] --> auth[Auth]
+  api --> orders[Orders]
+  api --> stock[Stock]
+  orders --> db[(Database)]
+  stock --> db
+  auth --> cache[(Cache)]
+  orders --> bus[Event bus]
+  bus --> mail[Mail]
+  bus --> audit[Audit]

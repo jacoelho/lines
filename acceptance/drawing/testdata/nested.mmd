@@ -1,0 +1,13 @@
+flowchart LR
+  user --> db
+  user --> vpc
+  subgraph cloud
+    subgraph vpc
+      subgraph net
+        api --> db[(Orders)]
+      end
+      cache
+    end
+  end
+  api -.-> cache
+  cache ==> log

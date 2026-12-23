@@ -1,0 +1,118 @@
+package entity_test
+
+import (
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+	"unicode/utf8"
+
+	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/acceptance/drawing"
+	"github.com/jacoelho/lines/entity"
+	"github.com/jacoelho/lines/terminal"
+)
+
+func onBorder(p lines.Point, r lines.Rect) bool {
+	right, bottom := r.X+r.Width, r.Y+r.Height
+	within := p.X >= r.X && p.X <= right && p.Y >= r.Y && p.Y <= bottom
+	return within && (p.X == r.X || p.X == right || p.Y == r.Y || p.Y == bottom)
+}
+
+func TestEntityIsATableWithItsRelationsAtTheBorder(t *testing.T) {
+	d := parse(t, drawing.Sample(t, "entity"))
+	if _, ok := d.(entity.Diagram); !ok {
+		t.Fatalf("got a %T, want an entity.Diagram", d)
+	}
+
+	lines := renderAll(t, d).terminal.Lines
+	id := slices.IndexFunc(lines, regexp.MustCompile(`\bstring\b.*\bid\b.*\bPK\b.*\border number\b`).MatchString)
+	customer := slices.IndexFunc(lines, regexp.MustCompile(`\bcustomer_id\b`).MatchString)
+	if id < 0 {
+		t.Errorf("no terminal row holds string, id, PK and order number in this order:\n%s", strings.Join(lines, "\n"))
+	}
+	if customer <= id {
+		t.Errorf("customer_id is in row %d, want it below id in row %d:\n%s", customer, id, strings.Join(lines, "\n"))
+	}
+
+	s := arrange(t, d)
+	for _, l := range s.Lines {
+		if len(l.Points) < 2 {
+			t.Errorf("line %s has %d points, want 2 or more", l.ID, len(l.Points))
+			continue
+		}
+		if from := box(t, s, l.From).Rect; !onBorder(l.Points[0], from) {
+			t.Errorf("line %s starts at %v, want it on the border of %s %+v", l.ID, l.Points[0], l.From, from)
+		}
+		if to := box(t, s, l.To).Rect; !onBorder(l.Points[len(l.Points)-1], to) {
+			t.Errorf("line %s ends at %v, want it on the border of %s %+v", l.ID, l.Points[len(l.Points)-1], l.To, to)
+		}
+	}
+	sameContent(t, drawing.FromScene(s), expected)
+}
+
+func TestCommentWithSeveralLinesMakesItsRowTaller(t *testing.T) {
+	d := entity.Diagram{Entities: []entity.Entity{{ID: "a", Attributes: []entity.Attribute{
+		{Type: "int", Name: "id", Comment: "first\nsecond"}, {Type: "int", Name: "next"},
+	}}}}
+	out := renderAll(t, d).terminal.Lines
+	row := func(word string) int {
+		return slices.IndexFunc(out, func(line string) bool { return strings.Contains(line, word) })
+	}
+	if first := row("first"); first < 0 || row("second") != first+1 || row("next") <= first+1 {
+		t.Errorf("first, second and next are in rows %d, %d and %d, want them one below the other:\n%s",
+			first, row("second"), row("next"), strings.Join(out, "\n"))
+	}
+}
+
+func TestCardinalityStandsAtItsOwnEntity(t *testing.T) {
+	d := parse(t, "erDiagram\n  CUSTOMER ||--o{ ORDER : places\n  A |o..|{ B : has\n")
+	s := arrange(t, d)
+
+	first, atCustomer, atOrder := between(t, s, "CUSTOMER", "ORDER")
+	second, atA, atB := between(t, s, "A", "B")
+	for _, c := range []struct {
+		id        string
+		got, want lines.Marker
+	}{
+		{"CUSTOMER", atCustomer.marker, lines.OneMarker},
+		{"ORDER", atOrder.marker, lines.ZeroOrMoreMarker},
+		{"A", atA.marker, lines.ZeroOrOneMarker},
+		{"B", atB.marker, lines.OneOrMoreMarker},
+	} {
+		if c.got != c.want {
+			t.Errorf("got marker %v at %s, want %v", c.got, c.id, c.want)
+		}
+	}
+	if first.Stroke != lines.Solid {
+		t.Errorf("CUSTOMER and ORDER: got stroke %v, want Solid (%v)", first.Stroke, lines.Solid)
+	}
+	if second.Stroke != lines.Dashed {
+		t.Errorf("A and B: got stroke %v, want Dashed (%v)", second.Stroke, lines.Dashed)
+	}
+
+	drawing, err := terminal.Render(t.Context(), d, terminal.Options{})
+	if err != nil {
+		t.Fatalf("terminal.Render failed: %v", err)
+	}
+	picture := strings.Join(drawing.Lines, "\n")
+	signs := map[string][]lines.Rect{}
+	for y, line := range drawing.Lines {
+		for _, at := range regexp.MustCompile(`[01]\.\.[1*]|1`).FindAllStringIndex(line, -1) {
+			sign := line[at[0]:at[1]]
+			signs[sign] = append(signs[sign], lines.Rect{X: utf8.RuneCountInString(line[:at[0]]), Y: y, Width: len(sign), Height: 1})
+		}
+	}
+	for sign, own := range map[string]string{"1": "CUSTOMER", "0..*": "ORDER", "0..1": "A", "1..*": "B"} {
+		if len(signs[sign]) != 1 {
+			t.Errorf("the terminal shows %q %d times, want once:\n%s", sign, len(signs[sign]), picture)
+			continue
+		}
+		near := gap(signs[sign][0], drawing.Nodes[own])
+		for _, other := range []string{"CUSTOMER", "ORDER", "A", "B"} {
+			if far := gap(signs[sign][0], drawing.Nodes[other]); far < near {
+				t.Errorf("%q is %d cells from %s and %d from %s, want %s nearest:\n%s", sign, near, own, far, other, own, picture)
+			}
+		}
+	}
+}

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Drawing gallery</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 1500px; padding: 24px; color: #1f2430; background: #fff; }
+  nav { columns: 3 280px; margin-bottom: 32px; }
+  nav a { display: block; }
+  section { border-top: 1px solid #ccd; padding: 16px 0 32px; }
+  h2 { margin: 0; font-size: 20px; }
+  .check { margin: 4px 0 16px; max-width: 80ch; }
+  .drawings { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 24px; align-items: start; }
+  figure { margin: 0; }
+  figcaption { font-weight: 600; margin-bottom: 8px; }
+  img { max-width: 100%; border: 1px solid #dde; }
+  pre { overflow-x: auto; background: #f5f6fa; padding: 12px; font: 13px/1.2 Menlo, monospace; }
+  .warning { color: #a01818; font-weight: 600; }
+</style>
+<h1>Drawing gallery</h1>
+<p>Each sample states what to check.</p>
+<p>In the terminal drawings, a border can look shifted beside a shape symbol, because the browser takes the symbol from a wider font. Check the alignment in a real terminal.</p>
+<nav>{{range .}}<a href="#{{.Name}}">{{.Title}}</a>{{end}}</nav>
+{{range .}}
+<section id="{{.Name}}">
+  <h2>{{.Title}}</h2>
+  <p class="check"><strong>Check:</strong> {{.Check}}</p>
+  {{range .Warnings}}<p class="warning">Warning from the layout: {{.}}</p>{{end}}
+  <div class="drawings">
+    <figure><figcaption>PNG</figcaption><img src="{{.PNG}}" alt="{{.Title}}, PNG" width="{{.Width}}"></figure>
+    <figure><figcaption>SVG</figcaption><img src="{{.SVG}}" alt="{{.Title}}, SVG"></figure>
+  </div>
+  <details><summary>Terminal</summary><pre>{{.Terminal}}</pre></details>
+  <details><summary>Mermaid text</summary><pre>{{.Source}}</pre></details>
+</section>
+{{end}}
+</html>

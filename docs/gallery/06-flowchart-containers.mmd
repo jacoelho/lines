@@ -1,0 +1,14 @@
+flowchart LR
+%% title: Flowchart: nested containers
+%% check: Data is inside Cloud. The edge from Admin ends at the border of Cloud. Data has its own direction, top to bottom.
+  user([User]) --> gateway
+  admin([Admin]) --> cloud
+  subgraph cloud [Cloud]
+    gateway[API gateway] --> orders[Orders]
+    subgraph data [Data]
+      direction TB
+      db[(Orders DB)] --> backup[(Backup)]
+    end
+    orders --> db
+  end
+  orders ==> mail[Mail service]

@@ -1,0 +1,12 @@
+sequenceDiagram
+%% title: Sequence: messages
+%% check: Order of the messages is the order of the text. Solid and dotted lines, a cross at the end of a lost message, and a message from Shop to itself.
+  participant C as Customer
+  participant S as Shop
+  participant P as Payment
+  C->>S: Place order
+  S->>S: Validate basket
+  S->>P: Charge card
+  P-->>S: Receipt
+  S-xC: Lost message
+  S-->>C: Confirmation

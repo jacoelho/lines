@@ -1,0 +1,11 @@
+flowchart TB
+  %% the way back is drawn too
+  a --> b["Step (2)"]; b --> c
+  c --> d
+  a -->|skip| c
+  a --> d
+  d -- again --> a
+  b --> e
+  e --> e
+  c --- f
+  x <--> y

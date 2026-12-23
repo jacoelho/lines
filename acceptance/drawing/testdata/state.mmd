@@ -1,0 +1,22 @@
+stateDiagram-v2
+  state pick <<choice>>
+  state split <<fork>>
+  state meet <<join>>
+  Idle : Waiting for work
+  [*] --> Idle
+  Idle --> Active : go
+  Active --> [*]
+  state Active {
+    [*] --> LampOff
+    LampOff --> LampOn : on
+    --
+    [*] --> FanOff
+    FanOff --> FanOn
+  }
+  Idle --> pick
+  pick --> split
+  split --> P
+  split --> Q
+  P --> meet
+  Q --> meet
+  note right of Idle : waiting

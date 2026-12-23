@@ -1,0 +1,15 @@
+erDiagram
+%% title: Entity: attributes
+%% check: Each attribute shows its type, name, keys and comment in one row, and the rows line up.
+  CUSTOMER {
+    int id PK
+    string email UK "login name"
+    string name
+  }
+  ORDER {
+    int id PK
+    int customer_id FK
+    date placed_at
+    decimal total "with tax"
+  }
+  CUSTOMER ||--o{ ORDER : places
