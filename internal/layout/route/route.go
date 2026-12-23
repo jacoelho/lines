@@ -19,7 +19,7 @@ const (
 	gapCost     cost = 120
 	bendCost    cost = 100
 	centreCost  cost = 36  // per step off the centre of a side, more than a step in an image so that a longer line to the centre wins
-	alongCost   cost = 12  // per step on a bar instead of centreCost, because lines may meet a bar anywhere
+	alongCost   cost = 12  // per step on a bar or a stretched box instead of centreCost, because lines may meet them anywhere
 	loopCost    cost = 24  // per step of a loop off the centre of a side, so that a shift costs less than another side
 	slopeCost   cost = 110 // per step instead of centreCost where a line would meet the outline at a slant
 	nearCost    cost = 5   // per cell
@@ -126,6 +126,7 @@ type router struct {
 	p          *graph.Problem
 	rects      []graph.Rect
 	flows      []lines.Direction // by LinkIndex
+	stretched  []bool            // by ItemIndex
 	grid       graph.Pitch
 	widestSign int
 	abreast    [][]graph.LinkIndex // by LinkIndex, the links with texts of a bundle that has three or more
@@ -145,6 +146,7 @@ type router struct {
 	// patience is the number of states after which a search prefers states near its goal, and may then
 	// miss the cheapest path.
 	patience int
+	searched int
 	stepX    cost
 	stepY    cost
 	delta    [headings]cell
@@ -390,8 +392,9 @@ type reached struct {
 
 // Result holds the points of each link and the rectangles of its texts, by LinkIndex.
 type Result struct {
-	Points [][]graph.Point
-	Texts  [][]graph.Rect
+	Points   [][]graph.Point
+	Texts    [][]graph.Rect
+	Searched int // states that the searches looked at, as a measure of the work
 }
 
 // maxSquares bounds the memory of one router, at about 90 bytes for each square.
@@ -400,9 +403,69 @@ const maxSquares = 4_000_000
 // Route finds a way for every link. The directions are those that the ends of each link follow. Boxes that
 // cover more grid squares than the limit are a *lines.InvalidError.
 func Route(ctx context.Context, p *graph.Problem, rects []graph.Rect, flows []lines.Direction) (Result, error) {
+	return Reroute(ctx, p, rects, flows, make([]bool, len(p.Items)), nil)
+}
+
+// Reroute finds a way for the links without points, for those that a box now blocks, and for those that the new
+// ways disturb. The others keep their points. Links may meet a stretched box, by ItemIndex, away from the centre
+// of a side at a low cost.
+func Reroute(
+	ctx context.Context, p *graph.Problem, rects []graph.Rect, flows []lines.Direction, stretched []bool, points [][]graph.Point,
+) (Result, error) {
 	r, err := newRouter(ctx, p, rects, flows)
 	if err != nil {
 		return Result{}, err
+	}
+	r.stretched = stretched
+	for i, along := range points {
+		if path := r.steps(r.moveEnds(graph.LinkIndex(i), along, -1, 0)); r.clear(graph.LinkIndex(i), path) {
+			r.record(graph.LinkIndex(i), path)
+		}
+	}
+	return r.settle()
+}
+
+// steps is the inverse of corners. It returns nil for a line that leaves the grid.
+func (r *router) steps(points []graph.Point) []step {
+	var path []step
+	for i, q := range points {
+		x, y := r.column(q.X), r.row(q.Y)
+		if q.X < r.origin.X || q.Y < r.origin.Y || x >= r.columns || y >= r.rows {
+			return nil
+		}
+		to := r.at(x, y)
+		if i == 0 {
+			path = append(path, step{at: to})
+			continue
+		}
+		h := right
+		switch before := points[i-1]; {
+		case q.X < before.X:
+			h = left
+		case q.Y > before.Y:
+			h = down
+		case q.Y < before.Y:
+			h = up
+		}
+		for last := len(path) - 1; path[last].at != to; last++ {
+			path[last].arms |= arm(h)
+			path = append(path, step{path[last].at + r.delta[h], arm(h.opposite())})
+		}
+	}
+	return path
+}
+
+// clear reports whether there is a path and no box stands in its way.
+func (r *router) clear(l graph.LinkIndex, path []step) bool {
+	return len(path) > 1 && !slices.ContainsFunc(path[1:len(path)-1], func(s step) bool { return !r.passable(l, s.at) })
+}
+
+// settle draws the links that have no path yet, and again those that are in each other's way.
+func (r *router) settle() (Result, error) {
+	p, rects := r.p, r.rects
+	stays := make([]bool, len(p.Links)) // although others are in its way
+	for i, path := range r.paths {
+		stays[i] = path != nil && r.disturbed(graph.LinkIndex(i))
 	}
 	order := make([]graph.LinkIndex, len(p.Links))
 	length := make([]int, len(p.Links))
@@ -414,7 +477,7 @@ func Route(ctx context.Context, p *graph.Problem, rects []graph.Rect, flows []li
 	slices.SortStableFunc(order, func(a, b graph.LinkIndex) int { return cmp.Compare(length[a], length[b]) })
 	for _, looped := range []bool{true, false} {
 		for _, i := range order {
-			if (p.Links[i].From == p.Links[i].To) != looped {
+			if r.paths[i] != nil || (p.Links[i].From == p.Links[i].To) != looped {
 				continue
 			}
 			if err := r.draw(i); err != nil {
@@ -434,9 +497,11 @@ func Route(ctx context.Context, p *graph.Problem, rects []graph.Rect, flows []li
 		if texts != nil {
 			r.eraseTexts(texts)
 		}
+		redrawn := false
 		if pass > 0 {
 			for _, i := range order {
-				if p.Links[i].From != p.Links[i].To && r.disturbed(i) {
+				if p.Links[i].From != p.Links[i].To && !stays[i] && r.disturbed(i) {
+					redrawn = true
 					r.remove(i)
 					if err := r.draw(i); err != nil {
 						return Result{}, err
@@ -452,39 +517,50 @@ func Route(ctx context.Context, p *graph.Problem, rects []graph.Rect, flows []li
 			break
 		}
 		for _, i := range order {
-			if p.Links[i].From != p.Links[i].To && r.underText(i) {
+			if p.Links[i].From != p.Links[i].To && !stays[i] && r.underText(i) {
+				redrawn = true
 				r.remove(i)
 				if err := r.draw(i); err != nil {
 					return Result{}, err
 				}
 			}
 		}
+		if pass > 0 && !redrawn {
+			break
+		}
 	}
 	r.eraseTexts(texts)
-	if texts, err = r.placeTexts(order); err != nil {
+	texts, err := r.placeTexts(order)
+	if err != nil {
 		return Result{}, err
 	}
-	res := Result{Points: make([][]graph.Point, len(p.Links)), Texts: texts}
+	res := Result{Points: make([][]graph.Point, len(p.Links)), Texts: texts, Searched: r.searched}
 	for i, path := range r.paths {
-		l, points := p.Links[i], r.corners(path)
-		last := len(points) - 1
-		points[0] = r.ownBorder(points[0], points[1], rects[l.From])
-		points[last] = r.ownBorder(points[last], points[last-1], rects[l.To])
-		res.Points[i] = points
+		res.Points[i] = r.moveEnds(graph.LinkIndex(i), r.corners(path), 0, -1)
 	}
 	return res, nil
 }
 
-// ownBorder moves the end of a link that runs into the box it belongs to. In cells a link leaves the far sides
-// beside the box, but starts on the border when it runs inwards.
-func (r *router) ownBorder(end, next graph.Point, box graph.Rect) graph.Point {
-	if r.grid.X == 1 && end.X == box.Right() && next.X < end.X {
-		end.X--
+// moveEnds moves the ends of a link that run into their own boxes, between two distances from the far sides. In
+// cells a link leaves the far sides beside the box, at 0, but is drawn from the border, at -1, when it runs inwards.
+func (r *router) moveEnds(l graph.LinkIndex, points []graph.Point, from, to int) []graph.Point {
+	if len(points) < 2 {
+		return points
 	}
-	if r.grid.Y == 1 && end.Y == box.Bottom() && next.Y < end.Y {
-		end.Y--
+	moved := func(end, next graph.Point, box graph.Rect) graph.Point {
+		if r.grid.X == 1 && end.X == box.Right()+from && end.X > box.X && next.X < end.X {
+			end.X = box.Right() + to
+		}
+		if r.grid.Y == 1 && end.Y == box.Bottom()+from && end.Y > box.Y && next.Y < end.Y {
+			end.Y = box.Bottom() + to
+		}
+		return end
 	}
-	return end
+	points = slices.Clone(points)
+	link, last := r.p.Links[l], len(points)-1
+	points[0] = moved(points[0], points[1], r.rects[link.From])
+	points[last] = moved(points[last], points[last-1], r.rects[link.To])
+	return points
 }
 
 func newRouter(ctx context.Context, p *graph.Problem, rects []graph.Rect, flows []lines.Direction) (*router, error) {
@@ -674,7 +750,7 @@ func (r *router) doors(l graph.LinkIndex, end, other graph.ItemIndex, role endRo
 		return slices.Contains(item.Rules, r.origin.Y+y*r.grid.Y-b.Y-(b.Height-item.Size.Height)/2)
 	}
 	offCentre := centreCost
-	if item.LongSides {
+	if item.LongSides || r.stretched[end] {
 		offCentre = alongCost
 	}
 	x0, x1 := r.column(b.X), r.column(b.Right())
@@ -913,6 +989,7 @@ func (r *router) draw(l graph.LinkIndex) error {
 		}
 	}
 	for n := 0; r.queue.size > 0; n++ {
+		r.searched++
 		if n%4096 == 0 {
 			if err := r.ctx.Err(); err != nil {
 				return err

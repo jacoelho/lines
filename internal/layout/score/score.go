@@ -38,16 +38,24 @@ func Best(drawings []graph.Drawing, gapX, gapY int) (int, []lines.Warning) {
 // Sum is the weighted sum of the measures of d. Less is better.
 func Sum(d graph.Drawing, gapX, gapY int) int {
 	gapX, gapY = max(gapX, 1), max(gapY, 1)
-	bends, length := 0, 0
+	length := 0
 	for _, e := range d.Edges {
-		bends += max(0, len(e.Points)-2)
 		for i := 1; i < len(e.Points); i++ {
 			a, b := e.Points[i-1], e.Points[i]
 			length += abs(a.X-b.X)*lengthWeight/gapX + abs(a.Y-b.Y)*lengthWeight/gapY
 		}
 	}
 	m := meetings(d)
-	return crossingWeight*m.crossings + sharedWeight*m.shared + bendWeight*bends + length + areaWeight*d.Width*d.Height/(gapX*gapY)
+	return crossingWeight*m.crossings + sharedWeight*m.shared + bendWeight*Bends(d) + length + areaWeight*d.Width*d.Height/(gapX*gapY)
+}
+
+// Bends counts the bends of all edges.
+func Bends(d graph.Drawing) int {
+	bends := 0
+	for _, e := range d.Edges {
+		bends += max(0, len(e.Points)-2)
+	}
+	return bends
 }
 
 type segment struct {

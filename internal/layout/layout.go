@@ -82,7 +82,10 @@ func arrange(ctx context.Context, p *graph.Problem, seeds []uint64, maxWidth int
 		}
 		return Drawing{}, false, nil
 	}
-	chosen := choose(p, tried, maxWidth)
+	chosen, err := improve(ctx, p, choose(p, tried, maxWidth), maxWidth)
+	if err != nil {
+		return Drawing{}, false, err
+	}
 	chosen.Defects = append(chosen.Defects, score.Overlaps(named(p, chosen))...)
 	return chosen, true, nil
 }

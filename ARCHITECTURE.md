@@ -52,7 +52,7 @@ lines/                      Diagram, Medium, Scene: the vocabulary shared by kin
 | `svg`, `png` | Encoding | `lines`, `internal/outline`, `internal/typeface`, `golang.org/x/image` |
 | `terminal` | Cell width of text, box-drawing characters, colour codes | `lines`, `golang.org/x/text/width` |
 | `internal/figure` | What the four graph kinds share: checks, box contents, wrapping to a width, scene building | `lines`, `internal/layout` and its `graph`, `internal/textwrap` |
-| `internal/layout` | Seeds, parallel attempts, choice of the winner | Its subpackages |
+| `internal/layout` | Seeds, parallel attempts, choice of the winner, its improvement | Its subpackages |
 
 `imports_test.go` enforces the table. Two consequences matter most: a kind never imports an output, and `terminal` never imports fonts or PNG code, which keeps a program that draws only to the terminal small. There is no convenience package that imports every output, because it would undo the second one.
 
@@ -78,9 +78,11 @@ Flowcharts, class, state and entity diagrams reduce to one input, a `figure.Figu
 4. **Label** edges in the space that is left.
 5. **Score**: count defects (boxes that overlap, hidden text, edges through a foreign box), then compute one weighted sum of crossings, shared lines, bends, length and area. Edges that still run over each other in the chosen drawing are reported as a warning and do not affect the choice, except through the sum.
 
+Then the chosen drawing is **improved**. When a bent edge has two parallel ends, one of its boxes moves until the ends face each other, or stretches until it ends level with the other box or, where that does not fit, just past the edge. A box never stretches beyond two and a half times the size that its text needs, tables, diamonds, circles and dots do not stretch, and bars only get longer. Only the edges of that box, those it now blocks and those that the new ways disturb are routed again. A change is kept when it takes out bends, lowers the weighted sum, adds no defect and does not raise the number of pairs of edges that run over each other. A box stays in its layer, in its container and beside the same neighbours, and the drawing does not grow past the width limit. The step has a limit on trials and on search work, and leaves a graph with more than 100 edges as it is.
+
 A seed is tried again with wider distances only while its drawing has defects, is wider than the limit, or has edges that share a line and more distance still helps. While several arrangements are tried for a width limit, one whose boxes alone exceed it is refused before its edges are routed.
 
-A drawing within the width limit always wins over a wider one, even when it has a defect. Otherwise drawings compare by defects, then weighted sum, then lower seed.
+A drawing within the width limit always wins over a wider one, even when it has a defect. Otherwise drawings compare by defects, then weighted sum, then lower seed. The choice comes before the improvement, so improving never replaces a drawing by one with more bends.
 
 The ideas come from TALA's published description: structure discovery, free placement, per-container direction, seeds and a score. Its code is not copied. The algorithms come from the literature: network simplex ranking (Gansner et al., 1993), barycentre ordering, and shortest paths over an orthogonal visibility graph.
 
@@ -116,4 +118,7 @@ A seeded search is only as good as its score. Its weights have not been checked 
 | Public layout interface for other engines | There is one engine, and opening it would freeze its types |
 | Measures compared one at a time in a fixed order | One crossing less would justify any amount of area |
 | A drawing without defects before one that fits the width | A caller that sets a width cannot use a wider drawing |
+| Boxes sized for their edges before placement | Boxes grow where no bend goes away |
+| Routing every edge again for each improvement tried | The same drawings take several times as long |
+| Improving the drawing of every seed before the choice | It costs more, and another seed can win with more bends |
 | The same arrangement in every output | A terminal has other text sizes and less room than an image |

@@ -224,10 +224,7 @@ func TestLinesMeetCurvedShapesWhereTheirOutlineIsNotSlanted(t *testing.T) {
 
 func TestLineThatBendsMeetsTheMiddleOfASide(t *testing.T) {
 	s := arrange(t, "flowchart LR\n  stock{In stock?} -->|yes| ship[Shipping]\n  stock -->|no| wait[Back order]\n  ship -.->|parcel| user([Customer])\n  user --> stock")
-	rects := map[string]lines.Rect{}
-	for _, b := range s.Boxes {
-		rects[b.ID] = b.Rect
-	}
+	rects := rectsByID(s)
 	const step = 6
 	bent := 0
 	for _, l := range s.Lines {
@@ -246,6 +243,90 @@ func TestLineThatBendsMeetsTheMiddleOfASide(t *testing.T) {
 	}
 	if bent == 0 {
 		t.Fatal("no line bends, so the drawing shows nothing")
+	}
+}
+
+func TestBoxesStretchSoThatLinesRunStraight(t *testing.T) {
+	for name, text := range map[string]string{
+		"two ways": "flowchart RL\n  start[Start] --> left[One] --> stop[End]\n  start --> right[Two] --> stop",
+		"services": drawing.Sample(t, "services"),
+	} {
+		t.Run(name, func(t *testing.T) {
+			for _, l := range arrange(t, text).Lines {
+				if len(l.Points) != 2 {
+					t.Errorf("the line from %s to %s bends at %v, want it straight", l.From, l.To, l.Points[1:len(l.Points)-1])
+				}
+			}
+		})
+	}
+}
+
+func TestStretchedBoxesEndLevelWithTheirNeighbours(t *testing.T) {
+	s := arrange(t, "flowchart RL\n  start[Start] --> left[One] --> stop[End]\n  start --> right[Two] --> stop")
+	rects := rectsByID(s)
+	left, right := rects["left"], rects["right"]
+	top, bottom := min(left.Y, right.Y), max(left.Y+left.Height, right.Y+right.Height)
+	for _, id := range []string{"start", "stop"} {
+		if r := rects[id]; r.Y != top || r.Y+r.Height != bottom {
+			t.Errorf("%s runs from %d to %d, want %d to %d", id, r.Y, r.Y+r.Height, top, bottom)
+		}
+	}
+}
+
+func TestDiamondsKeepTheirProportions(t *testing.T) {
+	s := arrange(t, `stateDiagram-v2
+  direction LR
+  state c <<choice>>
+  state f <<fork>>
+  s0 : x<br>more<br>more<br>more
+  s1 : x<br>more<br>more
+  s2 : x<br>more<br>more<br>more
+  s3 : x<br>more
+  s4 : x<br>more<br>more<br>more
+  s1 --> c
+  s3 --> s2
+  s4 --> s0
+  f --> c
+  s1 --> s4
+  s4 --> s2
+  s0 --> c
+  [*] --> s0
+  [*] --> s1
+  s2 --> [*]
+  s3 --> [*]`)
+	for _, b := range s.Boxes {
+		if b.Shape == lines.Diamond && b.Rect.Width != b.Rect.Height {
+			t.Errorf("the choice is %d by %d, want a width that equals its height", b.Rect.Width, b.Rect.Height)
+		}
+	}
+}
+
+func TestTablesKeepTheirRowsAtTheLeft(t *testing.T) {
+	const padding = 24
+	s := arrange(t, "classDiagram\n  direction TB\n  class a {\n    +m\n  }\n  class b {\n    +m\n    +n\n  }\n  class c {\n    +m\n  }\n"+
+		"  class d {\n    +m\n    +n\n    +o\n    +p\n  }\n  b --> c\n  a --> b\n  a --> b\n  d --> b\n  c --> b")
+	rects := rectsByID(s)
+	for _, x := range s.Texts {
+		if r := rects[x.Owner]; x.Role == lines.MemberText && x.Rect.X > r.X+padding {
+			t.Errorf("a row of %s starts at %d, and its table at %d", x.Owner, x.Rect.X, r.X)
+		}
+	}
+}
+
+func TestLinesHaveFewBends(t *testing.T) {
+	for name, most := range map[string]int{
+		"hub": 21, "hub-free": 26, "reverse": 4, "cycle": 7, "nested": 7, "mesh": 4, "groups": 10,
+		"class": 4, "entity": 0, "state": 5,
+	} {
+		t.Run(name, func(t *testing.T) {
+			bends := 0
+			for _, l := range arrange(t, drawing.Sample(t, name)).Lines {
+				bends += len(l.Points) - 2
+			}
+			if bends > most {
+				t.Errorf("the lines have %d bends, want at most %d", bends, most)
+			}
+		})
 	}
 }
 
@@ -306,4 +387,12 @@ func crossing(a, b []lines.Point) (lines.Point, bool) {
 		}
 	}
 	return lines.Point{}, false
+}
+
+func rectsByID(s lines.Scene) map[string]lines.Rect {
+	rects := make(map[string]lines.Rect, len(s.Boxes))
+	for _, b := range s.Boxes {
+		rects[b.ID] = b.Rect
+	}
+	return rects
 }
