@@ -178,11 +178,21 @@ func TestLabelsOfParallelEdgesStandOnTheirLines(t *testing.T) {
 	}
 }
 
+const webShop = `flowchart LR
+  user([Customer]) --> shop[Web shop]
+  subgraph platform [Platform]
+    shop --> orders[Orders]
+    orders --> stock{In stock?}
+    stock -->|yes| ship[Shipping]
+    stock -->|no| wait[Back order]
+    orders --> db[(Database)]
+  end
+  ship -.->|parcel| user`
+
 func TestLinesMeetCurvedShapesWhereTheirOutlineIsNotSlanted(t *testing.T) {
 	const lid = 8
 	for name, text := range map[string]string{
-		"line back to a stadium": "flowchart LR\n  user([Customer]) --> shop[Web shop]\n  subgraph platform [Platform]\n    shop --> orders[Orders]\n" +
-			"    orders --> stock{In stock?}\n    stock -->|yes| ship[Shipping]\n    stock -->|no| wait[Back order]\n    orders --> db[(Database)]\n  end\n  ship -.->|parcel| user",
+		"line back to a stadium":      webShop,
 		"stadiums beside a container": "flowchart LR\n  user([User]) --> api\n  subgraph cloud [Cloud]\n    api[API gateway] --> orders[Orders]\n  end\n  admin([Admin]) --> cloud",
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -298,6 +308,13 @@ func TestDiamondsKeepTheirProportions(t *testing.T) {
 		if b.Shape == lines.Diamond && b.Rect.Width != b.Rect.Height {
 			t.Errorf("the choice is %d by %d, want a width that equals its height", b.Rect.Width, b.Rect.Height)
 		}
+	}
+}
+
+func TestBoxesThatDoNotEndLevelStaySmall(t *testing.T) {
+	rects := rectsByID(arrange(t, webShop))
+	if orders, shop := rects["orders"], rects["shop"]; 2*orders.Height > 3*shop.Height {
+		t.Errorf("Orders is %d high beside a box of the same text height that is %d high", orders.Height, shop.Height)
 	}
 }
 

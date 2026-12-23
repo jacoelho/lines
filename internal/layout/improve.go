@@ -109,14 +109,8 @@ func straighten(p *graph.Problem, d Drawing, inside []lines.Direction, l graph.L
 		if moved != box {
 			moves = append(moves, change{item: end.item, rect: moved})
 		}
-		const inset = 2
-		grid := graph.Grid(p.Gap)
-		line := graph.Rect{X: end.far.X - inset*grid.X, Y: end.far.Y - inset*grid.Y, Width: 2 * inset * grid.X, Height: 2 * inset * grid.Y}
-		for _, over := range []graph.Rect{line.Union(other), line} {
-			r, ok := stretch(p, end.item, box, over, meets, flat)
-			if c := (change{item: end.item, rect: r}); ok && !slices.Contains(stretches, c) {
-				stretches = append(stretches, c)
-			}
+		if r, ok := stretch(p, end.item, box, other, meets, flat); ok {
+			stretches = append(stretches, change{item: end.item, rect: r})
 		}
 	}
 	return append(moves, stretches...)
@@ -132,8 +126,8 @@ func alongFlow(p *graph.Problem, inside []lines.Direction, i graph.ItemIndex, fl
 	return flow != lines.Free && flat == (flow == lines.Down || flow == lines.Up)
 }
 
-// stretch widens a box, or makes it higher for a flat line, until it reaches as far as an area around the end of
-// the line. It refuses a box that would grow too much, a shape that must not grow that way, and an outline that
+// stretch widens a box, or makes it higher for a flat line, until it reaches as far as the box at the other end
+// of the line. It refuses a box that would grow too much, a shape that must not grow that way, and an outline that
 // slants where the line meets it.
 func stretch(p *graph.Problem, i graph.ItemIndex, box, over graph.Rect, meets graph.Point, flat bool) (graph.Rect, bool) {
 	grid, item, r := graph.Grid(p.Gap), p.Items[i], box
