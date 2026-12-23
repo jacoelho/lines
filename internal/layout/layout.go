@@ -56,22 +56,9 @@ func arrange(ctx context.Context, p *graph.Problem, seeds []uint64, maxWidth int
 	seeds = slices.Compact(seeds)
 
 	results, errs := make([][]Drawing, len(seeds)), make([]error, len(seeds))
-	next := make(chan int)
-	var workers sync.WaitGroup
-	for range min(len(seeds), runtime.GOMAXPROCS(0), 8) {
-		workers.Go(func() {
-			for i := range next {
-				results[i], errs[i] = attempt(ctx, p, seeds[i], maxWidth, wide)
-			}
-		})
-	}
-	for i := range seeds {
-		next <- i
-	}
-	close(next)
-	workers.Wait()
+	each(len(seeds), len(seeds), func(i int) { results[i], errs[i] = attempt(ctx, p, seeds[i], maxWidth, wide) })
 	for _, err := range errs {
-		if refusal := new(lines.InvalidError); err != nil && !errors.As(err, &refusal) {
+		if err != nil && !refuses(err) {
 			return Drawing{}, false, err
 		}
 	}
@@ -86,8 +73,100 @@ func arrange(ctx context.Context, p *graph.Problem, seeds []uint64, maxWidth int
 	if err != nil {
 		return Drawing{}, false, err
 	}
+	if p.Direction == lines.Free {
+		if chosen, err = tryLayers(ctx, p, chosen, seeds, maxWidth); err != nil {
+			return Drawing{}, false, err
+		}
+	}
 	chosen.Defects = append(chosen.Defects, score.Overlaps(named(p, chosen))...)
 	return chosen, true, nil
+}
+
+// each calls do with every number below n, on at most the given number of goroutines, and waits for all calls.
+func each(n, workers int, do func(int)) {
+	next := make(chan int)
+	var running sync.WaitGroup
+	for range min(n, workers, runtime.GOMAXPROCS(0), 8) {
+		running.Go(func() {
+			for i := range next {
+				do(i)
+			}
+		})
+	}
+	for i := range n {
+		next <- i
+	}
+	close(next)
+	running.Wait()
+}
+
+// maxLayeredSum is the most that the sum of a layered drawing may be, in percent of that of the free one, for a
+// try to improve it. Higher sums hardly ever fall far enough, and improving them takes the most time.
+const maxLayeredSum = 120
+
+// tryLayers draws a graph without a direction also in layers to the right and downwards, and returns the best
+// of those that have fewer bends than the free one and are better. It leaves large graphs as they are, and free
+// drawings that are wider than maxWidth.
+func tryLayers(ctx context.Context, p *graph.Problem, free Drawing, seeds []uint64, maxWidth int) (Drawing, error) {
+	if len(p.Links) > maxImprovedLinks || !fits(free.Size.Width, maxWidth) {
+		return free, nil
+	}
+	before := measure(p, free)
+	if before.bends == 0 {
+		return free, nil
+	}
+	mostSum := before.sum * maxLayeredSum / 100
+	flows := []lines.Direction{lines.Right, lines.Down}
+	drawn, found, errs := make([]Drawing, len(flows)), make([]bool, len(flows)), make([]error, len(flows))
+	each(len(flows), len(seeds), func(i int) {
+		drawn[i], found[i], errs[i] = inLayers(ctx, p, flows[i], seeds[0], maxWidth, mostSum)
+	})
+	var better []Drawing
+	for i, d := range drawn {
+		if errs[i] != nil {
+			return Drawing{}, errs[i]
+		}
+		if found[i] && measure(p, d).improves(before, maxWidth) {
+			better = append(better, d)
+		}
+	}
+	if len(better) == 0 {
+		return free, nil
+	}
+	return choose(p, better, maxWidth), nil
+}
+
+// inLayers returns the improved drawing of a graph in layers along a direction. It reports false when the
+// direction runs along a bar, when no drawing fits maxWidth, or when the sum before the improvement is above mostSum.
+func inLayers(
+	ctx context.Context, p *graph.Problem, flow lines.Direction, seed uint64, maxWidth, mostSum int,
+) (Drawing, bool, error) {
+	if slices.ContainsFunc(p.Items, func(it graph.Item) bool {
+		return it.LongSides && (it.Size.Width > it.Size.Height) == (flow == lines.Right)
+	}) {
+		return Drawing{}, false, nil
+	}
+	layered := *p
+	layered.Direction = flow
+	tried, err := attempt(ctx, &layered, seed, maxWidth, refused)
+	if err != nil && !refuses(err) {
+		return Drawing{}, false, err
+	}
+	if len(tried) == 0 {
+		return Drawing{}, false, nil
+	}
+	d := choose(&layered, tried, maxWidth)
+	if score.Sum(named(p, d), p.Gap.Width, p.Gap.Height) > mostSum {
+		return Drawing{}, false, nil
+	}
+	d, err = improve(ctx, &layered, d, maxWidth)
+	return d, err == nil, err
+}
+
+// refuses reports whether an error says that a graph is too large to draw.
+func refuses(err error) bool {
+	refusal := new(lines.InvalidError)
+	return errors.As(err, &refusal)
 }
 
 // attempt tries one seed with growing distances until a drawing has no defects, fits maxWidth and keeps its
@@ -113,7 +192,7 @@ func attempt(ctx context.Context, p *graph.Problem, seed uint64, maxWidth int, w
 		if err != nil {
 			return tried, err
 		}
-		if wide == refused && width(rects) > maxWidth {
+		if wide == refused && !fits(width(rects), maxWidth) {
 			continue
 		}
 		routed, err := route.Route(ctx, p, rects, flows)
@@ -121,11 +200,11 @@ func attempt(ctx context.Context, p *graph.Problem, seed uint64, maxWidth int, w
 			return tried, err
 		}
 		d := trim(p, rects, routed)
-		fits := maxWidth <= 0 || d.Size.Width <= maxWidth
-		if fits || wide == kept {
+		narrow := fits(d.Size.Width, maxWidth)
+		if narrow || wide == kept {
 			tried = append(tried, d)
 		}
-		if !fits {
+		if !narrow {
 			continue
 		}
 		g := named(p, d)
@@ -137,6 +216,9 @@ func attempt(ctx context.Context, p *graph.Problem, seed uint64, maxWidth int, w
 	}
 	return tried, nil
 }
+
+// fits reports whether a width is within a limit, 0 is no limit.
+func fits(width, maxWidth int) bool { return maxWidth <= 0 || width <= maxWidth }
 
 // width is the least that a drawing with these boxes can have.
 func width(rects []graph.Rect) int {
@@ -151,11 +233,9 @@ func width(rects []graph.Rect) int {
 }
 
 func choose(p *graph.Problem, from []Drawing, maxWidth int) Drawing {
-	if maxWidth > 0 {
-		fits := func(d Drawing) bool { return d.Size.Width <= maxWidth }
-		if slices.ContainsFunc(from, fits) {
-			from = slices.DeleteFunc(slices.Clone(from), func(d Drawing) bool { return !fits(d) })
-		}
+	over := func(d Drawing) bool { return !fits(d.Size.Width, maxWidth) }
+	if narrow := slices.DeleteFunc(slices.Clone(from), over); len(narrow) > 0 {
+		from = narrow
 	}
 	drawings := make([]graph.Drawing, len(from))
 	for i, d := range from {

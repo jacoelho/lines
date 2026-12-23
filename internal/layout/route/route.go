@@ -24,7 +24,7 @@ const (
 	slopeCost   cost = 110 // per step instead of centreCost where a line would meet the outline at a slant
 	nearCost    cost = 5   // per cell
 	sideCost    cost = 90
-	slantCost   cost = 150 // on top of slopeCost
+	slantCost   cost = 300 // on top of slopeCost
 	endCost     cost = 600 // short side of a bar
 	ruleCost    cost = 150 // a line that seems to go on inside the box
 	stubCost    cost = 300

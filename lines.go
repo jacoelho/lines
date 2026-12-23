@@ -26,7 +26,7 @@ type Medium struct {
 
 	// Slants reports whether the outline of a shape leaves its rectangle at a point on the edge of the
 	// rectangle, measured from its top left corner. Lines avoid such points. When Slants is nil, a line may
-	// meet any point of the rectangle, also beside the tip of a diamond.
+	// meet any point of the rectangle, also beside the tip of a diamond. Several goroutines may call it at once.
 	Slants func(Shape, Size, Point) bool
 
 	Sign        func(Shape) string // text before the label of a shape that the output cannot draw, nil for none
@@ -143,7 +143,7 @@ type Direction int
 
 // The directions.
 const (
-	Free Direction = iota // no direction: boxes are placed freely, or a container takes that of its parent
+	Free Direction = iota // no direction: boxes are placed freely or in layers, whichever is better, or a container takes that of its parent
 	Down
 	Up
 	Right

@@ -80,6 +80,8 @@ Flowcharts, class, state and entity diagrams reduce to one input, a `figure.Figu
 
 Then the chosen drawing is **improved**. When a bent edge has two parallel ends, one of its boxes moves until the ends face each other, or stretches until it ends level with the other box. A box never stretches beyond two and a half times the size that its text needs, tables, diamonds, circles and dots do not stretch, and bars only get longer. Only the edges of that box, those it now blocks and those that the new ways disturb are routed again. A change is kept when it takes out bends, lowers the weighted sum, adds no defect and does not raise the number of pairs of edges that run over each other. A box stays in its layer, in its container and beside the same neighbours, and the drawing does not grow past the width limit. The step has a limit on trials and on search work, and leaves a graph with more than 100 edges as it is.
 
+A diagram that names no direction is then also drawn in **layers**, once to the right and once downwards, with the lowest seed and the same improvement. The better layered drawing replaces the free one under the rule that an improvement has to meet: fewer bends, a lower sum, no added defect, no more overlapping pairs, and no growth past the width limit. Layers are not tried when the free drawing is wider than that limit, because the whole diagram has then been tried downwards already. One whose sum starts more than a fifth above that of the free drawing is dropped before its improvement, which would take the most time. Directions that would run along a bar are left out, and so are graphs with more than 100 edges.
+
 A seed is tried again with wider distances only while its drawing has defects, is wider than the limit, or has edges that share a line and more distance still helps. While several arrangements are tried for a width limit, one whose boxes alone exceed it is refused before its edges are routed.
 
 A drawing within the width limit always wins over a wider one, even when it has a defect. Otherwise drawings compare by defects, then weighted sum, then lower seed. The choice comes before the improvement, so improving never replaces a drawing by one with more bends.
@@ -91,7 +93,7 @@ The ideas come from TALA's published description: structure discovery, free plac
 - **Whole numbers in layout.** Positions, sizes and scores are integers. Go may fuse floating-point operations on some processors, which would let one seed win on arm64 and another on amd64. PNG bytes are not promised to be equal, because the rasteriser in `golang.org/x/image` uses floating point.
 - **Values, not shared state.** Diagrams and scenes are plain data and are not changed after they are built. Only one seed attempt ever changes a layout graph.
 - **Order is explicit.** No decision depends on map iteration or on which goroutine ends first.
-- **Work is bounded.** Input size, number of seeds, layers that edges pass, grid squares, terminal cells, placement steps and routing steps have limits. Above a limit on size, the result is a `*lines.InvalidError`. At most one goroutine runs per seed and none outlives the call. Cancellation is checked inside placement and routing loops.
+- **Work is bounded.** Input size, number of seeds, layers that edges pass, grid squares, terminal cells, placement steps and routing steps have limits. Above a limit on size, the result is a `*lines.InvalidError`. At most one goroutine runs per seed, also while layers are tried, and none outlives the call. Cancellation is checked inside placement and routing loops.
 - **Errors name their place.** Reading errors carry line and column; validation errors carry the ID.
 
 ## Acceptance tests
@@ -121,5 +123,7 @@ A seeded search is only as good as its score. Its weights have not been checked 
 | Stretching a box just past the edge when it cannot end level with the other box | It takes out few bends, and the box looks too large beside its neighbours |
 | Boxes sized for their edges before placement | Boxes grow where no bend goes away |
 | Routing every edge again for each improvement tried | The same drawings take several times as long |
+| Layers whenever a diagram names no direction | A hub with many neighbours, or a mesh, is smaller and easier to follow when placed freely |
+| A layered drawing chosen by the weighted sum alone | It replaces a free drawing without taking out a bend |
 | Improving the drawing of every seed before the choice | It costs more, and another seed can win with more bends |
 | The same arrangement in every output | A terminal has other text sizes and less room than an image |
