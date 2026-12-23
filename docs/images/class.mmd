@@ -1,0 +1,20 @@
+classDiagram
+  class Shape {
+    <<interface>>
+    +area() float
+  }
+  class Circle {
+    -radius float
+    +area() float
+  }
+  class Square {
+    -side float
+    +area() float
+  }
+  class Canvas {
+    +shapes List~Shape~
+    +draw()
+  }
+  Shape <|-- Circle
+  Shape <|-- Square
+  Canvas o-- Shape : shows

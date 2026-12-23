@@ -1,0 +1,7 @@
+flowchart LR
+%% title: Flowchart: loops and parallel edges
+%% check: Queue has an edge to itself. Two separate edges go from Queue to Worker, each with its own label.
+  queue[Queue] -->|retry| queue
+  queue -->|job| worker[Worker]
+  queue -->|cancel| worker
+  worker -->|result| queue

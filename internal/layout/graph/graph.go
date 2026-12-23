@@ -1,0 +1,222 @@
+// Package graph holds the input of a layout, sized boxes and the links between them, and its result.
+package graph
+
+import "github.com/jacoelho/lines"
+
+// Problem is a graph to lay out. A container comes before the items inside it.
+type Problem struct {
+	Items     []Item // by ItemIndex
+	Links     []Link // by LinkIndex
+	Direction lines.Direction
+	Gap       Size
+}
+
+type (
+	// ItemIndex is the place of an item in a Problem.
+	ItemIndex int
+	// LinkIndex is the place of a link in a Problem.
+	LinkIndex int
+)
+
+// NoItem is the parent of an item at the top level.
+const NoItem ItemIndex = -1
+
+// Item is a box to place. The size of a container follows from what it holds.
+type Item struct {
+	Outline   Outline
+	ID        string
+	Parent    ItemIndex
+	Size      Size
+	Kind      ItemKind
+	Heading   Size            // text at the top of a container
+	Direction lines.Direction // of a container, Free takes that of the parent
+	Parts     PartOrder       // of a container
+	Rules     []int           // heights inside a leaf of its Size at which a line runs across it
+}
+
+// ItemKind says whether an item holds others.
+type ItemKind int
+
+// The kinds of item.
+const (
+	Leaf      ItemKind = iota
+	Container          // with a border around what it holds
+	Group              // holds items without a border or a margin
+)
+
+// Outline says where a line should meet an item.
+type Outline int
+
+// The outlines.
+const (
+	Straight Outline = iota
+	Pointed          // a line should meet it in the middle of a side
+	Barred           // a line should meet one of its two long sides
+)
+
+// PartOrder says how the separate parts of a container stand beside each other.
+type PartOrder int
+
+// The orders of parts.
+const (
+	Rearranged PartOrder = iota // those of two items first, or towards what they are joined to outside
+	AsGiven
+	Apart // as given, and every item is a part of its own, whatever links it to the others
+)
+
+// Link joins two items.
+type Link struct {
+	ID       string
+	From, To ItemIndex
+	Labels   []Tag
+	Flow     Flow
+	TailSize Size // of the sign at From, across the link and along it
+	HeadSize Size // of the sign at To
+}
+
+// Flow says which end of a link comes first along the direction.
+type Flow int
+
+// The flows.
+const (
+	Downstream Flow = iota // From comes first
+	Upstream               // To comes first
+)
+
+// Tag is a text on a link.
+type Tag struct {
+	Size Size
+	At   Position
+}
+
+// Position is a place along a link.
+type Position int
+
+// The positions.
+const (
+	Middle Position = iota
+	NearFrom
+	NearTo
+)
+
+// Drawing is a placed graph. Edges and labels refer to boxes and edges by ID.
+type Drawing struct {
+	Width, Height int
+	Boxes         []Box
+	Edges         []Edge
+	Labels        []Label
+}
+
+type (
+	// Point is a position in a drawing.
+	Point struct{ X, Y int }
+	// Size is an extent in units of the medium.
+	Size struct{ Width, Height int }
+	// Rect is an area whose X and Y name its top left corner.
+	Rect struct{ X, Y, Width, Height int }
+)
+
+// Box is a placed item.
+type Box struct {
+	ID, Parent string // Parent is the container, empty at the top level
+	Rect       Rect
+}
+
+// Edge is a routed link.
+type Edge struct {
+	ID, From, To string
+	Points       []Point
+}
+
+// Label is the text of the edge Owner.
+type Label struct {
+	Owner string
+	Rect  Rect
+}
+
+// Right returns the first X beyond r.
+func (r Rect) Right() int { return r.X + r.Width }
+
+// Bottom returns the first Y beyond r.
+func (r Rect) Bottom() int { return r.Y + r.Height }
+
+// Overlaps reports whether the insides of r and s meet.
+func (r Rect) Overlaps(s Rect) bool {
+	return r.X < s.Right() && s.X < r.Right() && r.Y < s.Bottom() && s.Y < r.Bottom()
+}
+
+// Crosses reports whether the horizontal or vertical segment from a to b enters the inside of r.
+func (r Rect) Crosses(a, b Point) bool {
+	return min(a.X, b.X) < r.Right() && max(a.X, b.X) > r.X && min(a.Y, b.Y) < r.Bottom() && max(a.Y, b.Y) > r.Y
+}
+
+// Pitch is the distance between neighbouring lines of the grid on which boxes and lines stand.
+type Pitch struct{ X, Y int }
+
+// Grid returns the pitch for a gap: four steps to a gap, or one unit when a gap is smaller than that.
+func Grid(gap Size) Pitch { return Pitch{max(1, gap.Width/4), max(1, gap.Height/4)} }
+
+// Port returns the offset of the line on which a straight edge meets a side of the given length.
+func Port[L ~int](length, pitch L) L {
+	if pitch == 1 {
+		return (length - 1) / 2
+	}
+	return length / 2 / pitch * pitch
+}
+
+// RoundUp returns the smallest multiple of step that is not below v.
+func RoundUp[L ~int](v, step L) L { return (v + step - 1) / step * step }
+
+// Directions returns the direction inside each item, which is its own or else that of what holds it.
+func (p *Problem) Directions() []lines.Direction {
+	inside := make([]lines.Direction, len(p.Items))
+	for i, it := range p.Items {
+		inside[i] = it.Direction
+		if it.Direction == lines.Free {
+			inside[i] = p.Direction
+			if it.Parent != NoItem {
+				inside[i] = inside[it.Parent]
+			}
+		}
+	}
+	return inside
+}
+
+// Ancestor reports whether item a is a container around item b.
+func (p *Problem) Ancestor(a, b ItemIndex) bool {
+	for b = p.Items[b].Parent; b != NoItem; b = p.Items[b].Parent {
+		if a == b {
+			return true
+		}
+	}
+	return false
+}
+
+// HolderID returns the ID of the nearest container around an item, or "" at the top level.
+func (p *Problem) HolderID(i ItemIndex) string {
+	for i = p.Items[i].Parent; i != NoItem; i = p.Items[i].Parent {
+		if p.Items[i].Kind != Group {
+			return p.Items[i].ID
+		}
+	}
+	return ""
+}
+
+// Bundles returns the links with texts between the same two items, where there are three or more. Each of
+// their texts stands on its own line, so the lines need the room. The order of the bundles varies.
+func Bundles(links []Link) [][]LinkIndex {
+	pairs := map[[2]ItemIndex][]LinkIndex{}
+	for i, l := range links {
+		if len(l.Labels) > 0 && l.From != l.To {
+			pair := [2]ItemIndex{min(l.From, l.To), max(l.From, l.To)}
+			pairs[pair] = append(pairs[pair], LinkIndex(i))
+		}
+	}
+	var bundles [][]LinkIndex
+	for _, bundle := range pairs {
+		if len(bundle) >= 3 {
+			bundles = append(bundles, bundle)
+		}
+	}
+	return bundles
+}

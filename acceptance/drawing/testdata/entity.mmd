@@ -1,0 +1,7 @@
+erDiagram
+  CUSTOMER ||--o{ ORDER : places
+  A |o..|{ B : has
+  ORDER {
+    string id PK "order number"
+    string customer_id FK
+  }

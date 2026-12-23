@@ -1,0 +1,11 @@
+sequenceDiagram
+%% title: Sequence: notes
+%% check: Notes are left of A, right of B, over B, and over both A and B. No note covers a message text.
+  participant A as Alice
+  participant B as Bob
+  Note left of A: Starts the call
+  A->>B: Hello
+  Note right of B: Thinks
+  Note over B: Decides
+  B-->>A: Hi
+  Note over A,B: Both are connected

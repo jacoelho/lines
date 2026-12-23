@@ -1,0 +1,26 @@
+classDiagram
+%% title: Class: members and counts
+%% check: Attributes and methods are in separate parts. The annotation is above the name, Repository shows its type parameter, and counts are at both ends of an edge.
+  class Repository~T~ {
+    <<interface>>
+    +find(id) T
+    +save(item)
+  }
+  class Order {
+    +int id
+    -Money total
+    +pay() bool
+  }
+  class Line {
+    +int quantity
+    +Money price
+  }
+  namespace storage {
+    class SqlOrders {
+      -Connection db
+      +find(id) Order
+    }
+  }
+  Repository <|.. SqlOrders
+  Order "1" *-- "many" Line : holds
+  SqlOrders ..> Order

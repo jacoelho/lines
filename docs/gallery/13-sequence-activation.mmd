@@ -1,0 +1,10 @@
+sequenceDiagram
+%% title: Sequence: activations and numbers
+%% check: Bars start and end at the right messages, and the nested bar is beside the first. Messages are numbered from 1.
+  autonumber
+  Client->>+Server: Request
+  Server->>+Database: Query
+  Database-->>-Server: Rows
+  Server->>+Server: Render
+  Server-->>-Client: Partial page
+  Server-->>-Client: Full page

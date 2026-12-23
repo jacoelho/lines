@@ -1,0 +1,12 @@
+stateDiagram-v2
+  direction LR
+  [*] --> Draft
+  Draft --> Review : submit
+  Review --> Draft : request changes
+  Review --> Published : approve
+  state Published {
+    [*] --> Visible
+    Visible --> Hidden : hide
+    Hidden --> Visible : show
+  }
+  Published --> [*] : delete

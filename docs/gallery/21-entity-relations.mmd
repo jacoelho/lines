@@ -1,0 +1,7 @@
+erDiagram
+%% title: Entity: relations
+%% check: Crow's foot ends: exactly one (two bars), zero or one (circle and bar), one or more (bar and fork), zero or more (circle and fork). The last line is dotted.
+  CUSTOMER ||--o{ ORDER : places
+  ORDER ||--|{ LINE : contains
+  CUSTOMER |o--o| ACCOUNT : has
+  PRODUCT }o..o{ TAG : labels

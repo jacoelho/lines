@@ -1,0 +1,119 @@
+# Architecture
+
+`lines` turns a diagram, given as a Go value or as Mermaid text, into SVG, PNG or terminal text. This document records phases, packages, ownership and structural decisions. Behaviour is in the package documentation, and the tests under [acceptance/](acceptance/) check it from outside.
+
+## Phases
+
+```text
+Mermaid text ── mermaid ──┐
+                          ├─► diagram value ─► arrange for a medium ─► scene ─► output
+Go code ──────────────────┘   (one of five)    (graph layout, or       (placed     (svg, png,
+                                                sequence order)         elements)   terminal)
+```
+
+1. **Read.** `mermaid` turns text into a diagram value. A program that builds the value itself skips this phase.
+2. **Validate.** Each kind checks its own value once: unique IDs, known edge ends, and known shapes, line ends and other named values. A kind that uses the layout also needs a medium with a gap of at least one unit. Containers hold their nodes by value, so a cycle of containers cannot be written. Later phases trust the result.
+3. **Arrange.** The kind places its content for one *medium*, which says how large text is, how much space to leave, and how wide the drawing may be. The result is a scene.
+4. **Render.** An output turns the scene into bytes or terminal lines. It makes no layout decision.
+
+Arranging happens once per output, so the same diagram can have another arrangement in a terminal than in an image. D2 instead places in pixels and divides by the size of a cell in its text renderer, which must then repair box sizes, label widths and ports. Here a terminal scene is already in whole cells, so nothing is rounded.
+
+## Packages
+
+```text
+lines/                      Diagram, Medium, Scene: the vocabulary shared by kinds and outputs
+├── flowchart/              value, validation, arrangement
+├── sequence/               value, validation, arrangement of its own
+├── class/                  value, validation, arrangement
+├── state/                  value, validation, arrangement
+├── entity/                 value, validation, arrangement
+├── mermaid/                text to diagram value, one file per kind
+├── svg/                    scene to SVG
+├── png/                    scene to PNG
+├── terminal/               scene to styled lines and node rectangles
+└── internal/
+    ├── figure/             boxes and edges of a graph kind to a scene, box contents, title, edge names
+    ├── textwrap/           line breaks for a width limit
+    ├── layout/             graph in, placed graph out: seeds, selection
+    │   ├── graph/          sized nodes, containers, edges, and their positions
+    │   ├── place/          structure discovery and node placement
+    │   ├── route/          edge paths and edge label positions
+    │   └── score/          defects, measures and weights
+    ├── outline/            node shapes and edge ends as vector paths, for svg and png
+    └── typeface/           font for each character, emoji, text measurement, for svg and png
+```
+
+| Package | Owns | May import |
+| --- | --- | --- |
+| `lines` | The contract between kinds and outputs | Standard library |
+| `flowchart`, `class`, `state`, `entity` | What the diagram means, and how a node of that kind looks | `lines`, `internal/figure`, `internal/layout/graph` |
+| `sequence` | The same, with positions from order alone, without seeds or a score | `lines`, `internal/figure` for the title, text sizes and edge names, `internal/textwrap` |
+| `mermaid` | Grammar, positions in errors, the supported subset | The five kinds, `lines`, `golang.org/x/image/colornames` |
+| `svg`, `png` | Encoding | `lines`, `internal/outline`, `internal/typeface`, `golang.org/x/image` |
+| `terminal` | Cell width of text, box-drawing characters, colour codes | `lines`, `golang.org/x/text/width` |
+| `internal/figure` | What the four graph kinds share: checks, box contents, wrapping to a width, scene building | `lines`, `internal/layout` and its `graph`, `internal/textwrap` |
+| `internal/layout` | Seeds, parallel attempts, choice of the winner | Its subpackages |
+
+`imports_test.go` enforces the table. Two consequences matter most: a kind never imports an output, and `terminal` never imports fonts or PNG code, which keeps a program that draws only to the terminal small. There is no convenience package that imports every output, because it would undo the second one.
+
+## Main types
+
+`lines.Diagram` is the interface between kinds and outputs: `Arrange(ctx, Medium, Options) (Scene, error)`. A `Medium` holds a text measuring function, gaps, padding, the room that line ends need and a maximum width, all in whole units. A `Scene` holds placed boxes, lines and texts, each with the ID it had in the input, and warnings.
+
+```go
+d, err := mermaid.Parse(text, mermaid.Options{})
+img, err := svg.Render(ctx, d, svg.Options{})
+out, err := terminal.Render(ctx, d, terminal.Options{Width: 120})
+```
+
+The interface has five implementations and three consumers. A scene names shapes ("diamond") instead of curves, so the terminal can choose its own sign for them. `outline` turns the names into curves once, which keeps SVG and PNG equal.
+
+## Graph layout
+
+Flowcharts, class, state and entity diagrams reduce to one input, a `figure.Figure`: sized boxes, containers, edges, an optional direction per container and an optional width limit. For each seed, on its own copy of the graph:
+
+1. **Discover** chains, trees, hubs, cycles and separate parts.
+2. **Place** boxes, from the innermost container outwards. A container with a direction is placed in layers. One without is placed freely, starting from the seed.
+3. **Route** edges along horizontal and vertical segments around the boxes.
+4. **Label** edges in the space that is left.
+5. **Score**: count defects (boxes that overlap, hidden text, edges through a foreign box), then compute one weighted sum of crossings, shared lines, bends, length and area. Edges that still run over each other in the chosen drawing are reported as a warning and do not affect the choice, except through the sum.
+
+A seed is tried again with wider distances only while its drawing has defects, is wider than the limit, or has edges that share a line and more distance still helps. While several arrangements are tried for a width limit, one whose boxes alone exceed it is refused before its edges are routed.
+
+A drawing within the width limit always wins over a wider one, even when it has a defect. Otherwise drawings compare by defects, then weighted sum, then lower seed.
+
+The ideas come from TALA's published description: structure discovery, free placement, per-container direction, seeds and a score. Its code is not copied. The algorithms come from the literature: network simplex ranking (Gansner et al., 1993), barycentre ordering, and shortest paths over an orthogonal visibility graph.
+
+## Rules that hold everywhere
+
+- **Whole numbers in layout.** Positions, sizes and scores are integers. Go may fuse floating-point operations on some processors, which would let one seed win on arm64 and another on amd64. PNG bytes are not promised to be equal, because the rasteriser in `golang.org/x/image` uses floating point.
+- **Values, not shared state.** Diagrams and scenes are plain data and are not changed after they are built. Only one seed attempt ever changes a layout graph.
+- **Order is explicit.** No decision depends on map iteration or on which goroutine ends first.
+- **Work is bounded.** Input size, number of seeds, layers that edges pass, grid squares, terminal cells, placement steps and routing steps have limits. Above a limit on size, the result is a `*lines.InvalidError`. At most one goroutine runs per seed and none outlives the call. Cancellation is checked inside placement and routing loops.
+- **Errors name their place.** Reading errors carry line and column; validation errors carry the ID.
+
+## Acceptance tests
+
+Each directory under `acceptance` covers one capability through the exported API. `acceptance/drawing` brings a scene into a plain form, measures it, and holds the sample diagrams. The tests compare the content of a drawing with values written in the test, and limit its edge crossings and its area, but they never fix positions. The limits come from the drawings of TALA, the layout engine of [D2](https://github.com/d2lang/d2).
+
+## Main risk: the score
+
+A seeded search is only as good as its score. Its weights have not been checked against the choices of people, so they still need evidence:
+
+- Keep a set of diagrams with pairs of drawings and a person's choice for each pair. The weights are fitted on one part and checked on the other.
+- Until the score agrees with those choices clearly more often than chance on the part it has not seen, treat it as a tie-break between drawings without defects, and put effort into discovery and placement instead.
+- Weights live in one table in `score`. Changing one is a reviewed change that reruns the check.
+
+## Rejected alternatives
+
+| Alternative | Why not |
+| --- | --- |
+| One layout in pixels, converted to cells | Rounding breaks box sizes and ports, and a terminal width could not be met |
+| One generic graph type for all kinds, as in D2 | Sequence diagrams are not graphs, and class or entity rules would leak into every other kind |
+| D2's separate syntax tree, intermediate form and compiler | They serve imports, variables and globs, which Mermaid does not have |
+| Each Mermaid grammar inside the package of its kind | Comments, entity codes and front matter are shared, and callers who use Go values would carry the parsers |
+| Registering kinds or outputs at start-up, as [Pele](https://observablehq.com/@observablehq/pele) does | Hidden global state; a Go import already selects what is linked |
+| Public layout interface for other engines | There is one engine, and opening it would freeze its types |
+| Measures compared one at a time in a fixed order | One crossing less would justify any amount of area |
+| A drawing without defects before one that fits the width | A caller that sets a width cannot use a wider drawing |
+| The same arrangement in every output | A terminal has other text sizes and less room than an image |

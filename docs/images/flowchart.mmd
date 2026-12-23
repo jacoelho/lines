@@ -1,0 +1,10 @@
+flowchart LR
+  user([Customer]) --> shop[Web shop]
+  subgraph platform [Platform]
+    shop --> orders[Orders]
+    orders --> stock{In stock?}
+    stock -->|yes| ship[Shipping]
+    stock -->|no| wait[Back order]
+    orders --> db[(Database)]
+  end
+  ship -.->|parcel| user

@@ -1,0 +1,13 @@
+stateDiagram-v2
+%% title: State: composite state
+%% check: Start dot and end dot outside and inside Active. The inner states are inside the border of Active.
+  [*] --> Idle
+  Idle --> Active : start
+  state Active {
+    [*] --> Loading
+    Loading --> Ready : loaded
+    Ready --> Loading : refresh
+    Ready --> [*]
+  }
+  Active --> Idle : stop
+  Idle --> [*]

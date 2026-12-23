@@ -1,0 +1,116 @@
+package validation_test
+
+import (
+	"fmt"
+	"slices"
+	"testing"
+
+	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/class"
+	"github.com/jacoelho/lines/entity"
+	"github.com/jacoelho/lines/flowchart"
+	"github.com/jacoelho/lines/sequence"
+	"github.com/jacoelho/lines/state"
+	"github.com/jacoelho/lines/terminal"
+)
+
+func TestElementWithoutAnIDIsRefused(t *testing.T) {
+	for name, d := range map[string]lines.Diagram{
+		"flowchart": flowchart.Diagram{Nodes: []flowchart.Node{{Label: "x"}}},
+		"container": flowchart.Diagram{Containers: []flowchart.Container{{Label: "x"}}},
+		"class":     class.Diagram{Classes: []class.Class{{Label: "x"}}},
+		"entity":    entity.Diagram{Entities: []entity.Entity{{Label: "x"}}},
+		"state":     state.Diagram{States: []state.State{{Label: "x"}}},
+		"sequence":  sequence.Diagram{Participants: []sequence.Participant{{Label: "x"}}},
+	} {
+		_, err := d.Arrange(t.Context(), imageMedium(), lines.Options{})
+		invalidError(t, name, err)
+	}
+}
+
+func TestMediumThatCannotMeasureTextIsRefused(t *testing.T) {
+	m := imageMedium()
+	m.Measure = nil
+	for name, d := range map[string]lines.Diagram{
+		"flowchart": flowchart.Diagram{Nodes: []flowchart.Node{{ID: "a"}}},
+		"sequence":  sequence.Diagram{Participants: []sequence.Participant{{ID: "a"}}},
+	} {
+		_, err := d.Arrange(t.Context(), m, lines.Options{})
+		invalidError(t, name, err)
+	}
+}
+
+func TestMediumWithoutRoomForLinesIsRefused(t *testing.T) {
+	d := flowchart.Diagram{Nodes: []flowchart.Node{{ID: "a"}}, Edges: []flowchart.Edge{{From: "a", To: "a"}}}
+	for _, gap := range []lines.Size{{}, {Width: 24}, {Height: 24}, {Width: -4, Height: 24}, {Width: 1, Height: 1}} {
+		m := imageMedium()
+		m.Gap = gap
+		_, err := d.Arrange(t.Context(), m, lines.Options{})
+		invalidError(t, fmt.Sprint(gap), err)
+	}
+}
+
+func TestUnknownValuesAreRefusedAndNameTheirElement(t *testing.T) {
+	const bad = 99
+	nodes := []flowchart.Node{{ID: "a"}, {ID: "b"}}
+	classes := []class.Class{{ID: "a"}, {ID: "b"}}
+	entities := []entity.Entity{{ID: "a"}, {ID: "b"}}
+	message := sequence.Message{From: "a", To: "b"}
+	steps := func(s ...sequence.Step) sequence.Diagram {
+		return sequence.Diagram{Steps: append([]sequence.Step{message}, s...)}
+	}
+	for name, c := range map[string]struct {
+		diagram lines.Diagram
+		id      string
+	}{
+		"direction":           {flowchart.Diagram{Direction: bad, Nodes: nodes}, ""},
+		"container direction": {flowchart.Diagram{Nodes: nodes, Containers: []flowchart.Container{{ID: "c", Direction: bad}}}, "c"},
+		"shape":               {flowchart.Diagram{Nodes: []flowchart.Node{{ID: "a", Shape: bad}}}, "a"},
+		"edge line":           {flowchart.Diagram{Nodes: nodes, Edges: []flowchart.Edge{{From: "a", To: "b", Line: bad}}}, "a->b"},
+		"edge head":           {flowchart.Diagram{Nodes: nodes, Edges: []flowchart.Edge{{ID: "e", From: "a", To: "b", Head: bad}}}, "e"},
+		"edge tail":           {flowchart.Diagram{Nodes: nodes, Edges: []flowchart.Edge{{From: "a", To: "b", Tail: bad}}}, "a->b"},
+		"class relation":      {class.Diagram{Classes: classes, Relations: []class.Relation{{From: "a", To: "b", Kind: bad}}}, "a->b"},
+		"entity relation":     {entity.Diagram{Entities: entities, Relations: []entity.Relation{{From: "a", To: "b", Kind: bad}}}, "a->b"},
+		"cardinality":         {entity.Diagram{Entities: entities, Relations: []entity.Relation{{From: "a", To: "b", ToCardinality: bad}}}, "a->b"},
+		"key":                 {entity.Diagram{Entities: []entity.Entity{{ID: "a", Attributes: []entity.Attribute{{Keys: []entity.Key{bad}}}}}}, "a"},
+		"state kind":          {state.Diagram{States: []state.State{{ID: "a", Kind: bad}}}, "a"},
+		"state note side":     {state.Diagram{States: []state.State{{ID: "a"}}, Notes: []state.Note{{State: "a", Side: bad}}}, "a"},
+		"participant rows":    {sequence.Diagram{Rows: bad, Steps: []sequence.Step{message}}, ""},
+		"numbering":           {sequence.Diagram{Numbering: bad, Steps: []sequence.Step{message}}, ""},
+		"message line":        {steps(sequence.Message{From: "a", To: "b", Line: bad}), "a->b"},
+		"message head":        {steps(sequence.Message{ID: "m", From: "a", To: "b", Head: bad}), "m"},
+		"note side":           {steps(sequence.Note{Over: []string{"a"}, Side: bad}), ""},
+		"activation":          {steps(sequence.Activation{Participant: "a", Change: bad}), "a"},
+		"frame":               {steps(sequence.Frame{Kind: bad, Sections: []sequence.Section{{}}}), ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := c.diagram.Arrange(t.Context(), imageMedium(), lines.Options{})
+			if got := invalidError(t, "Arrange", err); got.ID != c.id {
+				t.Errorf("the error names %q, want %q: %v", got.ID, c.id, err)
+			}
+		})
+	}
+}
+
+func TestDrawingsTooLargeForMemoryAreRefused(t *testing.T) {
+	const nodes = 3000
+	chain := flowchart.Diagram{Direction: lines.Right, Nodes: []flowchart.Node{{ID: "n0"}}}
+	for i := range nodes {
+		chain.Nodes = append(chain.Nodes, flowchart.Node{ID: fmt.Sprintf("n%d", i+1)}, flowchart.Node{ID: fmt.Sprintf("alone%d", i)})
+		chain.Edges = append(chain.Edges, flowchart.Edge{From: chain.Nodes[max(0, 2*i-1)].ID, To: fmt.Sprintf("n%d", i+1)})
+	}
+	passing := flowchart.Diagram{Direction: lines.Right, Nodes: chain.Nodes, Edges: slices.Clone(chain.Edges)}
+	for range 200 {
+		passing.Edges = append(passing.Edges, flowchart.Edge{From: "n0", To: fmt.Sprintf("n%d", nodes)})
+	}
+	talk := sequence.Diagram{}
+	for i := range 2000 {
+		talk.Steps = append(talk.Steps, sequence.Message{From: fmt.Sprintf("p%d", i), To: fmt.Sprintf("p%d", i+1), Text: "x"})
+	}
+	for name, d := range map[string]lines.Diagram{"long chain": chain, "edges past many layers": passing, "long talk": talk} {
+		t.Run(name, func(t *testing.T) {
+			_, err := terminal.Render(t.Context(), d, terminal.Options{})
+			invalidError(t, "terminal.Render", err)
+		})
+	}
+}

@@ -1,0 +1,30 @@
+sequenceDiagram
+  autonumber
+  Bob->>Alice: Hi
+  activate Alice
+  loop retry
+    alt ok
+      Alice->>Carl: Go
+    else bad
+      Carl-->>Alice: Stop
+    end
+  end
+  deactivate Alice
+  opt maybe
+    Alice->>Bob: One
+  end
+  par first
+    Alice->>Bob: Two
+  and second
+    Alice->>Carl: Three
+  end
+  critical must
+    Bob->>Carl: Four
+  option lost
+    Bob->>Alice: Five
+  end
+  break stop
+    Bob->>Alice: Six
+  end
+  Note over Bob,Alice: hold
+  Note right of Carl: done

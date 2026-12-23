@@ -1,0 +1,22 @@
+classDiagram
+  direction TB
+  class Shape {
+    <<interface>>
+    +zeta()
+    +alpha()
+  }
+  class Order {
+    List~int~ items
+    +total()
+  }
+  Shape <|-- Circle
+  Shape <|.. Square
+  Order "1" *-- "many" Line : holds
+  Order o-- Tag
+  Order --> Customer
+  Order ..> Clock
+  A -- B
+  C .. D
+  namespace billing {
+    class Invoice
+  }

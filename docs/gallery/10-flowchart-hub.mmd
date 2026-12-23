@@ -1,0 +1,9 @@
+flowchart TB
+%% title: Flowchart: many edges at one node
+%% check: Every edge can be followed from Hub to its end. No line runs through a box.
+  hub[Hub] --> a[Billing] & b[Orders] & c[Stock] & d[Mail] & e[Search] & f[Users]
+  a --> g[Ledger]
+  b --> g
+  c --> h[Warehouse]
+  b --> h
+  f --> d
