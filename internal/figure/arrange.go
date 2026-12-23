@@ -38,8 +38,9 @@ type boxText struct {
 	size     graph.Size
 }
 
-// Arrange places the figure for a medium. When the medium has a width, labels are wrapped first, then the
-// flow is turned, and a figure that still does not fit keeps its natural size.
+// Arrange places the figure for a medium. When the natural drawing is wider than the medium, the boxes are placed
+// closer together, then labels are wrapped, then the flow is turned. A figure that still does not fit keeps its
+// natural size.
 func (f *Figure) Arrange(ctx context.Context, m lines.Medium, o lines.Options) (lines.Scene, error) {
 	if err := ctx.Err(); err != nil {
 		return lines.Scene{}, err
@@ -55,32 +56,33 @@ func (f *Figure) Arrange(ctx context.Context, m lines.Medium, o lines.Options) (
 		return lines.Scene{}, err
 	}
 	a := arranger{f: f, m: m, index: index, edges: edges}
-	if m.MaxWidth > 0 {
-		limits := append([]int{0}, textwrap.Limits(a.labels(), a.width)...)
-		turns := []turning{asGiven, allDownward}
-		if f.runsDownward() {
-			turns = turns[:1]
-		}
-		for _, a.turn = range turns {
-			for _, a.limit = range limits {
-				p, texts := a.problem()
-				d, ok, err := layout.Fit(ctx, p, o.Seeds, m.MaxWidth)
-				if err != nil {
-					return lines.Scene{}, err
-				}
-				if ok {
-					return a.scene(p, d, texts), nil
-				}
+	p, texts := a.problem()
+	d, naturalErr := layout.Arrange(ctx, p, o.Seeds)
+	var natural lines.Scene
+	if naturalErr == nil {
+		natural = a.scene(p, d, texts)
+	}
+	if m.MaxWidth <= 0 || naturalErr == nil && d.Size.Width <= m.MaxWidth {
+		return natural, naturalErr
+	}
+	limits := append([]int{0}, textwrap.Limits(a.labels(), a.width)...)
+	turns := []turning{asGiven, allDownward}
+	if f.runsDownward() {
+		turns = turns[:1]
+	}
+	for _, a.turn = range turns {
+		for _, a.limit = range limits {
+			p, texts := a.problem()
+			d, ok, err := layout.Fit(ctx, p, o.Seeds, m.MaxWidth)
+			if err != nil {
+				return lines.Scene{}, err
+			}
+			if ok {
+				return a.scene(p, d, texts), nil
 			}
 		}
 	}
-	a.turn, a.limit = asGiven, 0
-	p, texts := a.problem()
-	d, err := layout.Arrange(ctx, p, o.Seeds, m.MaxWidth)
-	if err != nil {
-		return lines.Scene{}, err
-	}
-	return a.scene(p, d, texts), nil
+	return natural, naturalErr
 }
 
 // runsDownward reports whether turning the figure down would change nothing.

@@ -15,6 +15,8 @@ import (
 type Attempt struct {
 	Seed   uint64
 	Spread Steps // extra grid steps between neighbours
+	// Width is what a drawing without a direction should stay within, 0 for no limit.
+	Width int
 }
 
 // Steps counts lines of the grid.
@@ -36,7 +38,7 @@ type placer struct {
 	size     []graph.Size  // by ItemIndex, as rel and abs
 	rel      []graph.Point // from the corner of the container
 	abs      []graph.Point
-	found    map[graph.ItemIndex][]place // the free draft of each part, by its first item. It does not depend on sizes.
+	found    map[graph.ItemIndex][]place // the free draft of each part, by its first item. It stays when sizes change.
 }
 
 type link struct {
@@ -196,18 +198,39 @@ func (pl *placer) arrange(group groupIndex, towards pull) error {
 		pl.size[group] = size
 		return nil
 	}
-	padX, padY := pl.p.Gap.Width-pl.grid.X, pl.p.Gap.Height-pl.grid.Y
-	padX, padY = max(padX, pl.grid.X), max(padY, pl.grid.Y)
+	pad := pl.padding()
 	heading := graph.RoundUp(it.Heading.Height, pl.grid.Y)
 	for _, k := range kids {
-		pl.rel[k].X += padX
-		pl.rel[k].Y += padY + heading
+		pl.rel[k].X += pad.Width
+		pl.rel[k].Y += pad.Height + heading
 	}
 	pl.size[group] = graph.Size{
-		Width:  graph.RoundUp(max(size.Width, it.Heading.Width)+2*padX, pl.grid.X),
-		Height: graph.RoundUp(size.Height+2*padY+heading, pl.grid.Y),
+		Width:  graph.RoundUp(max(size.Width, it.Heading.Width)+2*pad.Width, pl.grid.X),
+		Height: graph.RoundUp(size.Height+2*pad.Height+heading, pl.grid.Y),
 	}
 	return nil
+}
+
+// padding is the space between the border of a container and its content.
+func (pl *placer) padding() graph.Size {
+	return graph.Size{
+		Width:  max(pl.p.Gap.Width-pl.grid.X, pl.grid.X),
+		Height: max(pl.p.Gap.Height-pl.grid.Y, pl.grid.Y),
+	}
+}
+
+// widthWithin returns the width that the containers around the content of a group leave of the limit, 0 for no limit.
+func (pl *placer) widthWithin(group groupIndex) int {
+	if pl.attempt.Width <= 0 {
+		return 0
+	}
+	width := pl.attempt.Width
+	for g := group; g != pl.top; g = pl.group(pl.p.Items[g].Parent) {
+		if pl.p.Items[g].Kind == graph.Container {
+			width -= 2 * pl.padding().Width
+		}
+	}
+	return max(1, width)
 }
 
 func (pl *placer) locate() {
@@ -313,13 +336,14 @@ func (pl *placer) arrangeParts(group groupIndex, towards pull) (graph.Size, erro
 	parts := pl.parts(group, towards)
 	dir := pl.dir[group]
 	f := pl.frame(dir)
+	width := pl.widthWithin(group)
 
 	var blocks []settled
 	for _, part := range parts {
 		var b settled
 		var err error
 		if dir == lines.Free {
-			b, err = pl.freely(part)
+			b, err = pl.freely(part, width)
 		} else {
 			b, err = pl.inLayers(f, part, towards)
 		}
@@ -341,7 +365,11 @@ func (pl *placer) arrangeParts(group groupIndex, towards pull) (graph.Size, erro
 			area += int(b.length+f.gapAlong) * int(b.width+f.gapAcross)
 			widest = max(widest, b.width)
 		}
-		limit = max(widest, across(squareRoot(area)*5/4))
+		limit = across(squareRoot(area) * 5 / 4)
+		if width > 0 {
+			limit = min(limit, across(width))
+		}
+		limit = max(widest, limit)
 	}
 	total := graph.Size{}
 	var row, rowEnd along

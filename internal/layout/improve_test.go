@@ -231,7 +231,7 @@ func TestImprovementsAddNoDefectOrOverlap(t *testing.T) {
 		"more overlaps":     {nil, []lines.Warning{over("b"), over("c")}, false},
 	} {
 		after := quality{defects: c.defects, overlaps: c.overlaps, bends: 2, sum: 90}
-		if got := after.improves(before, 0); got != c.want {
+		if got := after.improves(before); got != c.want {
 			t.Errorf("%s: improves returns %t, want %t", name, got, c.want)
 		}
 	}

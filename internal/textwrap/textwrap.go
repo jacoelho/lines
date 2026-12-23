@@ -1,10 +1,15 @@
-// Package textwrap breaks labels into lines at spaces.
+// Package textwrap breaks labels into lines at spaces and after slashes.
 package textwrap
 
-import "strings"
+import (
+	"regexp"
+	"slices"
+	"strings"
+)
 
 // Wrap splits text at its line breaks and then, when limit is above 0, so that lines are at most limit
-// wide. A word wider than that stays whole.
+// wide. It breaks at a space where it can, and inside a word only after a slash. A piece wider than the limit
+// stays whole.
 func Wrap(text string, limit int, width func(string) int) []string {
 	var lines []string
 	for paragraph := range strings.SplitSeq(text, "\n") {
@@ -14,35 +19,52 @@ func Wrap(text string, limit int, width func(string) int) []string {
 		}
 		line := ""
 		for word := range strings.FieldsSeq(paragraph) {
-			longer := word
 			if line != "" {
-				longer = line + " " + word
+				if width(word) <= limit && width(line+" "+word) > limit {
+					lines = append(lines, line)
+					line = ""
+				} else {
+					line += " "
+				}
 			}
-			if line != "" && width(longer) > limit {
-				lines = append(lines, line)
-				longer = word
+			for _, piece := range pieces(word) {
+				if line != "" && width(line+piece) > limit {
+					lines = append(lines, strings.TrimSuffix(line, " "))
+					line = ""
+				}
+				line += piece
 			}
-			line = longer
 		}
 		lines = append(lines, line)
 	}
 	return lines
 }
 
-// Limits lists the widths to try for a set of texts, from the widest line down to the longest word.
+// piece is a part of a word that a line break may separate, with the slashes that end it. Slashes at the start of
+// the word belong to the first piece.
+var piece = regexp.MustCompile(`/*[^/]+/*|/+`)
+
+func pieces(word string) []string { return piece.FindAllString(word, -1) }
+
+// Limits lists the widths to try for a set of texts, from the widest line down to the widest piece.
 func Limits(texts []string, width func(string) int) []int {
-	line, word := 0, 0
+	line, whole, least := 0, 0, 0
 	for _, text := range texts {
 		for paragraph := range strings.SplitSeq(text, "\n") {
 			line = max(line, width(paragraph))
-			for w := range strings.FieldsSeq(paragraph) {
-				word = max(word, width(w))
+			for word := range strings.FieldsSeq(paragraph) {
+				whole = max(whole, width(word))
+				for _, piece := range pieces(word) {
+					least = max(least, width(piece))
+				}
 			}
 		}
 	}
+	tries := []int{line * 3 / 4, line / 2, line / 3, line / 4, whole, least}
+	slices.SortFunc(tries, func(a, b int) int { return b - a })
 	var limits []int
-	for _, limit := range []int{line * 3 / 4, line / 2, line / 3, line / 4, word} {
-		if limit >= word && limit < line && (len(limits) == 0 || limit < limits[len(limits)-1]) {
+	for _, limit := range tries {
+		if limit >= least && limit < line && (len(limits) == 0 || limit < limits[len(limits)-1]) {
 			limits = append(limits, limit)
 		}
 	}

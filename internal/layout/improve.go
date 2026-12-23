@@ -48,7 +48,7 @@ func improve(ctx context.Context, p *graph.Problem, d Drawing, maxWidth int) (Dr
 			if err != nil {
 				return Drawing{}, err
 			}
-			if m := measure(p, next); m.improves(best, maxWidth) {
+			if m := measure(p, next); fits(next.Size.Width, maxWidth) && m.improves(best) {
 				next.Defects = m.defects
 				d, best, idle = next, m, 0
 				break
@@ -60,23 +60,21 @@ func improve(ctx context.Context, p *graph.Problem, d Drawing, maxWidth int) (Dr
 
 type quality struct {
 	defects, overlaps []lines.Warning
-	bends, sum, width int
+	bends, sum        int
 }
 
 func measure(p *graph.Problem, d Drawing) quality {
 	g := named(p, d)
-	return quality{score.Defects(g), score.Overlaps(g), score.Bends(g), score.Sum(g, p.Gap.Width, p.Gap.Height), g.Width}
+	return quality{score.Defects(g), score.Overlaps(g), score.Bends(g), score.Sum(g, p.Gap.Width, p.Gap.Height)}
 }
 
-// improves reports whether q takes out bends without making anything else worse. Its width may not grow past
-// maxWidth, 0 is no limit.
-func (q quality) improves(o quality, maxWidth int) bool {
+// improves reports whether q takes out bends without making anything else worse.
+func (q quality) improves(o quality) bool {
 	added := func(w lines.Warning) bool {
 		return !slices.ContainsFunc(o.defects, func(k lines.Warning) bool { return k.Defect == w.Defect && slices.Equal(k.IDs, w.IDs) })
 	}
 	fewer := q.bends < o.bends && q.sum < o.sum
-	narrow := fits(q.width, maxWidth) || q.width <= o.width
-	return fewer && narrow && len(q.defects) <= len(o.defects) && len(q.overlaps) <= len(o.overlaps) && !slices.ContainsFunc(q.defects, added)
+	return fewer && len(q.defects) <= len(o.defects) && len(q.overlaps) <= len(o.overlaps) && !slices.ContainsFunc(q.defects, added)
 }
 
 // straighten returns the changes that may take the bends out of a link whose two ends run in parallel.
