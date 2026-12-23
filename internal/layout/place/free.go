@@ -138,7 +138,7 @@ const (
 
 func (pl *placer) barOf(i graph.ItemIndex) bar {
 	switch s := pl.size[i]; {
-	case pl.p.Items[i].Outline != graph.Barred:
+	case !pl.p.Items[i].LongSides:
 		return noBar
 	case s.Width > s.Height:
 		return lying

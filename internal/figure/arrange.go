@@ -23,8 +23,6 @@ type arranger struct {
 	boxes []boxText
 }
 
-var pointed = []lines.Shape{lines.Diamond, lines.Circle, lines.StartDot, lines.EndDot}
-
 type turning int
 
 const (
@@ -141,11 +139,9 @@ func (a *arranger) problem() (*graph.Problem, [][]lines.Text) {
 		it := graph.Item{ID: b.ID, Parent: b.Parent, Kind: b.Kind, Parts: b.Parts}
 		if b.Kind == graph.Leaf {
 			it.Size = a.boxes[i].size
-			switch {
-			case b.Shape == lines.Bar:
-				it.Outline = graph.Barred
-			case a.m.Sign == nil && slices.Contains(pointed, b.Shape):
-				it.Outline = graph.Pointed
+			it.LongSides = b.Shape == lines.Bar
+			if a.m.Slants != nil {
+				it.Slants = func(s graph.Size, p graph.Point) bool { return a.m.Slants(b.Shape, lines.Size(s), lines.Point(p)) }
 			}
 			if InCells(a.m) {
 				it.Rules = a.boxes[i].rules()

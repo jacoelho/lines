@@ -22,7 +22,13 @@ type Medium struct {
 	Padding  Size                                  // space between a box and its text
 	MaxWidth int                                   // 0 means no limit
 
-	MarkerSize  func(Marker) Size  // room for a marker across its line and along it, nil for none
+	MarkerSize func(Marker) Size // room for a marker across its line and along it, nil for none
+
+	// Slants reports whether the outline of a shape leaves its rectangle at a point on the edge of the
+	// rectangle, measured from its top left corner. Lines avoid such points. When Slants is nil, a line may
+	// meet any point of the rectangle, also beside the tip of a diamond.
+	Slants func(Shape, Size, Point) bool
+
 	Sign        func(Shape) string // text before the label of a shape that the output cannot draw, nil for none
 	Cardinality Cardinality
 }
