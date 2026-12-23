@@ -333,7 +333,7 @@ func TestTablesKeepTheirRowsAtTheLeft(t *testing.T) {
 func TestLinesHaveFewBends(t *testing.T) {
 	for name, most := range map[string]int{
 		"hub": 21, "hub-free": 26, "reverse": 4, "cycle": 7, "nested": 7, "mesh": 4, "groups": 10,
-		"class": 4, "entity": 0, "state": 5,
+		"class": 4, "entity": 0, "state": 3,
 	} {
 		t.Run(name, func(t *testing.T) {
 			bends := 0

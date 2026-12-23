@@ -2,7 +2,6 @@ package layout
 
 import (
 	"context"
-	"errors"
 	"slices"
 
 	"github.com/jacoelho/lines"
@@ -43,16 +42,13 @@ func improve(ctx context.Context, p *graph.Problem, d Drawing, maxWidth int) (Dr
 			trials++
 			next, work, err := apply(ctx, p, d, flows, placed, c)
 			searched += work
-			if refusal := new(lines.InvalidError); errors.As(err, &refusal) {
+			if refuses(err) {
 				continue
 			}
 			if err != nil {
 				return Drawing{}, err
 			}
-			if maxWidth > 0 && next.Size.Width > max(maxWidth, d.Size.Width) {
-				continue
-			}
-			if m := measure(p, next); m.improves(best) {
+			if m := measure(p, next); m.improves(best, maxWidth) {
 				next.Defects = m.defects
 				d, best, idle = next, m, 0
 				break
@@ -64,20 +60,23 @@ func improve(ctx context.Context, p *graph.Problem, d Drawing, maxWidth int) (Dr
 
 type quality struct {
 	defects, overlaps []lines.Warning
-	bends, sum        int
+	bends, sum, width int
 }
 
 func measure(p *graph.Problem, d Drawing) quality {
 	g := named(p, d)
-	return quality{score.Defects(g), score.Overlaps(g), score.Bends(g), score.Sum(g, p.Gap.Width, p.Gap.Height)}
+	return quality{score.Defects(g), score.Overlaps(g), score.Bends(g), score.Sum(g, p.Gap.Width, p.Gap.Height), g.Width}
 }
 
-func (q quality) improves(o quality) bool {
+// improves reports whether q takes out bends without making anything else worse. Its width may not grow past
+// maxWidth, 0 is no limit.
+func (q quality) improves(o quality, maxWidth int) bool {
 	added := func(w lines.Warning) bool {
 		return !slices.ContainsFunc(o.defects, func(k lines.Warning) bool { return k.Defect == w.Defect && slices.Equal(k.IDs, w.IDs) })
 	}
 	fewer := q.bends < o.bends && q.sum < o.sum
-	return fewer && len(q.defects) <= len(o.defects) && len(q.overlaps) <= len(o.overlaps) && !slices.ContainsFunc(q.defects, added)
+	narrow := fits(q.width, maxWidth) || q.width <= o.width
+	return fewer && narrow && len(q.defects) <= len(o.defects) && len(q.overlaps) <= len(o.overlaps) && !slices.ContainsFunc(q.defects, added)
 }
 
 // straighten returns the changes that may take the bends out of a link whose two ends run in parallel.

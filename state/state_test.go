@@ -1,6 +1,7 @@
 package state_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/jacoelho/lines"
@@ -111,17 +112,24 @@ func TestLinesMeetTheLongSidesOfABar(t *testing.T) {
 }
 
 func TestEachLineHasItsOwnCornerOfAChoice(t *testing.T) {
-	s := arrange(t, backup)
-	for _, b := range s.Boxes {
-		taken := map[lines.Point]bool{}
-		for _, p := range ends(s, lines.Diamond)[b.ID] {
-			if 2*(p.X-b.Rect.X) != b.Rect.Width && 2*(p.Y-b.Rect.Y) != b.Rect.Height {
-				t.Errorf("a line meets the choice %v at %v, beside a corner", b.Rect, p)
+	for name, text := range map[string]string{
+		"no direction": backup,
+		"downwards":    strings.Replace(backup, "stateDiagram-v2", "stateDiagram-v2\n  direction TB", 1),
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := arrange(t, text)
+			for _, b := range s.Boxes {
+				taken := map[lines.Point]bool{}
+				for _, p := range ends(s, lines.Diamond)[b.ID] {
+					if 2*(p.X-b.Rect.X) != b.Rect.Width && 2*(p.Y-b.Rect.Y) != b.Rect.Height {
+						t.Errorf("a line meets the choice %v at %v, beside a corner", b.Rect, p)
+					}
+					if taken[p] {
+						t.Errorf("two lines meet the choice at %v", p)
+					}
+					taken[p] = true
+				}
 			}
-			if taken[p] {
-				t.Errorf("two lines meet the choice at %v", p)
-			}
-			taken[p] = true
-		}
+		})
 	}
 }
