@@ -135,15 +135,7 @@ func (pl *placer) leafSize(s graph.Size, looped bool) graph.Size {
 	if looped {
 		s.Width, s.Height = max(s.Width, 5*pl.grid.X), max(s.Height, 5*pl.grid.Y)
 	}
-	return graph.Size{Width: evenSteps(s.Width, pl.grid.X), Height: evenSteps(s.Height, pl.grid.Y)}
-}
-
-// evenSteps rounds a length up so that its middle is on the grid. Cells need no rounding.
-func evenSteps(length, pitch int) int {
-	if pitch == 1 {
-		return length
-	}
-	return graph.RoundUp(length, 2*pitch)
+	return graph.Size{Width: graph.EvenSteps(s.Width, pl.grid.X), Height: graph.EvenSteps(s.Height, pl.grid.Y)}
 }
 
 func (pl *placer) sortLinks() {

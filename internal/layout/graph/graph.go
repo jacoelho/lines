@@ -31,7 +31,8 @@ type Item struct {
 	Direction lines.Direction        // of a container, Free takes that of the parent
 	Parts     PartOrder              // of a container
 	Rules     []int                  // heights inside a leaf of its Size at which a line runs across it
-	LongSides bool                   // lines should meet one of the two long sides of a leaf
+	LongSides bool                   // lines should meet one of the two long sides of a leaf, and only those may grow
+	Rigid     bool                   // a leaf must not grow to meet a line, because that would distort its outline or contents
 	Slants    func(Size, Point) bool // whether the outline of a leaf leaves its rectangle at a point on it, nil for never
 }
 
@@ -136,6 +137,12 @@ func (r Rect) Overlaps(s Rect) bool {
 	return r.X < s.Right() && s.X < r.Right() && r.Y < s.Bottom() && s.Y < r.Bottom()
 }
 
+// Union returns the smallest rectangle around r and s.
+func (r Rect) Union(s Rect) Rect {
+	x, y := min(r.X, s.X), min(r.Y, s.Y)
+	return Rect{X: x, Y: y, Width: max(r.Right(), s.Right()) - x, Height: max(r.Bottom(), s.Bottom()) - y}
+}
+
 // Crosses reports whether the horizontal or vertical segment from a to b enters the inside of r.
 func (r Rect) Crosses(a, b Point) bool {
 	return min(a.X, b.X) < r.Right() && max(a.X, b.X) > r.X && min(a.Y, b.Y) < r.Bottom() && max(a.Y, b.Y) > r.Y
@@ -157,6 +164,14 @@ func Port[L ~int](length, pitch L) L {
 
 // RoundUp returns the smallest multiple of step that is not below v.
 func RoundUp[L ~int](v, step L) L { return (v + step - 1) / step * step }
+
+// EvenSteps rounds a length up so that its middle is on the grid. Cells need no rounding.
+func EvenSteps(length, pitch int) int {
+	if pitch == 1 {
+		return length
+	}
+	return RoundUp(length, 2*pitch)
+}
 
 // Directions returns the direction inside each item, which is its own or else that of what holds it.
 func (p *Problem) Directions() []lines.Direction {

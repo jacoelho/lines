@@ -140,6 +140,7 @@ func (a *arranger) problem() (*graph.Problem, [][]lines.Text) {
 		if b.Kind == graph.Leaf {
 			it.Size = a.boxes[i].size
 			it.LongSides = b.Shape == lines.Bar
+			it.Rigid = len(b.Sections) > 1 || slices.Contains([]lines.Shape{lines.Circle, lines.Diamond, lines.StartDot, lines.EndDot}, b.Shape)
 			if a.m.Slants != nil {
 				it.Slants = func(s graph.Size, p graph.Point) bool { return a.m.Slants(b.Shape, lines.Size(s), lines.Point(p)) }
 			}
