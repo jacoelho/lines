@@ -13,22 +13,12 @@ import (
 	"github.com/jacoelho/lines/mermaid"
 )
 
+var samples = []string{"hub", "hub-free", "reverse", "cycle", "nested", "services", "mesh", "groups"}
+
 func TestImagesAreCompactAndHaveFewCrossings(t *testing.T) {
-	face, err := typeface.Load(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, name := range []string{"hub", "hub-free", "reverse", "cycle", "nested", "services", "mesh", "groups"} {
+	for _, name := range samples {
 		t.Run(name, func(t *testing.T) {
-			d, err := mermaid.Parse(drawing.Sample(t, name), mermaid.Options{})
-			if err != nil {
-				t.Fatal(err)
-			}
-			s, err := d.Arrange(t.Context(), outline.Medium(face), lines.Options{})
-			if err != nil {
-				t.Fatal(err)
-			}
-			drawing.CheckCompact(t, name, drawing.FromScene(s))
+			drawing.CheckCompact(t, name, drawing.FromScene(arrange(t, drawing.Sample(t, name))))
 		})
 	}
 }
@@ -186,4 +176,134 @@ func TestLabelsOfParallelEdgesStandOnTheirLines(t *testing.T) {
 			}
 		}
 	}
+}
+
+func TestLinesMeetCurvedShapesWhereTheirOutlineIsNotSlanted(t *testing.T) {
+	const lid = 8
+	for name, text := range map[string]string{
+		"line back to a stadium": "flowchart LR\n  user([Customer]) --> shop[Web shop]\n  subgraph platform [Platform]\n    shop --> orders[Orders]\n" +
+			"    orders --> stock{In stock?}\n    stock -->|yes| ship[Shipping]\n    stock -->|no| wait[Back order]\n    orders --> db[(Database)]\n  end\n  ship -.->|parcel| user",
+		"stadiums beside a container": "flowchart LR\n  user([User]) --> api\n  subgraph cloud [Cloud]\n    api[API gateway] --> orders[Orders]\n  end\n  admin([Admin]) --> cloud",
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := arrange(t, text)
+			checked := 0
+			for _, b := range s.Boxes {
+				r := b.Rect
+				var straight lines.Size
+				switch b.Shape {
+				case lines.Stadium:
+					straight.Width = r.Width - r.Height
+				case lines.Cylinder:
+					straight.Height = r.Height - 2*lid
+				default:
+					continue
+				}
+				for _, l := range s.Lines {
+					for id, p := range map[string]lines.Point{l.From: l.Points[0], l.To: l.Points[len(l.Points)-1]} {
+						if id != b.ID {
+							continue
+						}
+						checked++
+						off, length := 2*p.X-2*r.X-r.Width, straight.Width
+						if p.X == r.X || p.X == r.X+r.Width {
+							off, length = 2*p.Y-2*r.Y-r.Height, straight.Height
+						}
+						if max(off, -off) > max(length, 1) {
+							t.Errorf("%s meets %s %+v at %v, where its outline is slanted", l.ID, b.ID, r, p)
+						}
+					}
+				}
+			}
+			if checked == 0 {
+				t.Fatal("no line meets a curved shape, so the drawing shows nothing")
+			}
+		})
+	}
+}
+
+func TestLineThatBendsMeetsTheMiddleOfASide(t *testing.T) {
+	s := arrange(t, "flowchart LR\n  stock{In stock?} -->|yes| ship[Shipping]\n  stock -->|no| wait[Back order]\n  ship -.->|parcel| user([Customer])\n  user --> stock")
+	rects := map[string]lines.Rect{}
+	for _, b := range s.Boxes {
+		rects[b.ID] = b.Rect
+	}
+	const step = 6
+	bent := 0
+	for _, l := range s.Lines {
+		if l.From != "stock" || len(l.Points) == 2 {
+			continue
+		}
+		bent++
+		end, r := l.Points[len(l.Points)-1], rects[l.To]
+		off := end.Y - r.Y - r.Height/2
+		if end.Y == r.Y || end.Y == r.Y+r.Height {
+			off = end.X - r.X - r.Width/2
+		}
+		if max(off, -off) >= step {
+			t.Errorf("%s meets %+v at %v, which is %d units from the middle of the side", l.ID, r, end, off)
+		}
+	}
+	if bent == 0 {
+		t.Fatal("no line bends, so the drawing shows nothing")
+	}
+}
+
+func TestSelfLoopsKeepOffTheSidesOfTheFlow(t *testing.T) {
+	s := arrange(t, "flowchart LR\n  subgraph g [Group]\n    a[One<br>Two<br>Three<br>Four]\n  end\n  a --> b[Next]\n  a -->|again| a\n  a -->|again| a")
+	var box lines.Rect
+	for _, b := range s.Boxes {
+		if b.ID == "a" {
+			box = b.Rect
+		}
+	}
+	for _, l := range s.Lines {
+		if start := l.Points[0]; l.From == l.To && start.Y != box.Y && start.Y != box.Y+box.Height {
+			t.Errorf("%s leaves %+v at %v, want its top or bottom side", l.ID, box, start)
+		}
+	}
+}
+
+func TestLinesOnOneSideOfABoxStandApart(t *testing.T) {
+	const apart = 18
+	s := arrange(t, "flowchart LR\n  orders[Orders] --> stock{In stock?}\n  orders --> db[(Database)]")
+	a, b := s.Lines[0].Points[0], s.Lines[1].Points[0]
+	if a.X != b.X {
+		t.Fatalf("the lines leave different sides at %v and %v, so the drawing shows nothing", a, b)
+	}
+	if max(a.Y-b.Y, b.Y-a.Y) < apart {
+		t.Errorf("the lines leave at %v and %v, want %d units between them", a, b, apart)
+	}
+}
+
+func TestLinesThatShareABoxDoNotCross(t *testing.T) {
+	for _, name := range samples {
+		t.Run(name, func(t *testing.T) {
+			s := arrange(t, drawing.Sample(t, name))
+			for i, a := range s.Lines {
+				for _, b := range s.Lines[i+1:] {
+					joined := a.From == b.From || a.From == b.To || a.To == b.From || a.To == b.To
+					if p, crossed := crossing(a.Points, b.Points); joined && crossed {
+						t.Errorf("%s and %s cross at %v", a.ID, b.ID, p)
+					}
+				}
+			}
+		})
+	}
+}
+
+// crossing returns a point where two lines pass through each other. Lines that only touch do not cross.
+func crossing(a, b []lines.Point) (lines.Point, bool) {
+	between := func(v, p, q int) bool { return min(p, q) < v && v < max(p, q) }
+	for i := 1; i < len(a); i++ {
+		for j := 1; j < len(b); j++ {
+			for _, pair := range [][4]lines.Point{{a[i-1], a[i], b[j-1], b[j]}, {b[j-1], b[j], a[i-1], a[i]}} {
+				across, down := pair[0], pair[2]
+				if between(down.X, across.X, pair[1].X) && between(across.Y, down.Y, pair[3].Y) {
+					return lines.Point{X: down.X, Y: across.Y}, true
+				}
+			}
+		}
+	}
+	return lines.Point{}, false
 }

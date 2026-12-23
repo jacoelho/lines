@@ -103,6 +103,7 @@ type Picture struct {
 func Medium(t *typeface.Typeface) lines.Medium {
 	return lines.Medium{
 		MarkerSize: func(m lines.Marker) lines.Size { return markerSizes[m] },
+		Slants:     slants,
 		Measure: func(text string, role lines.TextRole) lines.Size {
 			style := typeface.StyleOf(role)
 			width, err := t.Width(text, style)
@@ -353,6 +354,12 @@ func cylinder(r lines.Rect, fill, stroke Paint) []Mark {
 	}
 }
 
+// slants reports whether the outline of a shape leaves its rectangle at p, a point on that rectangle.
+func slants(s lines.Shape, size lines.Size, p lines.Point) bool {
+	b := lines.Box{Shape: s, Rect: lines.Rect{Width: size.Width, Height: size.Height}}
+	return reach(b, Point{float64(p.X), float64(p.Y)}) != 0
+}
+
 // reach returns the length to add to a line that ends at p on the rectangle of a box, so that it touches the shape.
 func reach(b lines.Box, p Point) float64 {
 	x0, y0, x1, y1 := edges(b.Rect)
@@ -369,11 +376,9 @@ func reach(b lines.Box, p Point) float64 {
 	case lines.Circle, lines.StartDot, lines.EndDot:
 		return deep * (1 - math.Sqrt(1-part*part))
 	case lines.Stadium:
-		if onSide {
-			return h / 2 * (1 - math.Sqrt(1-part*part))
-		}
-		if over := off - (w/2 - h/2); over > 0 {
-			return h/2 - math.Sqrt(max(0, h*h/4-over*over))
+		radius := min(w, h) / 2
+		if over := off - (half - radius); over > 0 {
+			return radius - math.Sqrt(max(0, radius*radius-over*over))
 		}
 	case lines.Hexagon:
 		if onSide {
@@ -394,8 +399,12 @@ func reach(b lines.Box, p Point) float64 {
 			return max(0, p.X-(x1-h/4)) * 4
 		}
 	case lines.Cylinder:
+		lid := capHeight(h)
 		if !onSide {
-			return capHeight(h) * (1 - math.Sqrt(1-part*part))
+			return lid * (1 - math.Sqrt(1-part*part))
+		}
+		if over := (off - (h/2 - lid)) / lid; over > 0 {
+			return w / 2 * (1 - math.Sqrt(1-over*over))
 		}
 	}
 	return 0

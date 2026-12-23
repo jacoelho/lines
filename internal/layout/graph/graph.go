@@ -23,15 +23,16 @@ const NoItem ItemIndex = -1
 
 // Item is a box to place. The size of a container follows from what it holds.
 type Item struct {
-	Outline   Outline
 	ID        string
 	Parent    ItemIndex
 	Size      Size
 	Kind      ItemKind
-	Heading   Size            // text at the top of a container
-	Direction lines.Direction // of a container, Free takes that of the parent
-	Parts     PartOrder       // of a container
-	Rules     []int           // heights inside a leaf of its Size at which a line runs across it
+	Heading   Size                   // text at the top of a container
+	Direction lines.Direction        // of a container, Free takes that of the parent
+	Parts     PartOrder              // of a container
+	Rules     []int                  // heights inside a leaf of its Size at which a line runs across it
+	LongSides bool                   // lines should meet one of the two long sides of a leaf
+	Slants    func(Size, Point) bool // whether the outline of a leaf leaves its rectangle at a point on it, nil for never
 }
 
 // ItemKind says whether an item holds others.
@@ -42,16 +43,6 @@ const (
 	Leaf      ItemKind = iota
 	Container          // with a border around what it holds
 	Group              // holds items without a border or a margin
-)
-
-// Outline says where a line should meet an item.
-type Outline int
-
-// The outlines.
-const (
-	Straight Outline = iota
-	Pointed          // a line should meet it in the middle of a side
-	Barred           // a line should meet one of its two long sides
 )
 
 // PartOrder says how the separate parts of a container stand beside each other.

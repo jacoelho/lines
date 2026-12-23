@@ -58,7 +58,7 @@ lines/                      Diagram, Medium, Scene: the vocabulary shared by kin
 
 ## Main types
 
-`lines.Diagram` is the interface between kinds and outputs: `Arrange(ctx, Medium, Options) (Scene, error)`. A `Medium` holds a text measuring function, gaps, padding, the room that line ends need and a maximum width, all in whole units. A `Scene` holds placed boxes, lines and texts, each with the ID it had in the input, and warnings.
+`lines.Diagram` is the interface between kinds and outputs: `Arrange(ctx, Medium, Options) (Scene, error)`. A `Medium` holds a text measuring function, gaps, padding, the room that line ends need, where the outline of a shape leaves its rectangle, and a maximum width, all in whole units. A `Scene` holds placed boxes, lines and texts, each with the ID it had in the input, and warnings.
 
 ```go
 d, err := mermaid.Parse(text, mermaid.Options{})

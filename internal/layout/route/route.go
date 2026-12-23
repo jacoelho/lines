@@ -14,30 +14,33 @@ import (
 
 type cost int
 
-// centreCost, pointedCost, nearCost, touchCost, shareCost, wallCost and textCost apply to every step or cell,
-// the others once for each occurrence. pointedCost takes the place of centreCost on a shape with a pointed
-// outline, where a line beside the tip looks detached, and tipCost comes on top. endCost is for the short side
-// of a bar. ruleCost is for a line that seems to go on inside the box.
+// The costs per step or cell add up along a line. The others count once for each occurrence.
 const (
 	gapCost     cost = 120
 	bendCost    cost = 100
-	centreCost  cost = 12
-	pointedCost cost = 110
-	nearCost    cost = 5
+	centreCost  cost = 36  // per step off the centre of a side, more than a step in an image so that a longer line to the centre wins
+	alongCost   cost = 12  // per step on a bar instead of centreCost, because lines may meet a bar anywhere
+	loopCost    cost = 24  // per step of a loop off the centre of a side, so that a shift costs less than another side
+	slopeCost   cost = 110 // per step instead of centreCost where a line would meet the outline at a slant
+	nearCost    cost = 5   // per cell
 	sideCost    cost = 90
-	tipCost     cost = 150
-	endCost     cost = 600
-	ruleCost    cost = 150
+	slantCost   cost = 150 // on top of slopeCost
+	endCost     cost = 600 // short side of a bar
+	ruleCost    cost = 150 // a line that seems to go on inside the box
 	stubCost    cost = 300
 	crossCost   cost = 900
-	siblingCost cost = 300
-	touchCost   cost = 1800
-	shareCost   cost = 1500
-	wallCost    cost = 400
-	textCost    cost = 700
+	siblingCost cost = 600  // instead of crossCost between lines that share a box
+	touchCost   cost = 1800 // per cell
+	shareCost   cost = 1500 // per cell
+	wallCost    cost = 400  // per cell
+	textCost    cost = 700  // per cell
 	crowdCost   cost = 250
+	bunchCost   cost = 40 // per step missing from endsApart
 	unreached   cost = 1 << 40
 )
+
+// endsApart is the number of steps that the end of a line should keep from the other lines on its side.
+const endsApart = 3
 
 type cell int32
 
@@ -662,32 +665,17 @@ func (r *router) doors(l graph.LinkIndex, end, other graph.ItemIndex, role endRo
 		want = want.opposite()
 	}
 	item := r.p.Items[end]
-	offCentre := centreCost
-	if item.Outline == graph.Pointed {
-		offCentre = pointedCost
+	slants := func(c cell) bool {
+		p := r.point(c)
+		return item.Slants != nil && item.Slants(graph.Size{Width: b.Width, Height: b.Height}, graph.Point{X: p.X - b.X, Y: p.Y - b.Y})
 	}
 	lies := b.Width > b.Height
 	ruled := func(y int) bool {
 		return slices.Contains(item.Rules, r.origin.Y+y*r.grid.Y-b.Y-(b.Height-item.Size.Height)/2)
 	}
-	var found []door
-	add := func(side heading, x, y, off int) {
-		d := door{at: r.at(x, y), out: side, extra: offCentre * cost(max(off, -off))}
-		if flows && !inward && side != want {
-			d.extra += sideCost
-		}
-		switch {
-		case item.Outline == graph.Pointed && off != 0:
-			d.extra += tipCost
-		case item.Outline == graph.Barred && side.flat() == lies:
-			d.extra += endCost
-		case side.flat() && ruled(y):
-			d.extra += ruleCost
-		}
-		if inward {
-			d.out = side.opposite()
-		}
-		found = append(found, d)
+	offCentre := centreCost
+	if item.LongSides {
+		offCentre = alongCost
 	}
 	x0, x1 := r.column(b.X), r.column(b.Right())
 	y0, y1 := r.row(b.Y), r.row(b.Bottom())
@@ -700,11 +688,33 @@ func (r *router) doors(l graph.LinkIndex, end, other graph.ItemIndex, role endRo
 	if r.grid.Y == 1 {
 		lastY--
 	}
-	for x := min(x0+1, midX); x <= max(lastX, midX); x++ {
+	fromX, toX := min(x0+1, midX), max(lastX, midX)
+	fromY, toY := min(y0+1, midY), max(lastY, midY)
+	found := make([]door, 0, 2*(toX-fromX+1)+2*(toY-fromY+1))
+	add := func(side heading, x, y, off int) {
+		c, step, once := r.at(x, y), offCentre, cost(0)
+		switch {
+		case off != 0 && slants(c):
+			step, once = slopeCost, slantCost
+		case item.LongSides && side.flat() == lies:
+			once = endCost
+		case side.flat() && ruled(y):
+			once = ruleCost
+		}
+		d := door{at: c, out: side, extra: step*cost(max(off, -off)) + once}
+		if flows && !inward && side != want {
+			d.extra += sideCost
+		}
+		if inward {
+			d.out = side.opposite()
+		}
+		found = append(found, d)
+	}
+	for x := fromX; x <= toX; x++ {
 		add(up, x, y0, x-midX)
 		add(down, x, y1, x-midX)
 	}
-	for y := min(y0+1, midY); y <= max(lastY, midY); y++ {
+	for y := fromY; y <= toY; y++ {
 		add(left, x0, y, y-midY)
 		add(right, x1, y, y-midY)
 	}
@@ -764,7 +774,8 @@ func (r *router) textAcross(l graph.LinkIndex, out heading) int {
 }
 
 // crowd is the cost of a sign of the given width at a door beside other links. Outside cells, a step of the
-// grid stays free between a sign and the line or sign beside it.
+// grid stays free between a sign and the line or sign beside it. An end closer than endsApart to another
+// line costs more, signs or not.
 func (r *router) crowd(l graph.LinkIndex, d door, width int) cost {
 	total := cost(0)
 	along, pitch := r.delta[(d.out+1)%headings], r.grid.X
@@ -780,7 +791,7 @@ func (r *router) crowd(l graph.LinkIndex, d door, width int) cost {
 		reach = max(reach, r.textAcross(l, d.out)+r.textAcross(other, d.out))
 	}
 	for _, side := range []cell{along, -along} {
-		for k := 1; 2*k*pitch < reach; k++ {
+		for k := 1; k < endsApart || 2*k*pitch < reach; k++ {
 			c := d.at + cell(k)*side
 			if c < 0 || int(c) >= len(r.cells) || r.cells[c].owner != r.cells[d.at].owner {
 				break
@@ -790,6 +801,7 @@ func (r *router) crowd(l graph.LinkIndex, d door, width int) cost {
 				if other == l {
 					continue
 				}
+				total += bunchCost * cost(max(0, endsApart-k))
 				need := 0
 				if signs := r.signWidth(other, c) + width; signs > 0 {
 					need = signs + clearance
@@ -1085,7 +1097,7 @@ func (r *router) loop(l graph.LinkIndex) []step {
 	}
 	spanX, spanY := min(4, (x1-x0-2)&^1), min(4, (y1-y0-2)&^1)
 	for turn := range 3 {
-		shift := cost(turn) * centreCost * 2
+		shift := cost(turn) * loopCost
 		for _, move := range []int{turn, -turn} {
 			if y := midY - spanY/2 + move; y > y0 && y+spanY < y1 {
 				try(right, r.at(x1, y), down, spanY, shift+extra[right])
