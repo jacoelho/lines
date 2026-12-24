@@ -6,7 +6,7 @@ import (
 	"slices"
 
 	"github.com/jacoelho/lines"
-	"github.com/jacoelho/lines/internal/figure"
+	"github.com/jacoelho/lines/internal/validate"
 )
 
 // columnIndex is the place of a participant, from left to right.
@@ -23,7 +23,7 @@ type cast struct {
 func (d Diagram) cast(o lines.Options) (cast, error) {
 	c := cast{byID: map[string]columnIndex{}}
 	if err := cmp.Or(
-		figure.Known(d.Rows, "", TopOnly, TopAndBottom), figure.Known(d.Numbering, "", Unnumbered, Numbered),
+		validate.Known(d.Rows, "", TopOnly, TopAndBottom), validate.Known(d.Numbering, "", Unnumbered, Numbered),
 	); err != nil {
 		return cast{}, err
 	}
@@ -40,7 +40,7 @@ func (d Diagram) cast(o lines.Options) (cast, error) {
 	if err := c.visit(d.Steps, &messages, active); err != nil {
 		return cast{}, err
 	}
-	if err := figure.CheckLimit(len(messages), o); err != nil {
+	if err := validate.EdgeLimit(len(messages), o); err != nil {
 		return cast{}, err
 	}
 	ids := make([]string, len(messages))
@@ -48,7 +48,7 @@ func (d Diagram) cast(o lines.Options) (cast, error) {
 		ids[i] = m.ID
 	}
 	var err error
-	c.messageIDs, err = figure.NameEdges(ids, func(i int) string { return figure.EdgeName("", messages[i].From, messages[i].To) })
+	c.messageIDs, err = validate.NameEdges(ids, func(i int) string { return validate.EdgeName("", messages[i].From, messages[i].To) })
 	return c, err
 }
 
@@ -74,18 +74,18 @@ func (c *cast) visit(steps []Step, messages *[]Message, active map[string]int) e
 		var used []string
 		switch s := s.(type) {
 		case Message:
-			name := figure.EdgeName(s.ID, s.From, s.To)
-			if _, err := figure.Lookup(strokes, s.Line, name); err != nil {
+			name := validate.EdgeName(s.ID, s.From, s.To)
+			if _, err := validate.Lookup(strokes, s.Line, name); err != nil {
 				return err
 			}
-			if _, err := figure.Lookup(heads, s.Head, name); err != nil {
+			if _, err := validate.Lookup(heads, s.Head, name); err != nil {
 				return err
 			}
 			used = []string{s.From, s.To}
 			*messages = append(*messages, s)
 			c.texts = append(c.texts, s.Text)
 		case Note:
-			if err := figure.Known(s.Side, "", Over, LeftOf, RightOf); err != nil {
+			if err := validate.Known(s.Side, "", Over, LeftOf, RightOf); err != nil {
 				return err
 			}
 			used = s.Over
@@ -94,7 +94,7 @@ func (c *cast) visit(steps []Step, messages *[]Message, active map[string]int) e
 				return &lines.InvalidError{Reason: fmt.Sprintf("the note %q has no participant", s.Text)}
 			}
 		case Activation:
-			if err := figure.Known(s.Change, s.Participant, Start, End); err != nil {
+			if err := validate.Known(s.Change, s.Participant, Start, End); err != nil {
 				return err
 			}
 			used = []string{s.Participant}
@@ -126,7 +126,7 @@ func (c *cast) visit(steps []Step, messages *[]Message, active map[string]int) e
 }
 
 func (f Frame) check() error {
-	if _, err := figure.Lookup(frameWords, f.Kind, ""); err != nil {
+	if _, err := validate.Lookup(frameWords, f.Kind, ""); err != nil {
 		return err
 	}
 	divided := slices.Contains([]FrameKind{Alt, Par, Critical}, f.Kind)

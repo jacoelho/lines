@@ -9,8 +9,6 @@ import (
 	"github.com/jacoelho/lines/sequence"
 )
 
-const sequenceKind = "sequenceDiagram"
-
 type sequenceReader struct {
 	doc     document
 	diagram sequence.Diagram
@@ -28,7 +26,7 @@ type openFrame struct {
 }
 
 func readSequence(doc document) (lines.Diagram, error) {
-	r := sequenceReader{doc: doc, diagram: sequence.Diagram{Title: doc.title, Rows: doc.rows}, active: map[string]activations{}}
+	r := sequenceReader{doc: doc, diagram: sequence.Diagram{Title: doc.title, Rows: rowsOf(doc.settings)}, active: map[string]activations{}}
 	if err := doc.afterKind.expectEnd(); err != nil {
 		return nil, err
 	}
@@ -43,6 +41,32 @@ func readSequence(doc document) (lines.Diagram, error) {
 		return nil, r.open[n-1].statement.unexpected()
 	}
 	return r.diagram, nil
+}
+
+const mirrorActors = "config.sequence.mirrorActors"
+
+var rowsByMirroring = map[string]sequence.Rows{"true": sequence.TopAndBottom, "false": sequence.TopOnly}
+
+func acceptsSequenceSetting(s setting) bool {
+	switch s.name() {
+	case "config.sequence":
+		return s.value == ""
+	case mirrorActors:
+		_, known := rowsByMirroring[s.value]
+		return known
+	}
+	return false
+}
+
+// rowsOf returns the rows that the last setting asks for, and both without one.
+func rowsOf(settings []setting) sequence.Rows {
+	rows := sequence.TopAndBottom
+	for _, s := range settings {
+		if s.name() == mirrorActors {
+			rows = rowsByMirroring[s.value]
+		}
+	}
+	return rows
 }
 
 func (r *sequenceReader) add(s sequence.Step) {

@@ -4,13 +4,11 @@ package class
 import (
 	"cmp"
 	"context"
-	"strings"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/jacoelho/lines"
 	"github.com/jacoelho/lines/internal/figure"
 	"github.com/jacoelho/lines/internal/layout/graph"
+	"github.com/jacoelho/lines/internal/validate"
 )
 
 // Diagram is a class diagram. IDs are unique over classes and namespaces.
@@ -23,7 +21,7 @@ type Diagram struct {
 }
 
 // Class shows its annotation and label, then its attributes, then its methods. Attributes and methods have a
-// part of the box each, also when there are none. Text between tildes is drawn between angle brackets, so "List~int~" becomes "List<int>".
+// part of the box each, also when there are none.
 type Class struct {
 	ID         string
 	Label      string // empty shows the ID
@@ -89,7 +87,7 @@ func (d Diagram) Arrange(ctx context.Context, m lines.Medium, o lines.Options) (
 	f := figure.Figure{Title: d.Title, Direction: d.Direction}
 	addContent(&f, graph.NoItem, d.Classes, d.Namespaces)
 	for _, r := range d.Relations {
-		look, err := figure.Lookup(looks, r.Kind, figure.EdgeName(r.ID, r.From, r.To))
+		look, err := validate.Lookup(looks, r.Kind, validate.EdgeName(r.ID, r.From, r.To))
 		if err != nil {
 			return lines.Scene{}, err
 		}
@@ -123,46 +121,13 @@ func sections(c Class) []figure.Section {
 	if c.Annotation != "" {
 		heading = append(heading, figure.Line("«"+c.Annotation+"»", lines.MutedText))
 	}
-	all := []figure.Section{append(heading, figure.Line(generic(cmp.Or(c.Label, c.ID)), lines.NameText))}
+	all := []figure.Section{append(heading, figure.Line(cmp.Or(c.Label, c.ID), lines.NameText))}
 	for _, members := range [][]string{c.Attributes, c.Methods} {
 		var part figure.Section
 		for _, text := range members {
-			part = append(part, figure.Line(generic(text), lines.MemberText))
+			part = append(part, figure.Line(text, lines.MemberText))
 		}
 		all = append(all, part)
 	}
 	return all
 }
-
-// generic turns the tildes around type arguments into angle brackets. A tilde between two parts of names
-// opens, and any other one closes. Text whose tildes make no pairs stays as it is, such as "~Order()".
-func generic(text string) string {
-	var out strings.Builder
-	depth := 0
-	before := ' '
-	for i, r := range text {
-		if r != '~' {
-			out.WriteRune(r)
-			before = r
-			continue
-		}
-		after, _ := utf8.DecodeRuneInString(text[i+1:])
-		switch {
-		case isWord(before) && isWord(after):
-			out.WriteByte('<')
-			depth++
-		case depth > 0:
-			out.WriteByte('>')
-			depth--
-		default:
-			return text
-		}
-		before = r
-	}
-	if depth != 0 {
-		return text
-	}
-	return out.String()
-}
-
-func isWord(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_' }

@@ -1,5 +1,6 @@
-// Package textwrap breaks labels into lines at spaces and after slashes.
-package textwrap
+// Package lettering breaks text into lines, measures it for a medium, tells terminals from images by the height
+// of a line, and puts the title above a scene.
+package lettering
 
 import (
 	"regexp"

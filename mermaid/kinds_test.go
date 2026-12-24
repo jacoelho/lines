@@ -40,9 +40,16 @@ func TestParseBuildsTheDiagramThatTheTextDescribes(t *testing.T) {
 		"class with type parameters": {
 			"classDiagram\n  class Box~T~\n  Box~T~ --> Item\n",
 			class.Diagram{
-				Classes:   []class.Class{{ID: "Box", Label: "Box~T~"}, {ID: "Item"}},
+				Classes:   []class.Class{{ID: "Box", Label: "Box<T>"}, {ID: "Item"}},
 				Relations: []class.Relation{{From: "Box", To: "Item", Kind: class.Association}},
 			},
+		},
+		"class text with tildes": {
+			"classDiagram\n  class Shop[\"Shop~T~\"] {\n    +List~List~int~~ all\n    +List~m²~items\n    +find() Map~K,V~\n    ~Order()\n  }\n  class `A~B~`\n",
+			class.Diagram{Classes: []class.Class{
+				{ID: "Shop", Label: "Shop<T>", Attributes: []string{"+List<List<int>> all", "+List<m²>items"}, Methods: []string{"+find() Map<K,V>", "~Order()"}},
+				{ID: "A~B~", Label: "A<B>"},
+			}},
 		},
 		"class annotation on its own line": {
 			"classDiagram\n  <<service>> A\n",

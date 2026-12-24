@@ -8,6 +8,7 @@ import (
 	"github.com/jacoelho/lines"
 	"github.com/jacoelho/lines/internal/figure"
 	"github.com/jacoelho/lines/internal/layout/graph"
+	"github.com/jacoelho/lines/internal/validate"
 )
 
 // Diagram is a flowchart. IDs are unique over nodes and containers.
@@ -26,16 +27,16 @@ func (d Diagram) Arrange(ctx context.Context, m lines.Medium, o lines.Options) (
 		return lines.Scene{}, err
 	}
 	for _, e := range d.Edges {
-		name := figure.EdgeName(e.ID, e.From, e.To)
-		stroke, err := figure.Lookup(strokes, e.Line, name)
+		name := validate.EdgeName(e.ID, e.From, e.To)
+		stroke, err := validate.Lookup(strokes, e.Line, name)
 		if err != nil {
 			return lines.Scene{}, err
 		}
-		tail, err := figure.Lookup(tails, e.Tail, name)
+		tail, err := validate.Lookup(tails, e.Tail, name)
 		if err != nil {
 			return lines.Scene{}, err
 		}
-		head, err := figure.Lookup(heads, e.Head, name)
+		head, err := validate.Lookup(heads, e.Head, name)
 		if err != nil {
 			return lines.Scene{}, err
 		}
@@ -49,7 +50,7 @@ func (d Diagram) Arrange(ctx context.Context, m lines.Medium, o lines.Options) (
 
 func addContent(f *figure.Figure, parent graph.ItemIndex, nodes []Node, containers []Container) error {
 	for _, n := range nodes {
-		shape, err := figure.Lookup(shapes, n.Shape, n.ID)
+		shape, err := validate.Lookup(shapes, n.Shape, n.ID)
 		if err != nil {
 			return err
 		}

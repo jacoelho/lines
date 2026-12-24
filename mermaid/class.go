@@ -1,9 +1,11 @@
 package mermaid
 
 import (
+	"cmp"
 	"regexp"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/jacoelho/lines"
 	"github.com/jacoelho/lines/class"
@@ -215,7 +217,7 @@ func (r *classReader) addMember(i boxIndex, written string) {
 		value.Annotation = strings.TrimSpace(strings.TrimSuffix(name, ">>"))
 		return
 	}
-	if text := label(written); strings.Contains(text, ")") {
+	if text := typeArguments(label(written)); strings.Contains(text, ")") {
 		value.Methods = append(value.Methods, text)
 	} else {
 		value.Attributes = append(value.Attributes, text)
@@ -319,6 +321,10 @@ func (r *classReader) content(inside map[boxIndex][]boxIndex, parent boxIndex) (
 		if content.role != namespace {
 			value := content.value
 			value.ID, value.Style = id, r.nest.styleOf(i)
+			written := cmp.Or(value.Label, id)
+			if shown := typeArguments(written); shown != written {
+				value.Label = shown
+			}
 			classes = append(classes, value)
 			continue
 		}
@@ -327,4 +333,37 @@ func (r *classReader) content(inside map[boxIndex][]boxIndex, parent boxIndex) (
 		namespaces = append(namespaces, n)
 	}
 	return classes, namespaces
+}
+
+// typeArguments turns the tildes around type arguments into angle brackets, so "List~int~" becomes "List<int>".
+// A tilde between two parts of names opens, and any other one closes. Text whose tildes make no pairs stays as
+// it is, such as "~Order()".
+func typeArguments(text string) string {
+	inName := func(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_' }
+	var out strings.Builder
+	depth := 0
+	before := ' '
+	for i, r := range text {
+		if r != '~' {
+			out.WriteRune(r)
+			before = r
+			continue
+		}
+		after, _ := utf8.DecodeRuneInString(text[i+1:])
+		switch {
+		case inName(before) && inName(after):
+			out.WriteByte('<')
+			depth++
+		case depth > 0:
+			out.WriteByte('>')
+			depth--
+		default:
+			return text
+		}
+		before = r
+	}
+	if depth != 0 {
+		return text
+	}
+	return out.String()
 }

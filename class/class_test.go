@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/class"
 	"github.com/jacoelho/lines/internal/outline"
 	"github.com/jacoelho/lines/internal/typeface"
 	"github.com/jacoelho/lines/mermaid"
@@ -14,11 +15,16 @@ import (
 
 func arrange(t *testing.T, text string) lines.Scene {
 	t.Helper()
-	face, err := typeface.Load(nil)
+	d, err := mermaid.Parse(text, mermaid.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	d, err := mermaid.Parse(text, mermaid.Options{})
+	return arrangeDiagram(t, d)
+}
+
+func arrangeDiagram(t *testing.T, d lines.Diagram) lines.Scene {
+	t.Helper()
+	face, err := typeface.Load(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,5 +79,19 @@ func TestOnlyTheNameIsBold(t *testing.T) {
 		if bold != name {
 			t.Errorf("bold is %v in %s", bold, line)
 		}
+	}
+}
+
+func TestTextIsDrawnAsGiven(t *testing.T) {
+	d := class.Diagram{Classes: []class.Class{{
+		ID: "List~int~", Attributes: []string{"+Map~K~ x"}, Methods: []string{"+f() Set~T~"},
+	}}}
+	s := arrangeDiagram(t, d)
+	var got []string
+	for _, x := range s.Texts {
+		got = append(got, x.Lines...)
+	}
+	if want := []string{"List~int~", "+Map~K~ x", "+f() Set~T~"}; !slices.Equal(got, want) {
+		t.Errorf("got the texts %q, want %q", got, want)
 	}
 }

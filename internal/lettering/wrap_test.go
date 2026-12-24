@@ -1,4 +1,4 @@
-package textwrap
+package lettering
 
 import (
 	"slices"
