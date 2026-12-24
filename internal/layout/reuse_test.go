@@ -27,7 +27,7 @@ func reuseProblem() (*graph.Problem, []graph.Rect) {
 	return p, []graph.Rect{{X: 40, Y: 30, Width: 8, Height: 6}, {X: 56, Y: 30, Width: 8, Height: 6}}
 }
 
-func TestReuseKeepsKeyBeforeTrim(t *testing.T) {
+func TestReuseFindsAnIdenticalPlacementAgain(t *testing.T) {
 	p, rects := reuseProblem()
 	want, err := newRouteReuse(p).fresh(t.Context(), slices.Clone(rects))
 	if err != nil {
@@ -44,7 +44,7 @@ func TestReuseKeepsKeyBeforeTrim(t *testing.T) {
 		}
 	}
 	if len(reuse.all) != 1 {
-		t.Fatalf("trim made the original placement miss its cache: %d routes", len(reuse.all))
+		t.Fatalf("an identical placement was routed again: %d routes", len(reuse.all))
 	}
 	other := slices.Clone(rects)
 	other[1].Y += 8
