@@ -3,7 +3,7 @@ package outline_test
 import (
 	"testing"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/internal/outline"
 	"github.com/jacoelho/lines/internal/typeface"
 	"github.com/jacoelho/lines/mermaid"
@@ -26,22 +26,22 @@ func TestTextsAndOtherLinesLeaveRoomForMarkers(t *testing.T) {
 				t.Fatal(err)
 			}
 			m := outline.Medium(face)
-			s, err := d.Arrange(t.Context(), m, lines.Options{})
+			s, err := d.Arrange(t.Context(), m, diagram.Options{})
 			if err != nil {
 				t.Fatal(err)
 			}
 			type sign struct {
 				line string
-				rect lines.Rect
+				rect diagram.Rect
 			}
 			var signs []sign
 			for _, l := range s.Lines {
 				last := len(l.Points) - 1
 				for _, end := range []struct {
-					marker   lines.Marker
-					tip, way lines.Point
+					marker   diagram.Marker
+					tip, way diagram.Point
 				}{{l.Tail, l.Points[0], l.Points[1]}, {l.Head, l.Points[last], l.Points[last-1]}} {
-					if end.marker != lines.NoMarker {
+					if end.marker != diagram.NoMarker {
 						signs = append(signs, sign{l.ID, signRect(m.MarkerSize(end.marker), end.tip, end.way)})
 					}
 				}
@@ -63,19 +63,19 @@ func TestTextsAndOtherLinesLeaveRoomForMarkers(t *testing.T) {
 }
 
 // signRect returns the room of a marker whose tip is at one point, on a line that goes on to another.
-func signRect(size lines.Size, tip, way lines.Point) lines.Rect {
+func signRect(size diagram.Size, tip, way diagram.Point) diagram.Rect {
 	across, along := size.Width, size.Height
 	switch {
 	case way.X > tip.X:
-		return lines.Rect{X: tip.X, Y: tip.Y - across/2, Width: along, Height: across}
+		return diagram.Rect{X: tip.X, Y: tip.Y - across/2, Width: along, Height: across}
 	case way.X < tip.X:
-		return lines.Rect{X: tip.X - along, Y: tip.Y - across/2, Width: along, Height: across}
+		return diagram.Rect{X: tip.X - along, Y: tip.Y - across/2, Width: along, Height: across}
 	case way.Y > tip.Y:
-		return lines.Rect{X: tip.X - across/2, Y: tip.Y, Width: across, Height: along}
+		return diagram.Rect{X: tip.X - across/2, Y: tip.Y, Width: across, Height: along}
 	}
-	return lines.Rect{X: tip.X - across/2, Y: tip.Y - along, Width: across, Height: along}
+	return diagram.Rect{X: tip.X - across/2, Y: tip.Y - along, Width: across, Height: along}
 }
 
-func overlap(a, b lines.Rect) bool {
+func overlap(a, b diagram.Rect) bool {
 	return a.X < b.X+b.Width && b.X < a.X+a.Width && a.Y < b.Y+b.Height && b.Y < a.Y+a.Height
 }

@@ -4,20 +4,20 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jacoelho/lines"
-	"github.com/jacoelho/lines/flowchart"
-	"github.com/jacoelho/lines/sequence"
-	"github.com/jacoelho/lines/terminal"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/flowchart"
+	"github.com/jacoelho/lines/diagram/sequence"
+	"github.com/jacoelho/lines/render/terminal"
 )
 
 func TestTitleWrapsToTheTerminalAndDoesNotNarrowTheRest(t *testing.T) {
 	const title = "one two three four five six seven eight nine ten eleven"
 	message := sequence.Message{From: "A", To: "B", Text: "a rather long message that is wrapped here"}
-	for name, diagram := range map[string]func(title string) lines.Diagram{
-		"flowchart": func(title string) lines.Diagram {
+	for name, diagram := range map[string]func(title string) diagram.Diagram{
+		"flowchart": func(title string) diagram.Diagram {
 			return flowchart.Diagram{Title: title, Nodes: []flowchart.Node{{ID: "a"}}}
 		},
-		"sequence": func(title string) lines.Diagram {
+		"sequence": func(title string) diagram.Diagram {
 			return sequence.Diagram{Title: title, Steps: []sequence.Step{message}}
 		},
 	} {

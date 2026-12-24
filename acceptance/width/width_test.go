@@ -7,14 +7,14 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/jacoelho/lines"
-	"github.com/jacoelho/lines/flowchart"
-	"github.com/jacoelho/lines/svg"
-	"github.com/jacoelho/lines/terminal"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/flowchart"
+	"github.com/jacoelho/lines/render/svg"
+	"github.com/jacoelho/lines/render/terminal"
 )
 
 func TestFlowTurnsToFitTheTerminalAndNotTheImage(t *testing.T) {
-	d := flowchart.Diagram{Direction: lines.Right}
+	d := flowchart.Diagram{Direction: diagram.Right}
 	for i := range 12 {
 		d.Nodes = append(d.Nodes, flowchart.Node{ID: fmt.Sprintf("n%d", i), Label: strings.Repeat(string(rune('a'+i)), 12)})
 		if i > 0 {
@@ -74,7 +74,7 @@ func TestLabelsWrapBeforeTheFlowTurnsAndWordsStayWhole(t *testing.T) {
 			"right": "idle just keen late mild neat open pure",
 		}
 		d := flowchart.Diagram{
-			Direction: lines.Right,
+			Direction: diagram.Right,
 			Nodes:     []flowchart.Node{{ID: "left", Label: words["left"]}, {ID: "right", Label: words["right"]}},
 			Edges:     []flowchart.Edge{{From: "left", To: "right"}},
 		}
@@ -95,7 +95,7 @@ func TestLabelsWrapBeforeTheFlowTurnsAndWordsStayWhole(t *testing.T) {
 
 	t.Run("word longer than the width", func(t *testing.T) {
 		word := strings.Repeat("abcdefghij", 5)
-		d := flowchart.Diagram{Direction: lines.Right, Nodes: []flowchart.Node{{ID: "n", Label: word}}}
+		d := flowchart.Diagram{Direction: diagram.Right, Nodes: []flowchart.Node{{ID: "n", Label: word}}}
 		out, natural := render(t, d, terminal.Options{Width: 20}), render(t, d, terminal.Options{})
 		if !slices.ContainsFunc(out.Lines, func(line string) bool { return strings.Contains(line, word) }) {
 			t.Errorf("no line holds the whole word %s in\n%s", word, strings.Join(out.Lines, "\n"))

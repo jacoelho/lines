@@ -4,7 +4,7 @@ import (
 	"context"
 	"slices"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/internal/layout/graph"
 	"github.com/jacoelho/lines/internal/layout/route"
 	"github.com/jacoelho/lines/internal/layout/score"
@@ -59,7 +59,7 @@ func improve(ctx context.Context, p *graph.Problem, d Drawing, maxWidth int) (Dr
 }
 
 type quality struct {
-	defects, overlaps []lines.Warning
+	defects, overlaps []diagram.Warning
 	bends, sum        int
 }
 
@@ -70,15 +70,15 @@ func measure(p *graph.Problem, d Drawing) quality {
 
 // improves reports whether q takes out bends without making anything else worse.
 func (q quality) improves(o quality) bool {
-	added := func(w lines.Warning) bool {
-		return !slices.ContainsFunc(o.defects, func(k lines.Warning) bool { return k.Defect == w.Defect && slices.Equal(k.IDs, w.IDs) })
+	added := func(w diagram.Warning) bool {
+		return !slices.ContainsFunc(o.defects, func(k diagram.Warning) bool { return k.Defect == w.Defect && slices.Equal(k.IDs, w.IDs) })
 	}
 	fewer := q.bends < o.bends && q.sum < o.sum
 	return fewer && len(q.defects) <= len(o.defects) && len(q.overlaps) <= len(o.overlaps) && !slices.ContainsFunc(q.defects, added)
 }
 
 // straighten returns the changes that may take the bends out of a link whose two ends run in parallel.
-func straighten(p *graph.Problem, d Drawing, inside []lines.Direction, l graph.LinkIndex) []change {
+func straighten(p *graph.Problem, d Drawing, inside []diagram.Direction, l graph.LinkIndex) []change {
 	link, points := p.Links[l], d.Points[l]
 	n := len(points)
 	if n < 4 || link.From == link.To {
@@ -115,12 +115,12 @@ func straighten(p *graph.Problem, d Drawing, inside []lines.Direction, l graph.L
 
 // alongFlow reports whether a change that straightens a flat line, or an upright one, would take a box out of
 // its layer.
-func alongFlow(p *graph.Problem, inside []lines.Direction, i graph.ItemIndex, flat bool) bool {
+func alongFlow(p *graph.Problem, inside []diagram.Direction, i graph.ItemIndex, flat bool) bool {
 	flow := p.Direction
 	if parent := p.Items[i].Parent; parent != graph.NoItem {
 		flow = inside[parent]
 	}
-	return flow != lines.Free && flat == (flow == lines.Down || flow == lines.Up)
+	return flow != diagram.Free && flat == (flow == diagram.Down || flow == diagram.Up)
 }
 
 // stretch widens a box, or makes it higher for a flat line, until it reaches as far as the box at the other end
@@ -177,7 +177,7 @@ func hasRoom(p *graph.Problem, rects []graph.Rect, c change) bool {
 // apply returns the drawing with a changed box, and the work of the searches. A box is stretched when its size
 // is not the one it was placed with.
 func apply(
-	ctx context.Context, p *graph.Problem, d Drawing, flows []lines.Direction, placed []graph.Rect, c change,
+	ctx context.Context, p *graph.Problem, d Drawing, flows []diagram.Direction, placed []graph.Rect, c change,
 ) (Drawing, int, error) {
 	rects, points, stretched := slices.Clone(d.Rects), slices.Clone(d.Points), make([]bool, len(d.Rects))
 	rects[c.item] = c.rect

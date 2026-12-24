@@ -7,8 +7,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/jacoelho/lines"
-	"github.com/jacoelho/lines/class"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/class"
 )
 
 type classRole int
@@ -26,12 +26,12 @@ type classContent struct {
 
 type classReader struct {
 	doc       document
-	direction lines.Direction
+	direction diagram.Direction
 	nest      nest[classContent]
 	relations []class.Relation
 }
 
-func readClasses(doc document) (lines.Diagram, error) {
+func readClasses(doc document) (diagram.Diagram, error) {
 	r := classReader{doc: doc, nest: newNest[classContent](quotedID("`"), "")}
 	if err := doc.afterKind.expectEnd(); err != nil {
 		return nil, err

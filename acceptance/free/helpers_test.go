@@ -6,21 +6,21 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/jacoelho/lines"
-	"github.com/jacoelho/lines/flowchart"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/flowchart"
 )
 
-func imageMedium() lines.Medium {
-	return lines.Medium{
-		Measure: func(text string, _ lines.TextRole) lines.Size {
-			return lines.Size{Width: 8 * utf8.RuneCountInString(text), Height: 20}
+func imageMedium() diagram.Medium {
+	return diagram.Medium{
+		Measure: func(text string, _ diagram.TextRole) diagram.Size {
+			return diagram.Size{Width: 8 * utf8.RuneCountInString(text), Height: 20}
 		},
-		Gap:     lines.Size{Width: 20, Height: 20},
-		Padding: lines.Size{Width: 16, Height: 12},
+		Gap:     diagram.Size{Width: 20, Height: 20},
+		Padding: diagram.Size{Width: 16, Height: 12},
 	}
 }
 
-func arrange(t *testing.T, d lines.Diagram, m lines.Medium, o lines.Options) lines.Scene {
+func arrange(t *testing.T, d diagram.Diagram, m diagram.Medium, o diagram.Options) diagram.Scene {
 	t.Helper()
 	s, err := d.Arrange(t.Context(), m, o)
 	if err != nil {
@@ -29,7 +29,7 @@ func arrange(t *testing.T, d lines.Diagram, m lines.Medium, o lines.Options) lin
 	return s
 }
 
-func rectOf(t *testing.T, s lines.Scene, id string) lines.Rect {
+func rectOf(t *testing.T, s diagram.Scene, id string) diagram.Rect {
 	t.Helper()
 	for _, b := range s.Boxes {
 		if b.ID == id {
@@ -37,14 +37,14 @@ func rectOf(t *testing.T, s lines.Scene, id string) lines.Rect {
 		}
 	}
 	t.Fatalf("scene has no box %q, boxes are %+v", id, s.Boxes)
-	return lines.Rect{}
+	return diagram.Rect{}
 }
 
-func overlap(a, b lines.Rect) bool {
+func overlap(a, b diagram.Rect) bool {
 	return a.X < b.X+b.Width && b.X < a.X+a.Width && a.Y < b.Y+b.Height && b.Y < a.Y+a.Height
 }
 
-func checkNoOverlap(t *testing.T, s lines.Scene) {
+func checkNoOverlap(t *testing.T, s diagram.Scene) {
 	t.Helper()
 	for i, a := range s.Boxes {
 		for _, b := range s.Boxes[:i] {
@@ -72,7 +72,7 @@ func edges(pairs ...string) []flowchart.Edge {
 	return list
 }
 
-func hub(direction lines.Direction) flowchart.Diagram {
+func hub(direction diagram.Direction) flowchart.Diagram {
 	d := flowchart.Diagram{
 		Direction: direction,
 		Nodes: []flowchart.Node{

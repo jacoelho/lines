@@ -11,24 +11,24 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/mermaid"
-	"github.com/jacoelho/lines/png"
-	"github.com/jacoelho/lines/svg"
-	"github.com/jacoelho/lines/terminal"
+	"github.com/jacoelho/lines/render/png"
+	"github.com/jacoelho/lines/render/svg"
+	"github.com/jacoelho/lines/render/terminal"
 )
 
-func imageMedium() lines.Medium {
-	return lines.Medium{
-		Measure: func(text string, _ lines.TextRole) lines.Size {
-			return lines.Size{Width: 8 * utf8.RuneCountInString(text), Height: 20}
+func imageMedium() diagram.Medium {
+	return diagram.Medium{
+		Measure: func(text string, _ diagram.TextRole) diagram.Size {
+			return diagram.Size{Width: 8 * utf8.RuneCountInString(text), Height: 20}
 		},
-		Padding: lines.Size{Width: 16, Height: 12},
-		Gap:     lines.Size{Width: 20, Height: 20},
+		Padding: diagram.Size{Width: 16, Height: 12},
+		Gap:     diagram.Size{Width: 20, Height: 20},
 	}
 }
 
-func parse(t *testing.T, text string) lines.Diagram {
+func parse(t *testing.T, text string) diagram.Diagram {
 	t.Helper()
 	d, err := mermaid.Parse(text, mermaid.Options{})
 	if err != nil {
@@ -37,9 +37,9 @@ func parse(t *testing.T, text string) lines.Diagram {
 	return d
 }
 
-func arrange(t *testing.T, d lines.Diagram) lines.Scene {
+func arrange(t *testing.T, d diagram.Diagram) diagram.Scene {
 	t.Helper()
-	s, err := d.Arrange(t.Context(), imageMedium(), lines.Options{})
+	s, err := d.Arrange(t.Context(), imageMedium(), diagram.Options{})
 	if err != nil {
 		t.Fatalf("Arrange failed: %v", err)
 	}
@@ -52,7 +52,7 @@ type outputs struct {
 	terminal terminal.Drawing
 }
 
-func renderAll(t *testing.T, d lines.Diagram) outputs {
+func renderAll(t *testing.T, d diagram.Diagram) outputs {
 	t.Helper()
 	var o outputs
 	var err error
@@ -68,21 +68,21 @@ func renderAll(t *testing.T, d lines.Diagram) outputs {
 	return o
 }
 
-func inside(inner, outer lines.Rect) bool {
+func inside(inner, outer diagram.Rect) bool {
 	return inner.X >= outer.X && inner.Y >= outer.Y &&
 		inner.X+inner.Width <= outer.X+outer.Width && inner.Y+inner.Height <= outer.Y+outer.Height
 }
 
 // messages leaves out the lifelines, which are straight down. A message never is.
-func messages(s lines.Scene) []lines.Line {
-	return slices.DeleteFunc(slices.Clone(s.Lines), func(l lines.Line) bool {
+func messages(s diagram.Scene) []diagram.Line {
+	return slices.DeleteFunc(slices.Clone(s.Lines), func(l diagram.Line) bool {
 		x := l.Points[0].X
-		straightDown := !slices.ContainsFunc(l.Points, func(p lines.Point) bool { return p.X != x })
+		straightDown := !slices.ContainsFunc(l.Points, func(p diagram.Point) bool { return p.X != x })
 		return straightDown || l.From == "" || l.To == ""
 	})
 }
 
-func heights(l lines.Line) (top, bottom int) {
+func heights(l diagram.Line) (top, bottom int) {
 	top, bottom = l.Points[0].Y, l.Points[0].Y
 	for _, p := range l.Points {
 		top, bottom = min(top, p.Y), max(bottom, p.Y)
@@ -90,18 +90,18 @@ func heights(l lines.Line) (top, bottom int) {
 	return top, bottom
 }
 
-func centre(r lines.Rect) int { return r.X + r.Width/2 }
+func centre(r diagram.Rect) int { return r.X + r.Width/2 }
 
 // columns returns the boxes of each participant from top to bottom.
-func columns(s lines.Scene, ids ...string) map[string][]lines.Rect {
-	found := map[string][]lines.Rect{}
+func columns(s diagram.Scene, ids ...string) map[string][]diagram.Rect {
+	found := map[string][]diagram.Rect{}
 	for _, b := range s.Boxes {
 		if slices.Contains(ids, b.ID) {
 			found[b.ID] = append(found[b.ID], b.Rect)
 		}
 	}
 	for _, rects := range found {
-		slices.SortFunc(rects, func(a, b lines.Rect) int { return a.Y - b.Y })
+		slices.SortFunc(rects, func(a, b diagram.Rect) int { return a.Y - b.Y })
 	}
 	return found
 }
@@ -112,7 +112,7 @@ type row struct {
 }
 
 // rows returns each line of text with its own height, also when a text has several lines.
-func rows(s lines.Scene) []row {
+func rows(s diagram.Scene) []row {
 	var all []row
 	for _, t := range s.Texts {
 		for i, line := range t.Lines {
@@ -122,7 +122,7 @@ func rows(s lines.Scene) []row {
 	return all
 }
 
-func rowWith(t *testing.T, s lines.Scene, text string) row {
+func rowWith(t *testing.T, s diagram.Scene, text string) row {
 	t.Helper()
 	for _, r := range rows(s) {
 		if strings.Contains(r.text, text) {

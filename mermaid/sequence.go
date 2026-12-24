@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/jacoelho/lines"
-	"github.com/jacoelho/lines/sequence"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/sequence"
 )
 
 type sequenceReader struct {
@@ -25,7 +25,7 @@ type openFrame struct {
 	statement cursor
 }
 
-func readSequence(doc document) (lines.Diagram, error) {
+func readSequence(doc document) (diagram.Diagram, error) {
 	r := sequenceReader{doc: doc, diagram: sequence.Diagram{Title: doc.title, Rows: rowsOf(doc.settings)}, active: map[string]activations{}}
 	if err := doc.afterKind.expectEnd(); err != nil {
 		return nil, err

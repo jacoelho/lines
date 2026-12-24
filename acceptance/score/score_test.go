@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/internal/layout/graph"
 	"github.com/jacoelho/lines/internal/layout/score"
 )
@@ -96,8 +96,8 @@ func TestDefectsDecideBeforeTheScoreAndAreNamed(t *testing.T) {
 			t.Fatalf("Best returns defects %+v, want one", defects)
 		}
 		ids := slices.Sorted(slices.Values(defects[0].IDs))
-		if defects[0].Defect != lines.TextHidden || !slices.Equal(ids, []string{"a->b", "c->d"}) {
-			t.Errorf("Best returns defect %+v, want TextHidden (%d) of label a->b and edge c->d", defects[0], lines.TextHidden)
+		if defects[0].Defect != diagram.TextHidden || !slices.Equal(ids, []string{"a->b", "c->d"}) {
+			t.Errorf("Best returns defect %+v, want TextHidden (%d) of label a->b and edge c->d", defects[0], diagram.TextHidden)
 		}
 	})
 

@@ -6,15 +6,15 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/jacoelho/lines"
 	"github.com/jacoelho/lines/acceptance/drawing"
-	"github.com/jacoelho/lines/sequence"
-	"github.com/jacoelho/lines/terminal"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/sequence"
+	"github.com/jacoelho/lines/render/terminal"
 )
 
 func TestMessagesFollowTheirOrder(t *testing.T) {
 	plain := drawing.Sample(t, "messages")
-	inGo := func(rows sequence.Rows) lines.Diagram {
+	inGo := func(rows sequence.Rows) diagram.Diagram {
 		return sequence.Diagram{Rows: rows, Steps: []sequence.Step{
 			sequence.Message{From: "Bob", To: "Alice", Text: "Hi"},
 			sequence.Message{From: "Alice", To: "Carl", Text: "Go", Line: sequence.Dotted},
@@ -23,7 +23,7 @@ func TestMessagesFollowTheirOrder(t *testing.T) {
 	}
 	for _, c := range []struct {
 		name    string
-		diagram lines.Diagram
+		diagram diagram.Diagram
 		order   []string
 		rows    int
 	}{
@@ -43,10 +43,10 @@ func TestMessagesFollowTheirOrder(t *testing.T) {
 			checkMessages(t, s)
 			checkParticipants(t, s, c.order, c.rows)
 
-			var scenes [2]lines.Scene
+			var scenes [2]diagram.Scene
 			for i, seed := range []uint64{1, 7} {
 				var err error
-				if scenes[i], err = c.diagram.Arrange(t.Context(), imageMedium(), lines.Options{Seeds: []uint64{seed}}); err != nil {
+				if scenes[i], err = c.diagram.Arrange(t.Context(), imageMedium(), diagram.Options{Seeds: []uint64{seed}}); err != nil {
 					t.Fatalf("Arrange with seed %d failed: %v", seed, err)
 				}
 			}
@@ -80,11 +80,11 @@ func TestMessagesFollowTheirOrder(t *testing.T) {
 	})
 }
 
-func checkMessages(t *testing.T, s lines.Scene) {
+func checkMessages(t *testing.T, s diagram.Scene) {
 	t.Helper()
 	last, lastTop := "", 0
 	for _, ends := range [][2]string{{"Bob", "Alice"}, {"Alice", "Carl"}, {"Carl", "Carl"}} {
-		var found []lines.Line
+		var found []diagram.Line
 		for _, l := range messages(s) {
 			if l.From == ends[0] && l.To == ends[1] {
 				found = append(found, l)
@@ -119,7 +119,7 @@ func checkMessages(t *testing.T, s lines.Scene) {
 	}
 }
 
-func checkParticipants(t *testing.T, s lines.Scene, order []string, rows int) {
+func checkParticipants(t *testing.T, s diagram.Scene, order []string, rows int) {
 	t.Helper()
 	first, last := 1<<30, -1<<30
 	for _, l := range messages(s) {

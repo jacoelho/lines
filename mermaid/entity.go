@@ -5,18 +5,18 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/jacoelho/lines"
-	"github.com/jacoelho/lines/entity"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/entity"
 )
 
 type entityReader struct {
 	doc       document
-	direction lines.Direction
+	direction diagram.Direction
 	nest      nest[entity.Entity]
 	relations []entity.Relation
 }
 
-func readEntities(doc document) (lines.Diagram, error) {
+func readEntities(doc document) (diagram.Diagram, error) {
 	r := entityReader{doc: doc, nest: newNest[entity.Entity](quotedID(`"`), "")}
 	if err := doc.afterKind.expectEnd(); err != nil {
 		return nil, err

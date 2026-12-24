@@ -5,7 +5,7 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/internal/layout/graph"
 	"github.com/jacoelho/lines/internal/layout/route"
 )
@@ -14,7 +14,7 @@ import (
 // the same layers, but routing depends only on the resulting rectangles, the problem and its flows.
 type routeReuse struct {
 	p     *graph.Problem
-	flows []lines.Direction
+	flows []diagram.Direction
 	mu    sync.Mutex
 	all   []*pendingRoute
 }

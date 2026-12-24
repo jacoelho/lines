@@ -7,16 +7,16 @@ import (
 	"io"
 	"testing"
 
-	"github.com/jacoelho/lines"
 	"github.com/jacoelho/lines/acceptance/drawing"
-	"github.com/jacoelho/lines/flowchart"
-	"github.com/jacoelho/lines/svg"
-	"github.com/jacoelho/lines/terminal"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/flowchart"
+	"github.com/jacoelho/lines/render/svg"
+	"github.com/jacoelho/lines/render/terminal"
 )
 
 func TestContainersHoldTheirContentCloselyAndEdgesCrossTheirBorders(t *testing.T) {
 	nested := flowchart.Diagram{
-		Direction: lines.Right,
+		Direction: diagram.Right,
 		Nodes:     nodes("user", "log"),
 		Containers: []flowchart.Container{{
 			ID: "cloud",
@@ -38,7 +38,7 @@ func TestContainersHoldTheirContentCloselyAndEdgesCrossTheirBorders(t *testing.T
 		},
 	}
 	services := flowchart.Diagram{
-		Direction: lines.Right,
+		Direction: diagram.Right,
 		Containers: []flowchart.Container{
 			{ID: "web", Nodes: nodes("shop", "admin")},
 			{ID: "back", Nodes: nodes("api", "auth", "orders")},
@@ -48,7 +48,7 @@ func TestContainersHoldTheirContentCloselyAndEdgesCrossTheirBorders(t *testing.T
 	}
 
 	t.Run("nested", func(t *testing.T) {
-		s := arrange(t, nested, imageMedium(), lines.Options{})
+		s := arrange(t, nested, imageMedium(), diagram.Options{})
 		checkParents(t, s, map[string]string{
 			"user": "", "log": "", "cloud": "", "vpc": "cloud", "net": "vpc", "cache": "vpc", "api": "net", "db": "net",
 		})
@@ -65,7 +65,7 @@ func TestContainersHoldTheirContentCloselyAndEdgesCrossTheirBorders(t *testing.T
 	})
 
 	t.Run("services", func(t *testing.T) {
-		s := arrange(t, services, imageMedium(), lines.Options{})
+		s := arrange(t, services, imageMedium(), diagram.Options{})
 		checkParents(t, s, map[string]string{
 			"web": "", "back": "", "data": "", "shop": "web", "admin": "web",
 			"api": "back", "auth": "back", "orders": "back", "db": "data", "cache": "data",
@@ -77,7 +77,7 @@ func TestContainersHoldTheirContentCloselyAndEdgesCrossTheirBorders(t *testing.T
 	})
 }
 
-func checkParents(t *testing.T, s lines.Scene, want map[string]string) {
+func checkParents(t *testing.T, s diagram.Scene, want map[string]string) {
 	t.Helper()
 	parents := parentsOf(s)
 	for id, parent := range want {
@@ -95,7 +95,7 @@ func checkParents(t *testing.T, s lines.Scene, want map[string]string) {
 	}
 }
 
-func parentsOf(s lines.Scene) map[string]string {
+func parentsOf(s diagram.Scene) map[string]string {
 	parents := map[string]string{}
 	for _, b := range s.Boxes {
 		parents[b.ID] = b.Parent
@@ -103,7 +103,7 @@ func parentsOf(s lines.Scene) map[string]string {
 	return parents
 }
 
-func checkMargins(t *testing.T, s lines.Scene, container string) {
+func checkMargins(t *testing.T, s diagram.Scene, container string) {
 	t.Helper()
 	parents := parentsOf(s)
 	holds := func(id string) bool {
@@ -115,7 +115,7 @@ func checkMargins(t *testing.T, s lines.Scene, container string) {
 		return false
 	}
 
-	var held []lines.Rect
+	var held []diagram.Rect
 	inner := map[string]bool{}
 	for _, b := range s.Boxes {
 		if holds(b.ID) {
@@ -126,7 +126,7 @@ func checkMargins(t *testing.T, s lines.Scene, container string) {
 		if holds(l.From) && holds(l.To) {
 			inner[l.ID] = true
 			for _, p := range l.Points {
-				held = append(held, lines.Rect{X: p.X, Y: p.Y})
+				held = append(held, diagram.Rect{X: p.X, Y: p.Y})
 			}
 		}
 	}
@@ -162,7 +162,7 @@ func checkMargins(t *testing.T, s lines.Scene, container string) {
 }
 
 func TestEdgeIntoItsOwnContainerStaysWithinItInTheTerminal(t *testing.T) {
-	for _, direction := range []lines.Direction{lines.Down, lines.Up, lines.Right, lines.Left} {
+	for _, direction := range []diagram.Direction{diagram.Down, diagram.Up, diagram.Right, diagram.Left} {
 		d := flowchart.Diagram{
 			Direction:  direction,
 			Containers: []flowchart.Container{{ID: "box", Nodes: []flowchart.Node{{ID: "inner"}}}},
@@ -172,7 +172,7 @@ func TestEdgeIntoItsOwnContainerStaysWithinItInTheTerminal(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := out.Nodes["box"]; got != (lines.Rect{Width: out.Size.Width, Height: out.Size.Height}) {
+		if got := out.Nodes["box"]; got != (diagram.Rect{Width: out.Size.Width, Height: out.Size.Height}) {
 			t.Errorf("direction %v: the container takes %+v of a drawing of %+v, want all of it", direction, got, out.Size)
 		}
 	}
@@ -180,14 +180,14 @@ func TestEdgeIntoItsOwnContainerStaysWithinItInTheTerminal(t *testing.T) {
 
 func TestContainerDirectionIsItsOwnOrThatOfItsParent(t *testing.T) {
 	d := flowchart.Diagram{
-		Direction: lines.Right,
+		Direction: diagram.Right,
 		Containers: []flowchart.Container{
-			{ID: "one", Direction: lines.Down, Nodes: nodes("a", "b")},
+			{ID: "one", Direction: diagram.Down, Nodes: nodes("a", "b")},
 			{ID: "two", Nodes: nodes("c", "d")},
 		},
 		Edges: edges("a->b", "c->d"),
 	}
-	check := func(source string, a, b, c, d lines.Rect) {
+	check := func(source string, a, b, c, d diagram.Rect) {
 		if a.Y+a.Height > b.Y {
 			t.Errorf("%s: a is %+v and b is %+v, want b below a", source, a, b)
 		}
@@ -196,7 +196,7 @@ func TestContainerDirectionIsItsOwnOrThatOfItsParent(t *testing.T) {
 		}
 	}
 
-	s := arrange(t, d, imageMedium(), lines.Options{})
+	s := arrange(t, d, imageMedium(), diagram.Options{})
 	check("scene", rectOf(t, s, "a"), rectOf(t, s, "b"), rectOf(t, s, "c"), rectOf(t, s, "d"))
 
 	out, err := terminal.Render(t.Context(), d, terminal.Options{})

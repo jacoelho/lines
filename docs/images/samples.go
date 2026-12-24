@@ -14,7 +14,7 @@ import (
 	"strings"
 
 	"github.com/jacoelho/lines/mermaid"
-	"github.com/jacoelho/lines/png"
+	"github.com/jacoelho/lines/render/png"
 )
 
 const directory = "docs/images"

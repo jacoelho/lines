@@ -13,16 +13,16 @@ import (
 
 	"golang.org/x/image/font/gofont/gomono"
 
-	"github.com/jacoelho/lines"
-	"github.com/jacoelho/lines/flowchart"
-	"github.com/jacoelho/lines/png"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/flowchart"
+	"github.com/jacoelho/lines/render/png"
 )
 
 func TestPNGShowsTheSamePictureAsTheSVG(t *testing.T) {
 	d := flowchart.Diagram{
-		Direction: lines.Right,
+		Direction: diagram.Right,
 		Nodes: []flowchart.Node{
-			{ID: "hot", Label: "Orders", Style: lines.Style{Fill: lines.RGB(255, 0, 0)}},
+			{ID: "hot", Label: "Orders", Style: diagram.Style{Fill: diagram.RGB(255, 0, 0)}},
 			{ID: "plain", Label: "Stock"},
 		},
 	}
@@ -118,12 +118,12 @@ func TestPNGUsesTheFontOfTheCallerAndNamesMissingGlyphs(t *testing.T) {
 }
 
 func oneNode(id, label string) flowchart.Diagram {
-	return flowchart.Diagram{Direction: lines.Down, Nodes: []flowchart.Node{{ID: id, Label: label}}}
+	return flowchart.Diagram{Direction: diagram.Down, Nodes: []flowchart.Node{{ID: id, Label: label}}}
 }
 
 func TestPNGAboveThePixelLimitIsRefused(t *testing.T) {
 	d := flowchart.Diagram{
-		Direction: lines.Down,
+		Direction: diagram.Down,
 		Nodes:     []flowchart.Node{{ID: "api"}, {ID: "db"}},
 		Edges:     []flowchart.Edge{{From: "api", To: "db"}},
 	}

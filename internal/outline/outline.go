@@ -9,7 +9,7 @@ import (
 
 	"golang.org/x/image/math/fixed"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/internal/typeface"
 )
 
@@ -17,29 +17,29 @@ import (
 const Margin = 20
 
 // Gap is the least space between boxes in an image.
-var Gap = lines.Size{Width: 24, Height: 24}
+var Gap = diagram.Size{Width: 24, Height: 24}
 
 const lineWidth = 1.5
 
 // Paint is a colour of the theme by name, a fixed colour, or nothing.
 type Paint struct {
 	Theme string
-	Fixed lines.Color
+	Fixed diagram.Color
 }
 
 // Theme holds the built-in value of each colour of the theme.
-var Theme = map[string]lines.Color{
-	"background":       lines.RGB(0xff, 0xff, 0xff),
-	"node-fill":        lines.RGB(0xf4, 0xf6, 0xfb),
-	"node-stroke":      lines.RGB(0x4a, 0x5a, 0x7a),
-	"container-fill":   lines.RGB(0xfb, 0xfb, 0xfd),
-	"container-stroke": lines.RGB(0xb4, 0xbd, 0xcf),
-	"header-fill":      lines.RGB(0xe2, 0xe8, 0xf4),
-	"row-fill":         lines.RGB(0xff, 0xff, 0xff),
-	"note-fill":        lines.RGB(0xff, 0xf8, 0xdc),
-	"line":             lines.RGB(0x4a, 0x5a, 0x7a),
-	"text":             lines.RGB(0x1c, 0x23, 0x33),
-	"text-muted":       lines.RGB(0x55, 0x60, 0x75),
+var Theme = map[string]diagram.Color{
+	"background":       diagram.RGB(0xff, 0xff, 0xff),
+	"node-fill":        diagram.RGB(0xf4, 0xf6, 0xfb),
+	"node-stroke":      diagram.RGB(0x4a, 0x5a, 0x7a),
+	"container-fill":   diagram.RGB(0xfb, 0xfb, 0xfd),
+	"container-stroke": diagram.RGB(0xb4, 0xbd, 0xcf),
+	"header-fill":      diagram.RGB(0xe2, 0xe8, 0xf4),
+	"row-fill":         diagram.RGB(0xff, 0xff, 0xff),
+	"note-fill":        diagram.RGB(0xff, 0xf8, 0xdc),
+	"line":             diagram.RGB(0x4a, 0x5a, 0x7a),
+	"text":             diagram.RGB(0x1c, 0x23, 0x33),
+	"text-muted":       diagram.RGB(0x55, 0x60, 0x75),
 }
 
 func theme(name string) Paint { return Paint{Theme: name} }
@@ -51,7 +51,7 @@ func (p Paint) None() bool {
 }
 
 // or returns the fixed colour c, or p when c is that of the theme.
-func (p Paint) or(c lines.Color) Paint {
+func (p Paint) or(c diagram.Color) Paint {
 	if _, _, _, ok := c.RGB(); ok {
 		return Paint{Fixed: c}
 	}
@@ -59,7 +59,7 @@ func (p Paint) or(c lines.Color) Paint {
 }
 
 // Color returns the colour with which p is drawn.
-func (p Paint) Color() lines.Color {
+func (p Paint) Color() diagram.Color {
 	if p.Theme != "" {
 		return Theme[p.Theme]
 	}
@@ -69,7 +69,7 @@ func (p Paint) Color() lines.Color {
 // Mark is one filled and stroked outline. A rectangle has Rect set and no path.
 type Mark struct {
 	Path   Path
-	Rect   *lines.Rect
+	Rect   *diagram.Rect
 	Fill   Paint
 	Stroke Paint
 	Width  float64
@@ -95,32 +95,32 @@ type Element struct {
 
 // Picture is a scene ready to be written, with the margin around it.
 type Picture struct {
-	Size     lines.Size
+	Size     diagram.Size
 	Elements []Element
 }
 
 // Medium describes an image to the arrangement of a diagram.
-func Medium(t *typeface.Typeface) lines.Medium {
-	return lines.Medium{
-		MarkerSize: func(m lines.Marker) lines.Size { return markerSizes[m] },
+func Medium(t *typeface.Typeface) diagram.Medium {
+	return diagram.Medium{
+		MarkerSize: func(m diagram.Marker) diagram.Size { return markerSizes[m] },
 		Slants:     slants,
-		Measure: func(text string, role lines.TextRole) lines.Size {
+		Measure: func(text string, role diagram.TextRole) diagram.Size {
 			style := typeface.StyleOf(role)
 			width, err := t.Width(text, style)
 			if err != nil {
-				return lines.Size{Height: style.Line}
+				return diagram.Size{Height: style.Line}
 			}
-			return lines.Size{Width: width.Ceil(), Height: style.Line}
+			return diagram.Size{Width: width.Ceil(), Height: style.Line}
 		},
 		Gap:     Gap,
-		Padding: lines.Size{Width: 16, Height: 10},
+		Padding: diagram.Size{Width: 16, Height: 10},
 	}
 }
 
 // Draw gives every element of a scene its outlines, in the order in which they cover each other.
-func Draw(s lines.Scene, t *typeface.Typeface) (Picture, error) {
-	p := Picture{Size: lines.Size{Width: s.Size.Width + 2*Margin, Height: s.Size.Height + 2*Margin}}
-	boxes := make(map[string]lines.Box, len(s.Boxes))
+func Draw(s diagram.Scene, t *typeface.Typeface) (Picture, error) {
+	p := Picture{Size: diagram.Size{Width: s.Size.Width + 2*Margin, Height: s.Size.Height + 2*Margin}}
+	boxes := make(map[string]diagram.Box, len(s.Boxes))
 	texts := map[string][]placedText{}
 	covers := map[string][]Mark{}
 	isLine := map[string]bool{}
@@ -133,10 +133,10 @@ func Draw(s lines.Scene, t *typeface.Typeface) (Picture, error) {
 			return Picture{}, err
 		}
 		texts[text.Owner] = append(texts[text.Owner], placedText{move(text.Rect), found})
-		if text.Role == lines.EdgeText && isLine[text.Owner] {
+		if text.Role == diagram.EdgeText && isLine[text.Owner] {
 			r := move(text.Rect)
 			covers[text.Owner] = append(covers[text.Owner], Mark{
-				Path: roundedRect(lines.Rect{X: r.X - 3, Y: r.Y, Width: r.Width + 6, Height: r.Height}, 3), Fill: ground(s.Boxes, text.Rect),
+				Path: roundedRect(diagram.Rect{X: r.X - 3, Y: r.Y, Width: r.Width + 6, Height: r.Height}, 3), Fill: ground(s.Boxes, text.Rect),
 			})
 		}
 	}
@@ -149,7 +149,7 @@ func Draw(s lines.Scene, t *typeface.Typeface) (Picture, error) {
 		return found
 	}
 	// Two boxes with one ID, as in a sequence diagram, each take their own text.
-	takeInside := func(b lines.Box) []Line {
+	takeInside := func(b diagram.Box) []Line {
 		var found []Line
 		texts[b.ID] = slices.DeleteFunc(texts[b.ID], func(text placedText) bool {
 			own := text.rect.Y >= b.Rect.Y && text.rect.Y+text.rect.Height <= b.Rect.Y+b.Rect.Height
@@ -165,7 +165,7 @@ func Draw(s lines.Scene, t *typeface.Typeface) (Picture, error) {
 		b.Rect = move(b.Rect)
 		boxes[b.ID] = b
 		e := Element{ID: b.ID, Marks: append(boxMarks(b), bandMarks(b)...), Texts: takeInside(b)}
-		if b.Shape == lines.Container || b.Shape == lines.Bar {
+		if b.Shape == diagram.Container || b.Shape == diagram.Bar {
 			p.Elements = append(p.Elements, e)
 		} else {
 			above = append(above, e)
@@ -174,7 +174,7 @@ func Draw(s lines.Scene, t *typeface.Typeface) (Picture, error) {
 	var labels []Element
 	for _, l := range s.Lines {
 		e := Element{ID: l.ID, Marks: lineMarks(l, boxes)}
-		if l.From == "" && l.To == "" && l.Stroke == lines.Solid {
+		if l.From == "" && l.To == "" && l.Stroke == diagram.Solid {
 			above = append(above, e)
 			continue
 		}
@@ -197,11 +197,11 @@ func Draw(s lines.Scene, t *typeface.Typeface) (Picture, error) {
 }
 
 // ground returns the colour behind a rectangle, which is that of the smallest container around it.
-func ground(boxes []lines.Box, r lines.Rect) Paint {
+func ground(boxes []diagram.Box, r diagram.Rect) Paint {
 	paint, least := theme("background"), math.MaxInt
 	for _, b := range boxes {
 		in := b.Rect.X <= r.X && r.X+r.Width <= b.Rect.X+b.Rect.Width && b.Rect.Y <= r.Y && r.Y+r.Height <= b.Rect.Y+b.Rect.Height
-		if area := b.Rect.Width * b.Rect.Height; b.Shape == lines.Container && in && area <= least {
+		if area := b.Rect.Width * b.Rect.Height; b.Shape == diagram.Container && in && area <= least {
 			paint, least = theme("container-fill").or(b.Style.Fill), area
 		}
 	}
@@ -209,21 +209,21 @@ func ground(boxes []lines.Box, r lines.Rect) Paint {
 }
 
 type placedText struct {
-	rect  lines.Rect
+	rect  diagram.Rect
 	lines []Line
 }
 
-func move(r lines.Rect) lines.Rect {
+func move(r diagram.Rect) diagram.Rect {
 	r.X += Margin
 	r.Y += Margin
 	return r
 }
 
-func textLines(text lines.Text, t *typeface.Typeface) ([]Line, error) {
+func textLines(text diagram.Text, t *typeface.Typeface) ([]Line, error) {
 	style := typeface.StyleOf(text.Role)
 	r := move(text.Rect)
 	paint := theme("text")
-	if text.Role == lines.EdgeText || text.Role == lines.MutedText {
+	if text.Role == diagram.EdgeText || text.Role == diagram.MutedText {
 		paint = theme("text-muted")
 	}
 	var written []Line
@@ -233,7 +233,7 @@ func textLines(text lines.Text, t *typeface.Typeface) ([]Line, error) {
 			return nil, fmt.Errorf("measure text of %q: %w", text.Owner, err)
 		}
 		x := float64(r.X)
-		if text.Role != lines.MemberText {
+		if text.Role != diagram.MemberText {
 			x += (float64(r.Width) - float64(width)/64) / 2
 		}
 		written = append(written, Line{
@@ -244,45 +244,45 @@ func textLines(text lines.Text, t *typeface.Typeface) ([]Line, error) {
 	return written, nil
 }
 
-func boxMarks(b lines.Box) []Mark {
+func boxMarks(b diagram.Box) []Mark {
 	r := b.Rect
 	x0, y0, x1, y1 := edges(r)
 	w, h := x1-x0, y1-y0
 	fill, stroke := theme("node-fill").or(b.Style.Fill), theme("node-stroke").or(b.Style.Stroke)
 	shape := func(p Path) []Mark { return []Mark{{Path: p, Fill: fill, Stroke: stroke, Width: lineWidth}} }
 	switch b.Shape {
-	case lines.Rounded:
+	case diagram.Rounded:
 		return shape(roundedRect(r, min(8, h/2, w/2)))
-	case lines.Stadium:
+	case diagram.Stadium:
 		return shape(roundedRect(r, min(h, w)/2))
-	case lines.Subroutine:
+	case diagram.Subroutine:
 		in := subroutineInset
 		return append([]Mark{{Rect: &r, Fill: fill, Stroke: stroke, Width: lineWidth}},
 			Mark{Path: polyline(Point{x0 + in, y0}, Point{x0 + in, y1}), Stroke: stroke, Width: lineWidth},
 			Mark{Path: polyline(Point{x1 - in, y0}, Point{x1 - in, y1}), Stroke: stroke, Width: lineWidth})
-	case lines.Cylinder:
+	case diagram.Cylinder:
 		return cylinder(r, fill, stroke)
-	case lines.Circle:
+	case diagram.Circle:
 		return shape(ellipse(centre(r), w/2, h/2))
-	case lines.Diamond:
+	case diagram.Diamond:
 		c := centre(r)
 		return shape(polygon(Point{c.X, y0}, Point{x1, c.Y}, Point{c.X, y1}, Point{x0, c.Y}))
-	case lines.Hexagon:
+	case diagram.Hexagon:
 		s := h / 4
 		return shape(polygon(Point{x0 + s, y0}, Point{x1 - s, y0}, Point{x1, y0 + h/2}, Point{x1 - s, y1}, Point{x0 + s, y1}, Point{x0, y0 + h/2}))
-	case lines.Parallelogram:
+	case diagram.Parallelogram:
 		s := h / 4
 		return shape(polygon(Point{x0 + s, y0}, Point{x1, y0}, Point{x1 - s, y1}, Point{x0, y1}))
-	case lines.Note:
+	case diagram.Note:
 		return []Mark{{Rect: &r, Fill: theme("note-fill").or(b.Style.Fill), Stroke: theme("container-stroke").or(b.Style.Stroke), Width: 1}}
-	case lines.Container:
+	case diagram.Container:
 		m := Mark{Rect: &r, Fill: theme("container-fill").or(b.Style.Fill), Stroke: theme("container-stroke").or(b.Style.Stroke), Width: 1}
 		return []Mark{m}
-	case lines.Bar:
+	case diagram.Bar:
 		return []Mark{{Rect: &r, Fill: theme("node-stroke").or(b.Style.Fill)}}
-	case lines.StartDot:
+	case diagram.StartDot:
 		return []Mark{{Path: ellipse(centre(r), w/2, h/2), Fill: theme("node-stroke").or(b.Style.Fill)}}
-	case lines.EndDot:
+	case diagram.EndDot:
 		return []Mark{
 			{Path: ellipse(centre(r), w/2-1, h/2-1), Fill: theme("background"), Stroke: stroke, Width: lineWidth},
 			{Path: ellipse(centre(r), w/4, h/4), Fill: stroke},
@@ -293,20 +293,20 @@ func boxMarks(b lines.Box) []Mark {
 
 // bandMarks draws a table inside the border of its box. A fill of the caller covers the whole table, because
 // the colour of its text was chosen for that fill.
-func bandMarks(b lines.Box) []Mark {
+func bandMarks(b diagram.Box) []Mark {
 	if len(b.Bands) == 0 {
 		return nil
 	}
 	const inset = 1
 	_, _, _, filled := b.Style.Fill.RGB()
 	strip := func(top, height int, p Paint) Mark {
-		return Mark{Rect: &lines.Rect{X: b.Rect.X + inset, Y: b.Rect.Y + top, Width: b.Rect.Width - 2*inset, Height: height}, Fill: p}
+		return Mark{Rect: &diagram.Rect{X: b.Rect.X + inset, Y: b.Rect.Y + top, Width: b.Rect.Width - 2*inset, Height: height}, Fill: p}
 	}
 	var marks []Mark
 	for _, band := range b.Bands {
 		bottom := band.Top + band.Height
 		switch band.Kind {
-		case lines.HeaderBand:
+		case diagram.HeaderBand:
 			if !filled {
 				marks = append(marks,
 					strip(inset, bottom-inset, theme("header-fill")),
@@ -317,7 +317,7 @@ func bandMarks(b lines.Box) []Mark {
 				Path:   polyline(Point{float64(b.Rect.X), y}, Point{float64(b.Rect.X + b.Rect.Width), y}),
 				Stroke: theme("node-stroke").or(b.Style.Stroke), Width: 1,
 			})
-		case lines.StripeBand:
+		case diagram.StripeBand:
 			if !filled {
 				marks = append(marks, strip(band.Top, min(band.Height, b.Rect.Height-inset-band.Top), theme("node-fill")))
 			}
@@ -330,7 +330,7 @@ const subroutineInset = 8.0
 
 func capHeight(h float64) float64 { return min(8, h/4) }
 
-func cylinder(r lines.Rect, fill, stroke Paint) []Mark {
+func cylinder(r diagram.Rect, fill, stroke Paint) []Mark {
 	x0, y0, x1, y1 := edges(r)
 	ry := capHeight(y1 - y0)
 	k, c := (x1-x0)/2*(1-quarterCircleControl), ry*(1-quarterCircleControl)
@@ -355,13 +355,13 @@ func cylinder(r lines.Rect, fill, stroke Paint) []Mark {
 }
 
 // slants reports whether the outline of a shape leaves its rectangle at p, a point on that rectangle.
-func slants(s lines.Shape, size lines.Size, p lines.Point) bool {
-	b := lines.Box{Shape: s, Rect: lines.Rect{Width: size.Width, Height: size.Height}}
+func slants(s diagram.Shape, size diagram.Size, p diagram.Point) bool {
+	b := diagram.Box{Shape: s, Rect: diagram.Rect{Width: size.Width, Height: size.Height}}
 	return reach(b, Point{float64(p.X), float64(p.Y)}) != 0
 }
 
 // reach returns the length to add to a line that ends at p on the rectangle of a box, so that it touches the shape.
-func reach(b lines.Box, p Point) float64 {
+func reach(b diagram.Box, p Point) float64 {
 	x0, y0, x1, y1 := edges(b.Rect)
 	w, h := x1-x0, y1-y0
 	onSide := p.X == x0 || p.X == x1
@@ -371,23 +371,23 @@ func reach(b lines.Box, p Point) float64 {
 	}
 	part := min(1, off/half)
 	switch b.Shape {
-	case lines.Diamond:
+	case diagram.Diamond:
 		return deep * part
-	case lines.Circle, lines.StartDot, lines.EndDot:
+	case diagram.Circle, diagram.StartDot, diagram.EndDot:
 		return deep * (1 - math.Sqrt(1-part*part))
-	case lines.Stadium:
+	case diagram.Stadium:
 		radius := min(w, h) / 2
 		if over := off - (half - radius); over > 0 {
 			return radius - math.Sqrt(max(0, radius*radius-over*over))
 		}
-	case lines.Hexagon:
+	case diagram.Hexagon:
 		if onSide {
 			return h / 4 * part
 		}
 		if over := off - (w/2 - h/4); over > 0 {
 			return over * 2
 		}
-	case lines.Parallelogram:
+	case diagram.Parallelogram:
 		switch {
 		case p.X == x0:
 			return h / 4 * (y1 - p.Y) / h
@@ -398,7 +398,7 @@ func reach(b lines.Box, p Point) float64 {
 		default:
 			return max(0, p.X-(x1-h/4)) * 4
 		}
-	case lines.Cylinder:
+	case diagram.Cylinder:
 		lid := capHeight(h)
 		if !onSide {
 			return lid * (1 - math.Sqrt(1-part*part))
@@ -410,7 +410,7 @@ func reach(b lines.Box, p Point) float64 {
 	return 0
 }
 
-func lineMarks(l lines.Line, boxes map[string]lines.Box) []Mark {
+func lineMarks(l diagram.Line, boxes map[string]diagram.Box) []Mark {
 	points := make([]Point, len(l.Points))
 	for i, p := range l.Points {
 		points[i] = Point{float64(p.X + Margin), float64(p.Y + Margin)}
@@ -438,11 +438,11 @@ func lineMarks(l lines.Line, boxes map[string]lines.Box) []Mark {
 
 	m := Mark{Path: rounded(points, 6), Stroke: stroke, Width: lineWidth}
 	switch l.Stroke {
-	case lines.Dotted:
+	case diagram.Dotted:
 		m.Dash = []float64{3, 3}
-	case lines.Dashed:
+	case diagram.Dashed:
 		m.Dash = []float64{8, 4}
-	case lines.Thick:
+	case diagram.Thick:
 		m.Width = 3.5
 	}
 	if l.From == "" && l.To == "" {
@@ -468,21 +468,21 @@ func rounded(points []Point, radius float64) Path {
 }
 
 // markerSizes holds the room that the marks of a marker take across the line and along it.
-var markerSizes = map[lines.Marker]lines.Size{
-	lines.ArrowMarker:         {Width: 9, Height: 9},
-	lines.CircleMarker:        {Width: 10, Height: 10},
-	lines.CrossMarker:         {Width: 10, Height: 12},
-	lines.TriangleMarker:      {Width: 16, Height: 14},
-	lines.FilledDiamondMarker: {Width: 12, Height: 16},
-	lines.OpenDiamondMarker:   {Width: 12, Height: 17},
-	lines.OneMarker:           {Width: 14, Height: 11},
-	lines.ZeroOrOneMarker:     {Width: 14, Height: 19},
-	lines.OneOrMoreMarker:     {Width: 14, Height: 14},
-	lines.ZeroOrMoreMarker:    {Width: 14, Height: 19},
+var markerSizes = map[diagram.Marker]diagram.Size{
+	diagram.ArrowMarker:         {Width: 9, Height: 9},
+	diagram.CircleMarker:        {Width: 10, Height: 10},
+	diagram.CrossMarker:         {Width: 10, Height: 12},
+	diagram.TriangleMarker:      {Width: 16, Height: 14},
+	diagram.FilledDiamondMarker: {Width: 12, Height: 16},
+	diagram.OpenDiamondMarker:   {Width: 12, Height: 17},
+	diagram.OneMarker:           {Width: 14, Height: 11},
+	diagram.ZeroOrOneMarker:     {Width: 14, Height: 19},
+	diagram.OneOrMoreMarker:     {Width: 14, Height: 14},
+	diagram.ZeroOrMoreMarker:    {Width: 14, Height: 19},
 }
 
 // markerMarks also returns the length to cut from the line, so that it does not show through the marker.
-func markerMarks(m lines.Marker, tip, d Point, stroke Paint) ([]Mark, float64) {
+func markerMarks(m diagram.Marker, tip, d Point, stroke Paint) ([]Mark, float64) {
 	across := Point{-d.Y, d.X}
 	at := func(back, side float64) Point { return tip.along(d, -back).along(across, side) }
 	open := func(p Path) Mark { return Mark{Path: p, Stroke: stroke, Width: lineWidth} }
@@ -492,25 +492,25 @@ func markerMarks(m lines.Marker, tip, d Point, stroke Paint) ([]Mark, float64) {
 	bar := func(back float64) Mark { return open(polyline(at(back, -6), at(back, 6))) }
 	foot := []Mark{open(polyline(at(0, -6), at(10, 0), at(0, 6)))}
 	switch m {
-	case lines.ArrowMarker:
+	case diagram.ArrowMarker:
 		return []Mark{{Path: polygon(at(0, 0), at(9, 4.5), at(9, -4.5)), Fill: stroke}}, 8
-	case lines.CircleMarker:
+	case diagram.CircleMarker:
 		return []Mark{hollow(ellipse(at(5, 0), 4, 4))}, 9
-	case lines.CrossMarker:
+	case diagram.CrossMarker:
 		return []Mark{open(polyline(at(3, -4), at(11, 4))), open(polyline(at(3, 4), at(11, -4)))}, 0
-	case lines.TriangleMarker:
+	case diagram.TriangleMarker:
 		return []Mark{hollow(polygon(at(1, 0), at(13, 7), at(13, -7)))}, 13
-	case lines.FilledDiamondMarker:
+	case diagram.FilledDiamondMarker:
 		return []Mark{{Path: polygon(at(0, 0), at(8, 5), at(16, 0), at(8, -5)), Fill: stroke}}, 15
-	case lines.OpenDiamondMarker:
+	case diagram.OpenDiamondMarker:
 		return []Mark{hollow(polygon(at(1, 0), at(8.5, 5), at(16, 0), at(8.5, -5)))}, 16
-	case lines.OneMarker:
+	case diagram.OneMarker:
 		return []Mark{bar(6), bar(10)}, 0
-	case lines.ZeroOrOneMarker:
+	case diagram.ZeroOrOneMarker:
 		return []Mark{bar(6), hollow(ellipse(at(14, 0), 4, 4))}, 0
-	case lines.OneOrMoreMarker:
+	case diagram.OneOrMoreMarker:
 		return append(foot, bar(13)), 0
-	case lines.ZeroOrMoreMarker:
+	case diagram.ZeroOrMoreMarker:
 		return append(foot, hollow(ellipse(at(14, 0), 4, 4))), 0
 	}
 	return nil, 0

@@ -11,17 +11,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jacoelho/lines"
 	"github.com/jacoelho/lines/acceptance/drawing"
-	"github.com/jacoelho/lines/class"
-	"github.com/jacoelho/lines/entity"
-	"github.com/jacoelho/lines/flowchart"
-	"github.com/jacoelho/lines/sequence"
-	"github.com/jacoelho/lines/state"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/class"
+	"github.com/jacoelho/lines/diagram/entity"
+	"github.com/jacoelho/lines/diagram/flowchart"
+	"github.com/jacoelho/lines/diagram/sequence"
+	"github.com/jacoelho/lines/diagram/state"
 )
 
 // ownerOf returns the ID of the box or line that shows word.
-func ownerOf(t *testing.T, s lines.Scene, word string) string {
+func ownerOf(t *testing.T, s diagram.Scene, word string) string {
 	t.Helper()
 	for _, r := range rows(s) {
 		if slices.Contains(strings.Fields(r.text), word) {
@@ -32,7 +32,7 @@ func ownerOf(t *testing.T, s lines.Scene, word string) string {
 	return ""
 }
 
-func boxShowing(t *testing.T, s lines.Scene, word string) lines.Box {
+func boxShowing(t *testing.T, s diagram.Scene, word string) diagram.Box {
 	t.Helper()
 	id := ownerOf(t, s, word)
 	for _, b := range s.Boxes {
@@ -41,10 +41,10 @@ func boxShowing(t *testing.T, s lines.Scene, word string) lines.Box {
 		}
 	}
 	t.Fatalf("the text %q belongs to %q, want a box", word, id)
-	return lines.Box{}
+	return diagram.Box{}
 }
 
-func messageShowing(t *testing.T, s lines.Scene, word string) lines.Line {
+func messageShowing(t *testing.T, s diagram.Scene, word string) diagram.Line {
 	t.Helper()
 	id := ownerOf(t, s, word)
 	for _, l := range messages(s) {
@@ -53,7 +53,7 @@ func messageShowing(t *testing.T, s lines.Scene, word string) lines.Line {
 		}
 	}
 	t.Fatalf("the text %q belongs to %q, want a message", word, id)
-	return lines.Line{}
+	return diagram.Line{}
 }
 
 func TestFramesNestAndMessagesAreNumbered(t *testing.T) {
@@ -65,9 +65,9 @@ func TestFramesNestAndMessagesAreNumbered(t *testing.T) {
 	}
 	for _, word := range []string{"Go", "Stop"} {
 		message := messageShowing(t, s, word)
-		for name, frame := range map[string]lines.Rect{"alt": alt.Rect, "loop": loop.Rect} {
+		for name, frame := range map[string]diagram.Rect{"alt": alt.Rect, "loop": loop.Rect} {
 			for _, p := range message.Points {
-				if !inside(lines.Rect{X: p.X, Y: p.Y}, frame) {
+				if !inside(diagram.Rect{X: p.X, Y: p.Y}, frame) {
 					t.Errorf("message %s has point %v outside the %s frame %+v", word, p, name, frame)
 				}
 			}
@@ -94,15 +94,15 @@ func TestFramesNestAndMessagesAreNumbered(t *testing.T) {
 		}
 	}
 	for _, kind := range []string{"opt", "par", "critical", "break"} {
-		if shape := boxShowing(t, s, kind).Shape; shape != lines.Container {
-			t.Errorf("the box with the word %s has shape %v, want Container (%v)", kind, shape, lines.Container)
+		if shape := boxShowing(t, s, kind).Shape; shape != diagram.Container {
+			t.Errorf("the box with the word %s has shape %v, want Container (%v)", kind, shape, diagram.Container)
 		}
 	}
 
 	sameSequence(t, s, expected)
 }
 
-func sameSequence(t *testing.T, s lines.Scene, want drawing.Drawing) {
+func sameSequence(t *testing.T, s diagram.Scene, want drawing.Drawing) {
 	t.Helper()
 	participants := []string{"Bob", "Alice", "Carl"}
 	s.Lines = messages(s)
@@ -171,9 +171,9 @@ func TestActivationAndNotesStandAtTheirParticipants(t *testing.T) {
 	first, _ := heights(messageShowing(t, s, "Ping"))
 	_, last := heights(messageShowing(t, s, "Pong"))
 
-	var bars []lines.Rect
+	var bars []diagram.Rect
 	for _, b := range s.Boxes {
-		if b.Shape == lines.Bar {
+		if b.Shape == diagram.Bar {
 			bars = append(bars, b.Rect)
 		}
 	}
@@ -194,7 +194,7 @@ func TestActivationAndNotesStandAtTheirParticipants(t *testing.T) {
 	if done.X < alice {
 		t.Errorf("the note done %+v is not right of the centre of Alice at %d", done, alice)
 	}
-	for name, note := range map[string]lines.Rect{"hold": hold, "done": done} {
+	for name, note := range map[string]diagram.Rect{"hold": hold, "done": done} {
 		if note.Y < last {
 			t.Errorf("the note %s starts at %d, want it below the messages, which end at %d", name, note.Y, last)
 		}
@@ -207,7 +207,7 @@ func TestDeepActivationsLeaveRoomForWhatIsBesideThem(t *testing.T) {
 
 	right := 0
 	for _, b := range s.Boxes {
-		if b.Shape == lines.Bar {
+		if b.Shape == diagram.Bar {
 			right = max(right, b.Rect.X+b.Rect.Width)
 		}
 	}
@@ -232,7 +232,7 @@ func TestNoteLeavesRoomForDeepActivationsOnTheLifelineBefore(t *testing.T) {
 			note+"\n"+strings.Repeat("deactivate A\n", 12)))
 		right := 0
 		for _, b := range s.Boxes {
-			if b.Shape == lines.Bar {
+			if b.Shape == diagram.Bar {
 				right = max(right, b.Rect.X+b.Rect.Width)
 			}
 		}
@@ -245,7 +245,7 @@ func TestNoteLeavesRoomForDeepActivationsOnTheLifelineBefore(t *testing.T) {
 func TestEveryKindIsDrawnInEveryOutput(t *testing.T) {
 	for _, c := range []struct {
 		text  string
-		want  lines.Diagram
+		want  diagram.Diagram
 		names []string
 	}{
 		{

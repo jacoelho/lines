@@ -21,16 +21,18 @@ Arranging happens once per output, so the same diagram can have another arrangem
 ## Packages
 
 ```text
-lines/                      Diagram, Medium, Scene: the vocabulary shared by kinds and outputs
-├── flowchart/              value, validation, arrangement
-├── sequence/               value, validation, arrangement of its own
-├── class/                  value, validation, arrangement
-├── state/                  value, validation, arrangement
-├── entity/                 value, validation, arrangement
+lines/
+├── diagram/                Diagram, Medium, Scene: the vocabulary shared by kinds and outputs
+│   ├── flowchart/          value, validation, arrangement
+│   ├── sequence/           value, validation, arrangement of its own
+│   ├── class/              value, validation, arrangement
+│   ├── state/              value, validation, arrangement
+│   └── entity/             value, validation, arrangement
 ├── mermaid/                text to diagram value, one file per kind
-├── svg/                    scene to SVG
-├── png/                    scene to PNG
-├── terminal/               scene to styled lines and node rectangles
+├── render/
+│   ├── svg/                scene to SVG
+│   ├── png/                scene to PNG
+│   └── terminal/           scene to styled lines and node rectangles
 └── internal/
     ├── validate/           checks that every kind makes, IDs of edges without one
     ├── lettering/          line breaks for a width limit, size of text, title
@@ -46,26 +48,26 @@ lines/                      Diagram, Medium, Scene: the vocabulary shared by kin
 
 | Package | Owns | May import |
 | --- | --- | --- |
-| `lines` | The contract between kinds and outputs | Standard library |
-| `flowchart`, `class`, `state`, `entity` | What the diagram means, and how a node of that kind looks | `lines`, `internal/figure`, `internal/layout/graph`, `internal/validate` |
-| `sequence` | The same, with positions from order alone, without seeds or a score | `lines`, `internal/lettering`, `internal/validate` |
-| `mermaid` | Grammar and notation of text, positions in errors, the supported subset | The five kinds, `lines`, `golang.org/x/image/colornames` |
-| `svg`, `png` | Encoding | `lines`, `internal/outline`, `internal/typeface`, `golang.org/x/image` |
-| `terminal` | Cell width of text, box-drawing characters, colour codes | `lines`, `golang.org/x/text/width` |
-| `internal/figure` | What the four graph kinds share: known edge ends, box contents, fitting a width, scene building | `lines`, `internal/layout` and its `graph`, `internal/lettering`, `internal/validate` |
-| `internal/validate` | What all five kinds check, and the IDs of edges without one | `lines` |
-| `internal/lettering` | Line breaks, size of text in a medium, whether a medium is a terminal, the title of a scene | `lines` |
-| `internal/layout` | Seeds, parallel attempts, choice of the winner, its improvement | `lines`, its subpackages |
-| `internal/layout/graph` | The graph to lay out, and its geometry | `lines` |
-| `internal/layout/place`, `route`, `score` | One step of the layout each | `lines`, `internal/layout/graph` |
-| `internal/outline` | Curves of shapes and line ends, and the medium of images | `lines`, `internal/typeface`, `golang.org/x/image` |
-| `internal/typeface` | Fonts, emoji, width of text in images | `lines`, `golang.org/x/image` |
+| `diagram` | The contract between kinds and outputs | Standard library |
+| `diagram/flowchart`, `class`, `state`, `entity` | What the diagram means, and how a node of that kind looks | `diagram`, `internal/figure`, `internal/layout/graph`, `internal/validate` |
+| `diagram/sequence` | The same, with positions from order alone, without seeds or a score | `diagram`, `internal/lettering`, `internal/validate` |
+| `mermaid` | Grammar and notation of text, positions in errors, the supported subset | The five kinds, `diagram`, `golang.org/x/image/colornames` |
+| `render/svg`, `png` | Encoding | `diagram`, `internal/outline`, `internal/typeface`, `golang.org/x/image` |
+| `render/terminal` | Cell width of text, box-drawing characters, colour codes | `diagram`, `golang.org/x/text/width` |
+| `internal/figure` | What the four graph kinds share: known edge ends, box contents, fitting a width, scene building | `diagram`, `internal/layout` and its `graph`, `internal/lettering`, `internal/validate` |
+| `internal/validate` | What all five kinds check, and the IDs of edges without one | `diagram` |
+| `internal/lettering` | Line breaks, size of text in a medium, whether a medium is a terminal, the title of a scene | `diagram` |
+| `internal/layout` | Seeds, parallel attempts, choice of the winner, its improvement | `diagram`, its subpackages |
+| `internal/layout/graph` | The graph to lay out, and its geometry | `diagram` |
+| `internal/layout/place`, `route`, `score` | One step of the layout each | `diagram`, `internal/layout/graph` |
+| `internal/outline` | Curves of shapes and line ends, and the medium of images | `diagram`, `internal/typeface`, `golang.org/x/image` |
+| `internal/typeface` | Fonts, emoji, width of text in images | `diagram`, `golang.org/x/image` |
 
 `imports_test.go` enforces the table. Three consequences matter most. A kind never imports an output. `terminal` never imports fonts or PNG code, which keeps a program that draws only to the terminal small; there is no convenience package that imports every output, because it would undo this. `sequence` never links the graph layout, because its order alone gives the positions.
 
 ## Main types
 
-`lines.Diagram` is the interface between kinds and outputs: `Arrange(ctx, Medium, Options) (Scene, error)`. A `Medium` holds a text measuring function, gaps, padding, the room that line ends need, where the outline of a shape leaves its rectangle, and a maximum width, all in whole units. A `Scene` holds placed boxes, lines and texts, each with the ID it had in the input, and warnings.
+`diagram.Diagram` is the interface between kinds and outputs: `Arrange(ctx, Medium, Options) (Scene, error)`. A `Medium` holds a text measuring function, gaps, padding, the room that line ends need, where the outline of a shape leaves its rectangle, and a maximum width, all in whole units. A `Scene` holds placed boxes, lines and texts, each with the ID it had in the input, and warnings.
 
 ```go
 d, err := mermaid.Parse(text, mermaid.Options{})
@@ -106,7 +108,7 @@ The ideas come from TALA's published description: structure discovery, free plac
 - **Whole numbers in layout.** Positions, sizes and scores are integers. Go may fuse floating-point operations on some processors, which would let one seed win on arm64 and another on amd64. PNG bytes are not promised to be equal, because the rasteriser in `golang.org/x/image` uses floating point.
 - **Values, not shared state.** Diagrams and scenes are plain data and are not changed after they are built. Only one seed attempt ever changes a layout graph.
 - **Order is explicit.** No decision depends on map iteration or on which goroutine ends first.
-- **Work is bounded.** Input size, number of seeds, layers that edges pass, grid squares, terminal cells, placement steps and routing steps have limits. Above a limit on size, the result is a `*lines.InvalidError`. At most one goroutine runs per seed, also while layers are tried, and none outlives the call. Cancellation is checked inside placement and routing loops.
+- **Work is bounded.** Input size, number of seeds, layers that edges pass, grid squares, terminal cells, placement steps and routing steps have limits. Above a limit on size, the result is a `*diagram.InvalidError`. At most one goroutine runs per seed, also while layers are tried, and none outlives the call. Cancellation is checked inside placement and routing loops.
 - **Errors name their place.** Reading errors carry line and column; validation errors carry the ID.
 
 ## Acceptance tests
@@ -125,6 +127,8 @@ A seeded search is only as good as its score. Its weights have not been checked 
 
 | Alternative | Why not |
 | --- | --- |
+| One `render` package for all outputs | Programs that draw only to the terminal would link fonts and PNG code |
+| A `parse` directory around `mermaid` | There is one input format, so the directory would hold one package |
 | One layout in pixels, converted to cells | Rounding breaks box sizes and ports, and a terminal width could not be met |
 | One generic graph type for all kinds, as in D2 | Sequence diagrams are not graphs, and class or entity rules would leak into every other kind |
 | D2's separate syntax tree, intermediate form and compiler | They serve imports, variables and globs, which Mermaid does not have |

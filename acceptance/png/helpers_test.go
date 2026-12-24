@@ -7,12 +7,12 @@ import (
 	"io"
 	"testing"
 
-	"github.com/jacoelho/lines"
-	"github.com/jacoelho/lines/png"
-	"github.com/jacoelho/lines/svg"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/render/png"
+	"github.com/jacoelho/lines/render/svg"
 )
 
-func renderSVG(t *testing.T, d lines.Diagram) svg.Image {
+func renderSVG(t *testing.T, d diagram.Diagram) svg.Image {
 	t.Helper()
 	img, err := svg.Render(t.Context(), d, svg.Options{})
 	if err != nil {
@@ -21,7 +21,7 @@ func renderSVG(t *testing.T, d lines.Diagram) svg.Image {
 	return img
 }
 
-func renderPNG(t *testing.T, d lines.Diagram, o png.Options) png.Image {
+func renderPNG(t *testing.T, d diagram.Diagram, o png.Options) png.Image {
 	t.Helper()
 	img, err := png.Render(t.Context(), d, o)
 	if err != nil {

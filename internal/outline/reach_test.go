@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/internal/outline"
 	"github.com/jacoelho/lines/internal/typeface"
 )
@@ -15,23 +15,23 @@ func TestLinesEndOnTheOutlineOfTheirShape(t *testing.T) {
 		t.Fatal(err)
 	}
 	const strokeWidth = 1.5
-	shapes := map[string]lines.Shape{
-		"rounded": lines.Rounded, "stadium": lines.Stadium, "cylinder": lines.Cylinder, "circle": lines.Circle,
-		"diamond": lines.Diamond, "hexagon": lines.Hexagon, "parallelogram": lines.Parallelogram,
-		"start dot": lines.StartDot, "end dot": lines.EndDot,
+	shapes := map[string]diagram.Shape{
+		"rounded": diagram.Rounded, "stadium": diagram.Stadium, "cylinder": diagram.Cylinder, "circle": diagram.Circle,
+		"diamond": diagram.Diamond, "hexagon": diagram.Hexagon, "parallelogram": diagram.Parallelogram,
+		"start dot": diagram.StartDot, "end dot": diagram.EndDot,
 	}
 	for name, shape := range shapes {
-		sizes := map[string]lines.Size{"wide": {Width: 120, Height: 48}, "tall": {Width: 60, Height: 144}}
-		if shape == lines.StartDot || shape == lines.EndDot {
-			sizes = map[string]lines.Size{"square": {Width: 24, Height: 24}}
+		sizes := map[string]diagram.Size{"wide": {Width: 120, Height: 48}, "tall": {Width: 60, Height: 144}}
+		if shape == diagram.StartDot || shape == diagram.EndDot {
+			sizes = map[string]diagram.Size{"square": {Width: 24, Height: 24}}
 		}
 		for form, size := range sizes {
 			t.Run(name+" "+form, func(t *testing.T) {
 				for _, ends := range linesFrom(size) {
-					p, err := outline.Draw(lines.Scene{
+					p, err := outline.Draw(diagram.Scene{
 						Size:  size,
-						Boxes: []lines.Box{{ID: "a", Shape: shape, Rect: lines.Rect{Width: size.Width, Height: size.Height}}},
-						Lines: []lines.Line{{ID: "l", From: "a", Points: ends}},
+						Boxes: []diagram.Box{{ID: "a", Shape: shape, Rect: diagram.Rect{Width: size.Width, Height: size.Height}}},
+						Lines: []diagram.Line{{ID: "l", From: "a", Points: ends}},
 					}, face)
 					if err != nil {
 						t.Fatal(err)
@@ -55,14 +55,14 @@ func TestLinesEndOnTheOutlineOfTheirShape(t *testing.T) {
 }
 
 // linesFrom returns straight lines that leave a rectangle at every grid step of its sides.
-func linesFrom(size lines.Size) [][]lines.Point {
+func linesFrom(size diagram.Size) [][]diagram.Point {
 	const step, length = 6, 60
-	var all [][]lines.Point
+	var all [][]diagram.Point
 	for x := step; x < size.Width; x += step {
-		all = append(all, []lines.Point{{X: x}, {X: x, Y: -length}}, []lines.Point{{X: x, Y: size.Height}, {X: x, Y: size.Height + length}})
+		all = append(all, []diagram.Point{{X: x}, {X: x, Y: -length}}, []diagram.Point{{X: x, Y: size.Height}, {X: x, Y: size.Height + length}})
 	}
 	for y := step; y < size.Height; y += step {
-		all = append(all, []lines.Point{{Y: y}, {X: -length, Y: y}}, []lines.Point{{X: size.Width, Y: y}, {X: size.Width + length, Y: y}})
+		all = append(all, []diagram.Point{{Y: y}, {X: -length, Y: y}}, []diagram.Point{{X: size.Width, Y: y}, {X: size.Width + length, Y: y}})
 	}
 	return all
 }

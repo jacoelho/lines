@@ -7,13 +7,13 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/jacoelho/lines"
 	"github.com/jacoelho/lines/acceptance/drawing"
-	"github.com/jacoelho/lines/entity"
-	"github.com/jacoelho/lines/terminal"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/entity"
+	"github.com/jacoelho/lines/render/terminal"
 )
 
-func onBorder(p lines.Point, r lines.Rect) bool {
+func onBorder(p diagram.Point, r diagram.Rect) bool {
 	right, bottom := r.X+r.Width, r.Y+r.Height
 	within := p.X >= r.X && p.X <= right && p.Y >= r.Y && p.Y <= bottom
 	return within && (p.X == r.X || p.X == right || p.Y == r.Y || p.Y == bottom)
@@ -73,22 +73,22 @@ func TestCardinalityStandsAtItsOwnEntity(t *testing.T) {
 	second, atA, atB := between(t, s, "A", "B")
 	for _, c := range []struct {
 		id        string
-		got, want lines.Marker
+		got, want diagram.Marker
 	}{
-		{"CUSTOMER", atCustomer.marker, lines.OneMarker},
-		{"ORDER", atOrder.marker, lines.ZeroOrMoreMarker},
-		{"A", atA.marker, lines.ZeroOrOneMarker},
-		{"B", atB.marker, lines.OneOrMoreMarker},
+		{"CUSTOMER", atCustomer.marker, diagram.OneMarker},
+		{"ORDER", atOrder.marker, diagram.ZeroOrMoreMarker},
+		{"A", atA.marker, diagram.ZeroOrOneMarker},
+		{"B", atB.marker, diagram.OneOrMoreMarker},
 	} {
 		if c.got != c.want {
 			t.Errorf("got marker %v at %s, want %v", c.got, c.id, c.want)
 		}
 	}
-	if first.Stroke != lines.Solid {
-		t.Errorf("CUSTOMER and ORDER: got stroke %v, want Solid (%v)", first.Stroke, lines.Solid)
+	if first.Stroke != diagram.Solid {
+		t.Errorf("CUSTOMER and ORDER: got stroke %v, want Solid (%v)", first.Stroke, diagram.Solid)
 	}
-	if second.Stroke != lines.Dashed {
-		t.Errorf("A and B: got stroke %v, want Dashed (%v)", second.Stroke, lines.Dashed)
+	if second.Stroke != diagram.Dashed {
+		t.Errorf("A and B: got stroke %v, want Dashed (%v)", second.Stroke, diagram.Dashed)
 	}
 
 	drawing, err := terminal.Render(t.Context(), d, terminal.Options{})
@@ -96,11 +96,11 @@ func TestCardinalityStandsAtItsOwnEntity(t *testing.T) {
 		t.Fatalf("terminal.Render failed: %v", err)
 	}
 	picture := strings.Join(drawing.Lines, "\n")
-	signs := map[string][]lines.Rect{}
+	signs := map[string][]diagram.Rect{}
 	for y, line := range drawing.Lines {
 		for _, at := range regexp.MustCompile(`[01]\.\.[1*]|1`).FindAllStringIndex(line, -1) {
 			sign := line[at[0]:at[1]]
-			signs[sign] = append(signs[sign], lines.Rect{X: utf8.RuneCountInString(line[:at[0]]), Y: y, Width: len(sign), Height: 1})
+			signs[sign] = append(signs[sign], diagram.Rect{X: utf8.RuneCountInString(line[:at[0]]), Y: y, Width: len(sign), Height: 1})
 		}
 	}
 	for sign, own := range map[string]string{"1": "CUSTOMER", "0..*": "ORDER", "0..1": "A", "1..*": "B"} {

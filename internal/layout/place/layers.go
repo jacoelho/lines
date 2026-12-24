@@ -6,7 +6,7 @@ import (
 	"math"
 	"slices"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/internal/layout/graph"
 )
 
@@ -96,7 +96,7 @@ func (pl *placer) inLayers(f frame, p part, towards pull) (settled, error) {
 		crossed += int(ranks[a.b]-ranks[a.a]) - 1
 	}
 	if crossed > maxCrossed {
-		return settled{}, &lines.InvalidError{
+		return settled{}, &diagram.InvalidError{
 			Reason: fmt.Sprintf("the edges pass %d layers between their ends, and the limit is %d", crossed, maxCrossed),
 		}
 	}

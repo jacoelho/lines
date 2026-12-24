@@ -5,8 +5,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/jacoelho/lines"
-	"github.com/jacoelho/lines/flowchart"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/flowchart"
 	"github.com/jacoelho/lines/mermaid"
 )
 
@@ -60,7 +60,7 @@ func TestFlowchartStatements(t *testing.T) {
 		{"subgraph with a title of two words", "subgraph Two words\n direction RL\n a\nend\nb", flowchart.Diagram{
 			Nodes: []flowchart.Node{b},
 			Containers: []flowchart.Container{{
-				ID: "subGraph0", Label: "Two words", Direction: lines.Left, Nodes: []flowchart.Node{a},
+				ID: "subGraph0", Label: "Two words", Direction: diagram.Left, Nodes: []flowchart.Node{a},
 			}},
 		}},
 		{"subgraph named inside another one", "subgraph x\n y\nend\nsubgraph y\n x\n a\nend", flowchart.Diagram{
@@ -69,7 +69,7 @@ func TestFlowchartStatements(t *testing.T) {
 			}}}},
 		}},
 		{"colours by name and by parts", "a\nclassDef default fill:White,color:rgb(1, 2, 3);", flowchart.Diagram{
-			Nodes: []flowchart.Node{{ID: "a", Style: lines.Style{Fill: lines.RGB(255, 255, 255), Text: lines.RGB(1, 2, 3)}}},
+			Nodes: []flowchart.Node{{ID: "a", Style: diagram.Style{Fill: diagram.RGB(255, 255, 255), Text: diagram.RGB(1, 2, 3)}}},
 		}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -82,7 +82,7 @@ func TestFlowchartStatements(t *testing.T) {
 
 func TestLinesMayEndAsOnWindows(t *testing.T) {
 	got := readFlowchart(t, "\xef\xbb\xbf---\r\ntitle: \"Orders: all\"\r\n---\r\nflowchart LR\r\na --> b\r\n")
-	if got.Title != "Orders: all" || got.Direction != lines.Right || len(got.Edges) != 1 {
+	if got.Title != "Orders: all" || got.Direction != diagram.Right || len(got.Edges) != 1 {
 		t.Errorf("got %+v, want the title, the direction and one edge", got)
 	}
 }

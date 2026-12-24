@@ -3,7 +3,7 @@ package mermaid
 import (
 	"slices"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 )
 
 // boxIndex is the place of a box in a nest.
@@ -32,7 +32,7 @@ type box[T any] struct {
 // look is what the statements about styles say of an ID, which need not be that of a box.
 type look struct {
 	classes []string
-	style   lines.Style
+	style   diagram.Style
 }
 
 // scope collects what the statements inside a box name.
@@ -124,7 +124,7 @@ func (n *nest[T]) inside() map[boxIndex][]boxIndex {
 	return children
 }
 
-func (n *nest[T]) styleOf(i boxIndex) lines.Style {
+func (n *nest[T]) styleOf(i boxIndex) diagram.Style {
 	l := n.looks[n.boxes[i].id]
 	return n.classes.of(l.classes, l.style)
 }

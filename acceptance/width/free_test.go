@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jacoelho/lines/flowchart"
-	"github.com/jacoelho/lines/terminal"
+	"github.com/jacoelho/lines/diagram/flowchart"
+	"github.com/jacoelho/lines/render/terminal"
 )
 
 func TestGraphWithoutDirectionFitsTheTerminal(t *testing.T) {

@@ -7,7 +7,7 @@ import (
 	"net/url"
 	"runtime"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 )
 
 const (
@@ -266,7 +266,7 @@ func newCapture(f fixture, engine string, build provenance) capture {
 	return c
 }
 
-func linesRect(r lines.Rect) rect {
+func linesRect(r diagram.Rect) rect {
 	return rect{float64(r.X), float64(r.Y), float64(r.Width), float64(r.Height)}
 }
 

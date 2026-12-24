@@ -34,11 +34,11 @@ import (
 	"golang.org/x/image/font/gofont/gobold"
 	"golang.org/x/image/font/gofont/gomono"
 
-	"github.com/jacoelho/lines"
-	"github.com/jacoelho/lines/flowchart"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/flowchart"
 	"github.com/jacoelho/lines/mermaid"
-	"github.com/jacoelho/lines/svg"
-	"github.com/jacoelho/lines/terminal"
+	"github.com/jacoelho/lines/render/svg"
+	"github.com/jacoelho/lines/render/terminal"
 )
 
 type settings struct {
@@ -50,9 +50,9 @@ type settings struct {
 
 type sample struct {
 	name       string
-	diagram    lines.Diagram
+	diagram    diagram.Diagram
 	widths     []int
-	layout     lines.Options
+	layout     diagram.Options
 	fonts      [][]byte
 	formats    []string
 	characters terminal.Characters
@@ -67,18 +67,18 @@ type sample struct {
 // Warnings and their order are retained. Terminal node rectangles are included
 // in SHA256 even when an image's visible characters happen to remain unchanged.
 type record struct {
-	Case           string          `json:"case"`
-	Format         string          `json:"format"`
-	MaxWidth       int             `json:"max_width"`
-	Width          int             `json:"width"`
-	Height         int             `json:"height"`
-	SHA256         string          `json:"sha256"`
-	OutputSHA256   string          `json:"output_sha256"`
-	WarningsSHA256 string          `json:"warnings_sha256"`
-	Warnings       []lines.Warning `json:"warnings"`
-	ErrorKind      string          `json:"error_kind"`
-	Error          string          `json:"error"`
-	Result         jsontext.Value  `json:"result,omitempty"`
+	Case           string            `json:"case"`
+	Format         string            `json:"format"`
+	MaxWidth       int               `json:"max_width"`
+	Width          int               `json:"width"`
+	Height         int               `json:"height"`
+	SHA256         string            `json:"sha256"`
+	OutputSHA256   string            `json:"output_sha256"`
+	WarningsSHA256 string            `json:"warnings_sha256"`
+	Warnings       []diagram.Warning `json:"warnings"`
+	ErrorKind      string            `json:"error_kind"`
+	Error          string            `json:"error"`
+	Result         jsontext.Value    `json:"result,omitempty"`
 }
 
 func main() {
@@ -218,7 +218,7 @@ func capture(ctx context.Context, s sample, format string, width int, o settings
 	return fingerprint(r, drawing, output, drawing.Size, drawing.Warnings, renderErr, o.raw)
 }
 
-func fingerprint(r record, result any, output []byte, size lines.Size, warnings []lines.Warning, renderErr error, raw bool) (record, error) {
+func fingerprint(r record, result any, output []byte, size diagram.Size, warnings []diagram.Warning, renderErr error, raw bool) (record, error) {
 	data, err := canonical(result)
 	if err != nil {
 		return record{}, err
@@ -249,7 +249,7 @@ func digest(data []byte) string {
 }
 
 func errorKind(err error) string {
-	var invalid *lines.InvalidError
+	var invalid *diagram.InvalidError
 	switch {
 	case errors.As(err, &invalid):
 		return "invalid"
@@ -273,8 +273,8 @@ func generated(large bool) []sample {
 	}
 	if large {
 		cases = append(cases,
-			sample{name: "generated/network/free/200", diagram: network(200, lines.Free)},
-			sample{name: "generated/network/down/200", diagram: network(200, lines.Down)},
+			sample{name: "generated/network/free/200", diagram: network(200, diagram.Free)},
+			sample{name: "generated/network/down/200", diagram: network(200, diagram.Down)},
 			sample{name: "generated/fan_in/100", diagram: star(100, true)},
 			sample{name: "generated/fan_out/100", diagram: star(100, false)},
 			sample{name: "generated/chain/100", diagram: chain(100)},
@@ -284,7 +284,7 @@ func generated(large bool) []sample {
 }
 
 func nodes(count int) flowchart.Diagram {
-	d := flowchart.Diagram{Direction: lines.Down, Nodes: make([]flowchart.Node, count)}
+	d := flowchart.Diagram{Direction: diagram.Down, Nodes: make([]flowchart.Node, count)}
 	for i := range d.Nodes {
 		d.Nodes[i] = flowchart.Node{ID: fmt.Sprintf("n%d", i)}
 	}
@@ -325,9 +325,9 @@ func layers(count, width int) flowchart.Diagram {
 	return d
 }
 
-// network has the edges of network in flowchart/bench_test.go, including its target
+// network has the edges of network in diagram/flowchart/bench_test.go, including its target
 // clamping, parallel edges and self-loops; changing it would invalidate comparisons.
-func network(count int, direction lines.Direction) flowchart.Diagram {
+func network(count int, direction diagram.Direction) flowchart.Diagram {
 	random := rand.New(rand.NewPCG(1, 2))
 	d := nodes(count)
 	d.Direction = direction
@@ -340,7 +340,7 @@ func network(count int, direction lines.Direction) flowchart.Diagram {
 
 func widthTree() flowchart.Diagram {
 	d := nodes(12)
-	d.Direction = lines.Free
+	d.Direction = diagram.Free
 	for i := range d.Nodes {
 		d.Nodes[i].Label = fmt.Sprintf("module%d/package%d", i, i)
 		if i > 0 {
@@ -357,13 +357,13 @@ func widthTree() flowchart.Diagram {
 func expandedCases() []sample {
 	var cases []sample
 	largeFan := star(100, true)
-	largeFan.Direction = lines.Right
+	largeFan.Direction = diagram.Right
 	cases = append(cases, sample{name: "expanded/fan_in/100/right", diagram: largeFan, formats: []string{"svg"}})
 	for _, direction := range []struct {
 		name string
-		flow lines.Direction
+		flow diagram.Direction
 	}{
-		{"free", lines.Free}, {"down", lines.Down}, {"up", lines.Up}, {"right", lines.Right}, {"left", lines.Left},
+		{"free", diagram.Free}, {"down", diagram.Down}, {"up", diagram.Up}, {"right", diagram.Right}, {"left", diagram.Left},
 	} {
 		cases = append(cases,
 			sample{name: "expanded/shapes/" + direction.name, diagram: shapedGraph(direction.flow)},
@@ -374,7 +374,7 @@ func expandedCases() []sample {
 				name: fmt.Sprintf("expanded/random/%s/%d", direction.name, seed), diagram: randomGraph(seed, direction.flow),
 			})
 		}
-		if direction.flow != lines.Free {
+		if direction.flow != diagram.Free {
 			d := star(33, true)
 			d.Direction = direction.flow
 			d.Nodes[0].Shape = flowchart.Diamond
@@ -389,13 +389,13 @@ func expandedCases() []sample {
 	}
 	for i, seeds := range [][]uint64{{1}, {2, 7}, {3, 1, 2, 2}} {
 		cases = append(cases, sample{
-			name: fmt.Sprintf("expanded/seeds/%d", i), diagram: shapedGraph(lines.Down), layout: lines.Options{Seeds: seeds},
+			name: fmt.Sprintf("expanded/seeds/%d", i), diagram: shapedGraph(diagram.Down), layout: diagram.Options{Seeds: seeds},
 		})
 	}
 	for _, direction := range []struct {
 		name string
-		flow lines.Direction
-	}{{"down", lines.Down}, {"free", lines.Free}} {
+		flow diagram.Direction
+	}{{"down", diagram.Down}, {"free", diagram.Free}} {
 		cases = append(cases, sample{name: "expanded/bundles/" + direction.name, diagram: labelledBundles(direction.flow)})
 	}
 	cases = append(cases,
@@ -404,12 +404,12 @@ func expandedCases() []sample {
 		sample{name: "expanded/terminal/ascii", diagram: unicodeGraph(), formats: []string{"terminal"}, characters: terminal.ASCII, widths: []int{0, 32, 67}},
 		sample{name: "expanded/terminal/colored", diagram: unicodeGraph(), formats: []string{"terminal"}, coloring: terminal.Colored, widths: []int{0, 32, 67}},
 		sample{name: "expanded/terminal/custom_width", diagram: unicodeGraph(), formats: []string{"terminal"}, textWidth: utf8.RuneCountInString, widths: []int{0, 48}},
-		sample{name: "expanded/refusal/edge_limit", diagram: chain(6), layout: lines.Options{MaxEdges: 3}},
+		sample{name: "expanded/refusal/edge_limit", diagram: chain(6), layout: diagram.Options{MaxEdges: 3}},
 	)
 	return cases
 }
 
-func shapedGraph(direction lines.Direction) flowchart.Diagram {
+func shapedGraph(direction diagram.Direction) flowchart.Diagram {
 	d := nodes(9)
 	d.Direction = direction
 	labels := []string{"Start", "Read the request", "Queued", "Worker", "Orders DB", "Retry", "Valid?", "Convert", "Archive"}
@@ -417,7 +417,7 @@ func shapedGraph(direction lines.Direction) flowchart.Diagram {
 		d.Nodes[i].Shape = flowchart.Shape(i)
 		d.Nodes[i].Label = labels[i]
 		if i%3 == 0 {
-			d.Nodes[i].Style = lines.Style{Fill: lines.RGB(230, 242, 255), Stroke: lines.RGB(45, 70, 100)}
+			d.Nodes[i].Style = diagram.Style{Fill: diagram.RGB(230, 242, 255), Stroke: diagram.RGB(45, 70, 100)}
 		}
 		if i > 0 {
 			e := flowchart.Edge{From: d.Nodes[i-1].ID, To: d.Nodes[i].ID, Head: flowchart.Head(i % 4), Tail: flowchart.Tail((i + 1) % 4), Line: flowchart.Line(i % 3)}
@@ -436,18 +436,18 @@ func shapedGraph(direction lines.Direction) flowchart.Diagram {
 	return d
 }
 
-func nestedGraph(direction lines.Direction) flowchart.Diagram {
+func nestedGraph(direction diagram.Direction) flowchart.Diagram {
 	return flowchart.Diagram{
 		Title: "Nested routes through container borders", Direction: direction,
 		Nodes: []flowchart.Node{{ID: "entry", Label: "Incoming requests", Shape: flowchart.Stadium}, {ID: "exit", Label: "Response", Shape: flowchart.Rounded}},
 		Containers: []flowchart.Container{{
-			ID: "cloud", Label: "Cloud services", Direction: lines.Right,
+			ID: "cloud", Label: "Cloud services", Direction: diagram.Right,
 			Nodes: []flowchart.Node{{ID: "gateway", Label: "Valid?", Shape: flowchart.Diamond}},
 			Containers: []flowchart.Container{{
-				ID: "data", Label: "Data systems", Direction: lines.Up,
+				ID: "data", Label: "Data systems", Direction: diagram.Up,
 				Nodes: []flowchart.Node{{ID: "db", Label: "Orders DB", Shape: flowchart.Cylinder}, {ID: "cache", Label: "Cache", Shape: flowchart.Subroutine}},
 				Containers: []flowchart.Container{{
-					ID: "cold", Label: "Cold storage", Direction: lines.Left,
+					ID: "cold", Label: "Cold storage", Direction: diagram.Left,
 					Nodes: []flowchart.Node{{ID: "backup", Label: "Backup", Shape: flowchart.Hexagon}},
 				}},
 			}},
@@ -467,7 +467,7 @@ func nestedGraph(direction lines.Direction) flowchart.Diagram {
 	}
 }
 
-func labelledBundles(direction lines.Direction) flowchart.Diagram {
+func labelledBundles(direction diagram.Direction) flowchart.Diagram {
 	d := nodes(4)
 	d.Direction = direction
 	d.Nodes[0].Label, d.Nodes[1].Label = "Queue", "Worker"
@@ -491,7 +491,7 @@ func labelledBundles(direction lines.Direction) flowchart.Diagram {
 	return d
 }
 
-func randomGraph(seed uint64, direction lines.Direction) flowchart.Diagram {
+func randomGraph(seed uint64, direction diagram.Direction) flowchart.Diagram {
 	random := rand.New(rand.NewPCG(seed+11, 29))
 	d := nodes(7 + int(seed))
 	d.Direction = direction
@@ -515,7 +515,7 @@ func randomGraph(seed uint64, direction lines.Direction) flowchart.Diagram {
 func unicodeGraph() flowchart.Diagram {
 	d := nodes(6)
 	d.Title = "Requests, accents and wide characters"
-	d.Direction = lines.Free
+	d.Direction = diagram.Free
 	labels := []string{"Olá, ação", "Ελληνικά", "Привет", "🚀 Deploy ✅", "module/path/with/a/long/name", "First line\nsecond line"}
 	for i := range d.Nodes {
 		d.Nodes[i].Label = labels[i]
@@ -523,7 +523,7 @@ func unicodeGraph() flowchart.Diagram {
 			d.Edges = append(d.Edges, flowchart.Edge{From: d.Nodes[(i-1)/2].ID, To: d.Nodes[i].ID})
 		}
 	}
-	d.Nodes[0].Style = lines.Style{Fill: lines.RGB(200, 225, 245), Text: lines.RGB(20, 40, 60)}
+	d.Nodes[0].Style = diagram.Style{Fill: diagram.RGB(200, 225, 245), Text: diagram.RGB(20, 40, 60)}
 	d.Edges = append(d.Edges, flowchart.Edge{From: "n4", To: "n2", Label: "café"})
 	return d
 }

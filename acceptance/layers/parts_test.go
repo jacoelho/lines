@@ -6,9 +6,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/jacoelho/lines"
 	"github.com/jacoelho/lines/acceptance/drawing"
-	"github.com/jacoelho/lines/flowchart"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/flowchart"
 )
 
 func TestSeparatePartsStandAcrossTheFlowAndEveryRunIsEqual(t *testing.T) {
@@ -22,7 +22,7 @@ func TestSeparatePartsStandAcrossTheFlowAndEveryRunIsEqual(t *testing.T) {
 		{name: "parts-534", sizes: []int{5, 3, 4}, want: []int{5, 3, 4}},
 	}
 	for _, tt := range tests {
-		for suffix, direction := range map[string]lines.Direction{"-down": lines.Down, "-right": lines.Right} {
+		for suffix, direction := range map[string]diagram.Direction{"-down": diagram.Down, "-right": diagram.Right} {
 			t.Run(tt.name+suffix, func(t *testing.T) {
 				s := arrange(t, chains(direction, tt.sizes), imageMedium())
 				parts := partsAcross(drawing.FromScene(s), direction)
@@ -40,9 +40,9 @@ func TestSeparatePartsStandAcrossTheFlowAndEveryRunIsEqual(t *testing.T) {
 	}
 
 	t.Run("20 runs", func(t *testing.T) {
-		first := arrange(t, chains(lines.Down, []int{4, 3, 2}), imageMedium())
+		first := arrange(t, chains(diagram.Down, []int{4, 3, 2}), imageMedium())
 		for run := 2; run <= 20; run++ {
-			if s := arrange(t, chains(lines.Down, []int{4, 3, 2}), imageMedium()); !reflect.DeepEqual(s, first) {
+			if s := arrange(t, chains(diagram.Down, []int{4, 3, 2}), imageMedium()); !reflect.DeepEqual(s, first) {
 				t.Fatalf("run %d gives %+v, want the scene of run 1 %+v", run, s, first)
 			}
 		}
@@ -50,7 +50,7 @@ func TestSeparatePartsStandAcrossTheFlowAndEveryRunIsEqual(t *testing.T) {
 
 	t.Run("node added to a drawn flowchart", func(t *testing.T) {
 		d := flowchart.Diagram{
-			Direction: lines.Down,
+			Direction: diagram.Down,
 			Nodes:     nodes("web", "api", "auth", "users", "orders", "stock", "db", "queue", "mail", "log"),
 			Edges: edges("web->api", "api->auth", "auth->users", "api->orders", "api->stock", "orders->db",
 				"stock->db", "orders->queue", "queue->mail", "api->log"),
@@ -66,7 +66,7 @@ func TestSeparatePartsStandAcrossTheFlowAndEveryRunIsEqual(t *testing.T) {
 	})
 }
 
-func chains(direction lines.Direction, sizes []int) flowchart.Diagram {
+func chains(direction diagram.Direction, sizes []int) flowchart.Diagram {
 	d := flowchart.Diagram{Direction: direction}
 	next := 'a'
 	for _, size := range sizes {
@@ -94,7 +94,7 @@ func sizesOf(parts []part) []int {
 	return sizes
 }
 
-func partsAcross(d drawing.Drawing, direction lines.Direction) []part {
+func partsAcross(d drawing.Drawing, direction diagram.Direction) []part {
 	partOf := map[string]int{}
 	for i, b := range d.Boxes {
 		partOf[b.ID] = i
@@ -110,7 +110,7 @@ func partsAcross(d drawing.Drawing, direction lines.Direction) []part {
 	found := map[int]part{}
 	for _, b := range d.Boxes {
 		start, length := b.X, b.Width
-		if direction == lines.Right {
+		if direction == diagram.Right {
 			start, length = b.Y, b.Height
 		}
 		p, seen := found[partOf[b.ID]]

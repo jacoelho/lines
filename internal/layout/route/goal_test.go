@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/internal/layout/graph"
 )
 
@@ -41,7 +41,7 @@ func TestGoalsMatchLastDoorAtCell(t *testing.T) {
 					{Width: tc.size.Width, Height: tc.size.Height},
 					{X: 6, Y: 6, Width: 3, Height: 3},
 				},
-				flows: []lines.Direction{lines.Right}, stretched: make([]bool, 2),
+				flows: []diagram.Direction{diagram.Right}, stretched: make([]bool, 2),
 				cells: make([]square, 64*64),
 			}
 			goals := r.doors(0, 0, 1, arriving)
@@ -116,7 +116,7 @@ func TestDrawClearsGoals(t *testing.T) {
 				Gap:   graph.Size{Width: 4, Height: 4},
 			}
 			rects := []graph.Rect{{Width: 6, Height: 5}, {X: 12, Width: 6, Height: 5}}
-			r, err := newRouter(ctx, p, rects, []lines.Direction{lines.Right})
+			r, err := newRouter(ctx, p, rects, []diagram.Direction{diagram.Right})
 			if err != nil {
 				t.Fatal(err)
 			}

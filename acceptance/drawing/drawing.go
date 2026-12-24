@@ -1,4 +1,4 @@
-// Package drawing brings a lines.Scene into a plain form that tests can compare and measure, and holds the
+// Package drawing brings a diagram.Scene into a plain form that tests can compare and measure, and holds the
 // sample diagrams that several tests draw.
 package drawing
 
@@ -8,7 +8,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 )
 
 //go:embed testdata
@@ -97,17 +97,17 @@ func CheckCompact(tb testing.TB, sample string, d Drawing) {
 // FromScene brings s into the form of a Drawing. A scene does not tell notes, frames and activations
 // from other boxes, so a frame has the kind "container", and a note or an activation the kind "node". The
 // line between two regions is no edge, but counts for the extent.
-func FromScene(s lines.Scene) Drawing {
+func FromScene(s diagram.Scene) Drawing {
 	d := Drawing{}
 	var extent extent
 	for _, b := range s.Boxes {
 		kind := "node"
 		switch b.Shape {
-		case lines.Container:
+		case diagram.Container:
 			kind = "container"
-		case lines.StartDot:
+		case diagram.StartDot:
 			kind = "start"
-		case lines.EndDot:
+		case diagram.EndDot:
 			kind = "end"
 		}
 		extent.addRect(b.Rect)
@@ -145,7 +145,7 @@ func FromScene(s lines.Scene) Drawing {
 
 // owner returns the box that t belongs to. A participant has two boxes with one ID, and the text belongs
 // to the nearer one.
-func owner(boxes []Box, t lines.Text) *Box {
+func owner(boxes []Box, t diagram.Text) *Box {
 	centre := Point{float64(t.Rect.X) + float64(t.Rect.Width)/2, float64(t.Rect.Y) + float64(t.Rect.Height)/2}
 	var found *Box
 	best := math.Inf(1)
@@ -171,7 +171,7 @@ func (e *extent) add(x, y int) {
 	e.right, e.down = max(e.right, x), max(e.down, y)
 }
 
-func (e *extent) addRect(r lines.Rect) {
+func (e *extent) addRect(r diagram.Rect) {
 	e.add(r.X, r.Y)
 	e.add(r.X+r.Width, r.Y+r.Height)
 }

@@ -6,7 +6,7 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/internal/layout/graph"
 )
 
@@ -22,9 +22,9 @@ const (
 // Best returns the index of the drawing to use and the defects found in it, or -1 when there is none.
 // Lengths are weighed in multiples of the gap between boxes, so that one set of weights serves cells
 // and pixels. An exact tie goes to the earlier drawing.
-func Best(drawings []graph.Drawing, gapX, gapY int) (int, []lines.Warning) {
+func Best(drawings []graph.Drawing, gapX, gapY int) (int, []diagram.Warning) {
 	best, bestSum := -1, 0
-	var bestDefects []lines.Warning
+	var bestDefects []diagram.Warning
 	for i, d := range drawings {
 		defects := Defects(d)
 		sum := Sum(d, gapX, gapY)
@@ -71,10 +71,10 @@ func Shared(d graph.Drawing) int {
 }
 
 // Overlaps lists the pairs of edges that run over each other for a stretch.
-func Overlaps(d graph.Drawing) []lines.Warning {
-	var found []lines.Warning
+func Overlaps(d graph.Drawing) []diagram.Warning {
+	var found []diagram.Warning
 	for _, p := range meetings(d).overlaps {
-		found = append(found, lines.Warning{Defect: lines.EdgesOverlap, IDs: []string{d.Edges[p.a].ID, d.Edges[p.b].ID}})
+		found = append(found, diagram.Warning{Defect: diagram.EdgesOverlap, IDs: []string{d.Edges[p.a].ID, d.Edges[p.b].ID}})
 	}
 	return found
 }
@@ -191,7 +191,7 @@ func commonEnd(a, b graph.Edge) bool {
 }
 
 // Defects lists what no score excuses: boxes that overlap, hidden texts and edges through foreign boxes.
-func Defects(d graph.Drawing) []lines.Warning {
+func Defects(d graph.Drawing) []diagram.Warning {
 	parent := make(map[string]string, len(d.Boxes))
 	holds := map[string]bool{}
 	for _, b := range d.Boxes {
@@ -208,7 +208,7 @@ func Defects(d graph.Drawing) []lines.Warning {
 		return false
 	}
 
-	var found []lines.Warning
+	var found []diagram.Warning
 	order := make([]int, len(d.Boxes))
 	for i := range order {
 		order[i] = i
@@ -222,7 +222,7 @@ func Defects(d graph.Drawing) []lines.Warning {
 				break
 			}
 			if a.Rect.Overlaps(b.Rect) && !inside(a.ID, b.ID) && !inside(b.ID, a.ID) {
-				found = append(found, lines.Warning{Defect: lines.BoxesOverlap, IDs: []string{d.Boxes[min(p, q)].ID, d.Boxes[max(p, q)].ID}})
+				found = append(found, diagram.Warning{Defect: diagram.BoxesOverlap, IDs: []string{d.Boxes[min(p, q)].ID, d.Boxes[max(p, q)].ID}})
 			}
 		}
 	}
@@ -235,7 +235,7 @@ func Defects(d graph.Drawing) []lines.Warning {
 				continue
 			}
 			if passes(e, b.Rect) {
-				found = append(found, lines.Warning{Defect: lines.EdgeThroughBox, IDs: []string{e.ID, b.ID}})
+				found = append(found, diagram.Warning{Defect: diagram.EdgeThroughBox, IDs: []string{e.ID, b.ID}})
 			}
 		}
 	}
@@ -244,17 +244,17 @@ func Defects(d graph.Drawing) []lines.Warning {
 		for _, b := range d.Boxes {
 			around := inside(own.From, b.ID) || inside(own.To, b.ID) || holds[b.ID] && (b.ID == own.From || b.ID == own.To)
 			if !around && b.Rect.Overlaps(l.Rect) {
-				found = append(found, lines.Warning{Defect: lines.TextHidden, IDs: []string{l.Owner, b.ID}})
+				found = append(found, diagram.Warning{Defect: diagram.TextHidden, IDs: []string{l.Owner, b.ID}})
 			}
 		}
 		for _, e := range d.Edges {
 			if e.ID != l.Owner && passes(e, l.Rect) {
-				found = append(found, lines.Warning{Defect: lines.TextHidden, IDs: []string{l.Owner, e.ID}})
+				found = append(found, diagram.Warning{Defect: diagram.TextHidden, IDs: []string{l.Owner, e.ID}})
 			}
 		}
 		for _, other := range d.Labels[i+1:] {
 			if l.Rect.Overlaps(other.Rect) {
-				found = append(found, lines.Warning{Defect: lines.TextHidden, IDs: []string{l.Owner, other.Owner}})
+				found = append(found, diagram.Warning{Defect: diagram.TextHidden, IDs: []string{l.Owner, other.Owner}})
 			}
 		}
 	}

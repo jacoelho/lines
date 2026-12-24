@@ -169,7 +169,7 @@ Screening samples and variant descriptions are included with the final data. Rej
 
 ## Reproduce
 
-From the revised repository, create a checkout of the previous PR and compile both versions with the same Go toolchain:
+From a checkout of `ea23f04`, which has the packages at the paths below, create a checkout of the previous PR and compile both versions with the same Go toolchain:
 
 ```sh
 git worktree add --detach ../lines-round2-before 4f3c3478f9c69812e07ea726ac2d778b8ed9ffd7

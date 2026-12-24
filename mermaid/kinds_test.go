@@ -5,19 +5,19 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/jacoelho/lines"
-	"github.com/jacoelho/lines/class"
-	"github.com/jacoelho/lines/entity"
-	"github.com/jacoelho/lines/flowchart"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/class"
+	"github.com/jacoelho/lines/diagram/entity"
+	"github.com/jacoelho/lines/diagram/flowchart"
+	"github.com/jacoelho/lines/diagram/sequence"
+	"github.com/jacoelho/lines/diagram/state"
 	"github.com/jacoelho/lines/mermaid"
-	"github.com/jacoelho/lines/sequence"
-	"github.com/jacoelho/lines/state"
 )
 
 func TestParseBuildsTheDiagramThatTheTextDescribes(t *testing.T) {
 	for name, c := range map[string]struct {
 		text string
-		want lines.Diagram
+		want diagram.Diagram
 	}{
 		"class members in a block, on a line and after a colon": {
 			"classDiagram\n  class A[\"The A\"] {\n    int x\n    run() bool\n  }\n  class B { int y }\n  B : stop()\n",
@@ -78,13 +78,13 @@ func TestParseBuildsTheDiagramThatTheTextDescribes(t *testing.T) {
 		"class styles": {
 			"classDiagram\n  classDef hot fill:#ff0000\n  class A:::hot\n  class B\n  cssClass \"B,Typo\" hot\n  style Typo fill:#ff0000\n",
 			class.Diagram{Classes: []class.Class{
-				{ID: "A", Style: lines.Style{Fill: lines.RGB(255, 0, 0)}}, {ID: "B", Style: lines.Style{Fill: lines.RGB(255, 0, 0)}},
+				{ID: "A", Style: diagram.Style{Fill: diagram.RGB(255, 0, 0)}}, {ID: "B", Style: diagram.Style{Fill: diagram.RGB(255, 0, 0)}},
 			}},
 		},
 		"entity with an alias, keys and a comment": {
 			"erDiagram\n  direction LR\n  p[\"Person\"] {\n    int id PK, UK \"the number\"\n  }\n  \"Line item\" }|..|| p : \"belongs to\"\n",
 			entity.Diagram{
-				Direction: lines.Right,
+				Direction: diagram.Right,
 				Entities: []entity.Entity{
 					{ID: "p", Label: "Person", Attributes: []entity.Attribute{
 						{Type: "int", Name: "id", Keys: []entity.Key{entity.PrimaryKey, entity.UniqueKey}, Comment: "the number"},
@@ -231,7 +231,7 @@ func TestClassStatementOfAFlowchartAddsNoNode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []flowchart.Node{{ID: "A", Style: lines.Style{Fill: lines.RGB(255, 0, 0)}}, {ID: "B"}}
+	want := []flowchart.Node{{ID: "A", Style: diagram.Style{Fill: diagram.RGB(255, 0, 0)}}, {ID: "B"}}
 	if f, ok := got.(flowchart.Diagram); !ok || !reflect.DeepEqual(f.Nodes, want) {
 		t.Errorf("got  %+v\nwant nodes %+v", got, want)
 	}
