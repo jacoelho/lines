@@ -1,7 +1,7 @@
 package route
 
-// axisCosts tabulates the original rectangle-distance calculation once per row or column. The router
-// reuses the storage across searches; only the target and stride determine these unscaled distances.
+// axisCosts returns, for each row or column, stride times its distance from the range low..high. It reuses
+// dst when that is large enough.
 func axisCosts(dst []cost, length, low, high int, stride cost) []cost {
 	if cap(dst) < length {
 		dst = make([]cost, length)
@@ -14,8 +14,8 @@ func axisCosts(dst []cost, length, low, high int, stride cost) []cost {
 	return dst
 }
 
-// remainingCost preserves the rectangle heuristic exactly, including zero within the target and an
-// entrance cost that is not multiplied by haste. Positive strides make zero distance mean inside.
+// remainingCost is zero inside the target, which is the only place without a distance because strides are
+// positive. haste does not multiply entrance.
 func remainingCost(across, below cost, h heading, haste, entrance cost) cost {
 	least := across + below
 	if least == 0 {

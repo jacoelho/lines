@@ -325,7 +325,7 @@ func layers(count, width int) flowchart.Diagram {
 	return d
 }
 
-// network is the original flowchart/bench_test.go workload, including its target
+// network has the edges of network in flowchart/bench_test.go, including its target
 // clamping, parallel edges and self-loops; changing it would invalidate comparisons.
 func network(count int, direction lines.Direction) flowchart.Diagram {
 	random := rand.New(rand.NewPCG(1, 2))
@@ -352,7 +352,7 @@ func widthTree() flowchart.Diagram {
 
 // expandedCases keeps the generated graphs small enough for complete-result
 // checks while varying the geometry and cost rules used by routing. One larger
-// rightward star exercises prolonged endpoint congestion; the original large
+// rightward star exercises prolonged endpoint congestion; the large
 // network and downward 100-node stars remain controlled separately by -large.
 func expandedCases() []sample {
 	var cases []sample

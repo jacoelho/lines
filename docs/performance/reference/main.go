@@ -92,7 +92,7 @@ func main() {
 			fail(err)
 		}
 	}
-	meta := map[string]any{"type": "environment", "go": runtime.Version(), "gomaxprocs": runtime.GOMAXPROCS(0), "goos": runtime.GOOS, "goarch": runtime.GOARCH, "initial_node_size": []int{100, 60}, "lines_gap": []int{40, 40}, "d2_revision": "14c73e93c1f779d9fdecbc7b920b4415ff1256de"}
+	meta := map[string]any{"type": "environment", "go": runtime.Version(), "gomaxprocs": runtime.GOMAXPROCS(0), "goos": runtime.GOOS, "goarch": runtime.GOARCH, "initial_node_size": []int{100, 60}, "lines_gap": []int{40, 40}}
 	if bi, ok := debug.ReadBuildInfo(); ok {
 		meta["build"] = bi
 	}
@@ -106,6 +106,7 @@ func main() {
 		if err != nil {
 			fail(err)
 		}
+		facts := topology(in)
 		for sample := -*warmup; sample < *count; sample++ {
 			run, inspect := prepare(*engine, in, seeds)
 			ctx, cancel := context.WithTimeout(context.Background(), *timeout)
@@ -116,22 +117,11 @@ func main() {
 			elapsed := time.Since(start)
 			runtime.ReadMemStats(&after)
 			cancel()
-			r := result{Engine: *engine, Case: name, Sample: sample, Warmup: sample < 0, Nodes: in.Nodes, Edges: len(in.Edges), Nanoseconds: elapsed.Nanoseconds(), Bytes: after.TotalAlloc - before.TotalAlloc, Allocations: after.Mallocs - before.Mallocs}
+			r := facts
+			r.Engine, r.Case, r.Sample, r.Warmup = *engine, name, sample, sample < 0
+			r.Nanoseconds, r.Bytes, r.Allocations = elapsed.Nanoseconds(), after.TotalAlloc-before.TotalAlloc, after.Mallocs-before.Mallocs
 			if *engine != "dagre" {
 				r.Seeds = seeds
-			}
-			degree := make([]int, in.Nodes)
-			pairs := make(map[edge]bool)
-			for _, e := range in.Edges {
-				if e.From == e.To {
-					r.SelfLoops++
-				}
-				if pairs[e] {
-					r.DuplicatePairs++
-				}
-				pairs[e] = true
-				degree[e.To]++
-				r.MaximumInDegree = max(r.MaximumInDegree, degree[e.To])
 			}
 			if err != nil {
 				r.Error = err.Error()
@@ -167,6 +157,25 @@ func main() {
 	if failed {
 		os.Exit(1)
 	}
+}
+
+// topology returns a result with only the facts that depend on the input alone.
+func topology(in input) result {
+	r := result{Nodes: in.Nodes, Edges: len(in.Edges)}
+	degree := make([]int, in.Nodes)
+	pairs := make(map[edge]bool)
+	for _, e := range in.Edges {
+		if e.From == e.To {
+			r.SelfLoops++
+		}
+		if pairs[e] {
+			r.DuplicatePairs++
+		}
+		pairs[e] = true
+		degree[e.To]++
+		r.MaximumInDegree = max(r.MaximumInDegree, degree[e.To])
+	}
+	return r
 }
 
 func fail(err error) { fmt.Fprintln(os.Stderr, err); os.Exit(2) }

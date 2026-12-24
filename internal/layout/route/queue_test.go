@@ -7,8 +7,8 @@ import (
 )
 
 // A flat multiset provides the queue's specification independently of buckets,
-// heaps, insertion order, and duplicate representation. Its minimum is exactly
-// the original queue's documented order: estimate first, then state.
+// heaps, insertion order, and duplicate representation. The queue pops by
+// estimate first, then by state.
 func popMinimum(entries *[]entry) entry {
 	i := 0
 	for j, e := range *entries {
@@ -21,6 +21,14 @@ func popMinimum(entries *[]entry) entry {
 	(*entries)[i] = (*entries)[last]
 	*entries = (*entries)[:last]
 	return e
+}
+
+func checkPop(t *testing.T, q *queue, want *[]entry) {
+	t.Helper()
+	got, expected := q.pop(), popMinimum(want)
+	if got != expected {
+		t.Fatalf("pop leaving %d entries = (%d,%d), want (%d,%d)", len(*want), got.estimate(), got.state(), expected.estimate(), expected.state())
+	}
 }
 
 func checkQueueEntries(t *testing.T, q *queue, want []entry) {
@@ -48,13 +56,6 @@ func TestQueuePreservesTotalOrder(t *testing.T) {
 		q.push(estimate, s)
 		want = append(want, newEntry(estimate, s))
 	}
-	pop := func() {
-		t.Helper()
-		got, expected := q.pop(), popMinimum(&want)
-		if got != expected {
-			t.Fatalf("pop = (%d,%d), want (%d,%d)", got.estimate(), got.state(), expected.estimate(), expected.state())
-		}
-	}
 	// Include duplicate entries, duplicate states at stale estimates, the
 	// largest state value, and estimates in multiple far-heap windows.
 	for i := range 1024 {
@@ -66,7 +67,7 @@ func TestQueuePreservesTotalOrder(t *testing.T) {
 	push(100+maxSpan, 2)
 	push(100+5*maxSpan, 3)
 	for len(want) > 0 && q.limit < 120 {
-		pop()
+		checkPop(t, &q, &want)
 	}
 	// Newly discovered entries can precede the active batch's estimate, or
 	// split its state order. They must merge with it without losing duplicates.
@@ -77,7 +78,7 @@ func TestQueuePreservesTotalOrder(t *testing.T) {
 	push(120, state(1<<stateBits-1))
 	checkQueueEntries(t, &q, want)
 	for len(want) > 0 {
-		pop()
+		checkPop(t, &q, &want)
 	}
 	checkQueueEntries(t, &q, want)
 }
@@ -103,20 +104,14 @@ func TestQueueMixedOperations(t *testing.T) {
 			q.push(estimate, s)
 			want = append(want, newEntry(estimate, s))
 		default:
-			got, expected := q.pop(), popMinimum(&want)
-			if got != expected {
-				t.Fatalf("operation %d: pop = (%d,%d), want (%d,%d)", operation, got.estimate(), got.state(), expected.estimate(), expected.state())
-			}
+			checkPop(t, &q, &want)
 		}
 		if operation%97 == 0 {
 			checkQueueEntries(t, &q, want)
 		}
 	}
 	for len(want) > 0 {
-		got, expected := q.pop(), popMinimum(&want)
-		if got != expected {
-			t.Fatalf("final drain: pop = (%d,%d), want (%d,%d)", got.estimate(), got.state(), expected.estimate(), expected.state())
-		}
+		checkPop(t, &q, &want)
 	}
 	checkQueueEntries(t, &q, want)
 }
@@ -133,10 +128,7 @@ func TestQueuePreservesReprioritization(t *testing.T) {
 	}
 	for _, haste := range []cost{4, 16, 64, 256} {
 		for range min(113, len(want)) {
-			got, expected := q.pop(), popMinimum(&want)
-			if got != expected {
-				t.Fatalf("haste %d: pop = (%d,%d), want (%d,%d)", haste, got.estimate(), got.state(), expected.estimate(), expected.state())
-			}
+			checkPop(t, &q, &want)
 		}
 		checkQueueEntries(t, &q, want)
 		// draw rekeys every waiting occurrence using the state's current
@@ -157,10 +149,7 @@ func TestQueuePreservesReprioritization(t *testing.T) {
 		checkQueueEntries(t, &q, want)
 	}
 	for len(want) > 0 {
-		got, expected := q.pop(), popMinimum(&want)
-		if got != expected {
-			t.Fatalf("final drain: pop = (%d,%d), want (%d,%d)", got.estimate(), got.state(), expected.estimate(), expected.state())
-		}
+		checkPop(t, &q, &want)
 	}
 	checkQueueEntries(t, &q, want)
 }

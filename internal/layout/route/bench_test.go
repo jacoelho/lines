@@ -71,8 +71,8 @@ func routingFanIn(nodes int) *graph.Problem {
 	return p
 }
 
-// This is the original public render benchmark's deterministic network,
-// including its clamped targets, self-loops and parallel edges.
+// routingNetwork has the edges of network in flowchart/bench_test.go, including its clamped targets,
+// self-loops and parallel edges.
 func routingNetwork(nodes int) *graph.Problem {
 	p := routingProblem(nodes, lines.Down)
 	random := rand.New(rand.NewPCG(1, 2))

@@ -250,7 +250,8 @@ var opposite = map[lines.Direction]lines.Direction{
 	lines.Down: lines.Up, lines.Up: lines.Down, lines.Right: lines.Left, lines.Left: lines.Right,
 }
 
-// trim translates the drawing so that the top left corner of its bounding box is the origin.
+// trim translates the drawing so that the top left corner of its bounding box is the origin. It changes rects and
+// routed in place, and the drawing keeps both.
 func trim(p *graph.Problem, rects []graph.Rect, routed route.Result) Drawing {
 	d := Drawing{Rects: rects, Points: routed.Points, Texts: routed.Texts}
 	var low, high graph.Point
