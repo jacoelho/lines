@@ -1,0 +1,33 @@
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+                │ docs/performance/data/before-network.txt │ docs/performance/data/after-network.txt │
+                │                  sec/op                  │      sec/op       vs base               │
+Render/free/25                                 1.483 ± 25%        1.466 ± 25%        ~ (p=0.937 n=6)
+Render/free/100                                6.367 ±  8%        6.135 ± 18%        ~ (p=0.589 n=6)
+Render/free/200                                4.872 ± 27%        4.656 ± 10%        ~ (p=0.485 n=6)
+Render/down/25                               1020.4m ±  9%       712.5m ±  9%  -30.17% (p=0.002 n=6)
+Render/down/100                                6.190 ± 13%        3.986 ± 22%  -35.60% (p=0.002 n=6)
+Render/down/200                                4.111 ± 15%        1.490 ± 20%  -63.76% (p=0.002 n=6)
+geomean                                        3.257              2.370        -27.24%
+
+                │ docs/performance/data/before-network.txt │ docs/performance/data/after-network.txt │
+                │                   B/op                   │       B/op        vs base               │
+Render/free/25                                31.77Mi ± 0%       31.78Mi ± 0%   +0.03% (p=0.002 n=6)
+Render/free/100                               57.09Mi ± 0%       57.11Mi ± 0%   +0.03% (p=0.002 n=6)
+Render/free/200                               61.72Mi ± 0%       61.73Mi ± 0%   +0.01% (p=0.002 n=6)
+Render/down/25                                22.28Mi ± 0%       17.28Mi ± 0%  -22.44% (p=0.002 n=6)
+Render/down/100                               79.12Mi ± 0%       55.34Mi ± 0%  -30.06% (p=0.002 n=6)
+Render/down/200                               77.08Mi ± 0%       33.83Mi ± 0%  -56.11% (p=0.002 n=6)
+geomean                                       49.78Mi            39.19Mi       -21.26%
+
+                │ docs/performance/data/before-network.txt │ docs/performance/data/after-network.txt │
+                │                allocs/op                 │    allocs/op      vs base               │
+Render/free/25                                 53.10k ± 0%        53.14k ± 0%   +0.07% (p=0.002 n=6)
+Render/free/100                                81.90k ± 0%        81.92k ± 0%   +0.02% (p=0.002 n=6)
+Render/free/200                                117.4k ± 0%        117.4k ± 0%   +0.01% (p=0.002 n=6)
+Render/down/25                                 55.79k ± 0%        51.45k ± 0%   -7.77% (p=0.002 n=6)
+Render/down/100                                176.7k ± 0%        159.0k ± 0%   -9.99% (p=0.002 n=6)
+Render/down/200                                178.4k ± 0%        151.1k ± 0%  -15.30% (p=0.002 n=6)
+geomean                                        98.23k             92.64k        -5.68%

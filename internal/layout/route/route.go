@@ -119,6 +119,7 @@ type square struct {
 	walls  wall
 	near   uint8 // number of boxes right beside the cell
 	guides guide
+	goal   int32 // index plus one in the current search's doors; fits the square's padding
 }
 
 type router struct {
@@ -713,6 +714,28 @@ type door struct {
 	extra cost
 }
 
+// indexGoals makes the current search's doors directly addressable by cell. On a box of one cell several
+// doors share a place, and the last one counts, even when an earlier one has the requested heading.
+func (r *router) indexGoals(goals []door) {
+	for i, d := range goals {
+		r.cells[d.at].goal = int32(i) + 1
+	}
+}
+
+func (r *router) clearGoals(goals []door) {
+	for _, d := range goals {
+		r.cells[d.at].goal = 0
+	}
+}
+
+func (r *router) goal(goals []door, c cell, h heading) (door, bool) {
+	if i := r.cells[c].goal; i != 0 {
+		d := goals[i-1]
+		return d, d.out.opposite() == h
+	}
+	return door{}, false
+}
+
 type endRole int
 
 const (
@@ -930,15 +953,8 @@ func (r *router) draw(l graph.LinkIndex) error {
 		goals[i].extra += r.crowd(l, d, link.HeadSize.Width) + r.meet(l, d.at, arm(d.out))
 		entrance = min(entrance, goals[i].extra)
 	}
-	goal := func(c cell, h heading) (door, bool) {
-		// On a box of one cell several doors share a place, and the last one counts.
-		for _, d := range slices.Backward(goals) {
-			if d.at == c {
-				return d, d.out.opposite() == h
-			}
-		}
-		return door{}, false
-	}
+	r.indexGoals(goals)
+	defer r.clearGoals(goals)
 	for i := range r.open {
 		it := graph.ItemIndex(i)
 		r.open[i] = r.p.Items[i].Kind == graph.Container && (r.p.Ancestor(it, link.From) || r.p.Ancestor(it, link.To))
@@ -1017,7 +1033,7 @@ func (r *router) draw(l graph.LinkIndex) error {
 		}
 		begins := r.best[s].from == noState
 		if r.cells[c].owner == link.To && !begins {
-			if _, ok := goal(c, h); ok {
+			if _, ok := r.goal(goals, c, h); ok {
 				r.record(l, r.trace(s))
 				return nil
 			}
@@ -1055,7 +1071,7 @@ func (r *router) draw(l graph.LinkIndex) error {
 				g, arrives := door{}, false
 				o := there.owner
 				if o == link.To {
-					g, arrives = goal(to, turn)
+					g, arrives = r.goal(goals, to, turn)
 				}
 				if !arrives && o != graph.NoItem && !r.open[o] {
 					break

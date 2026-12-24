@@ -1,0 +1,29 @@
+File: flowchart.test
+Build ID: c641b21497c44cd8da0ab3efd8992a547e0d0c02
+Type: cpu
+Time: 2026-12-24 10:59:08 GMT
+Duration: 11.10s, Total samples = 10.99s (99.04%)
+Showing nodes accounting for 10.45s, 95.09% of 10.99s total
+Dropped 106 nodes (cum <= 0.05s)
+Showing top 20 nodes out of 45
+      flat  flat%   sum%        cum   cum%
+     4.55s 41.40% 41.40%     10.66s 97.00%  github.com/jacoelho/lines/internal/layout/route.(*router).draw
+     1.57s 14.29% 55.69%      1.59s 14.47%  github.com/jacoelho/lines/internal/layout/route.(*router).improve (inline)
+     0.92s  8.37% 64.06%      0.95s  8.64%  github.com/jacoelho/lines/internal/layout/route.(*heap).pop
+     0.65s  5.91% 69.97%      0.80s  7.28%  github.com/jacoelho/lines/internal/layout/route.(*router).meet
+     0.52s  4.73% 74.70%      0.56s  5.10%  github.com/jacoelho/lines/internal/layout/route.(*router).draw.func2 (inline)
+     0.41s  3.73% 78.43%      0.42s  3.82%  github.com/jacoelho/lines/internal/layout/route.(*queue).wait
+     0.39s  3.55% 81.98%      0.70s  6.37%  github.com/jacoelho/lines/internal/layout/route.(*queue).advance
+     0.17s  1.55% 83.53%      0.17s  1.55%  github.com/jacoelho/lines/internal/layout/route.(*heap).push (inline)
+     0.17s  1.55% 85.08%      0.17s  1.55%  github.com/jacoelho/lines/internal/layout/route.(*router).place (inline)
+     0.15s  1.36% 86.44%      0.15s  1.36%  github.com/jacoelho/lines/internal/layout/route.(*router).commonEnd (inline)
+     0.14s  1.27% 87.72%      0.15s  1.36%  github.com/jacoelho/lines/internal/layout/route.newEntry (inline)
+     0.14s  1.27% 88.99%      0.14s  1.27%  runtime.asyncPreempt
+     0.11s  1.00% 89.99%      0.11s  1.00%  github.com/jacoelho/lines/internal/layout/graph.(*Problem).Ancestor (inline)
+     0.11s  1.00% 90.99%      0.11s  1.00%  github.com/jacoelho/lines/internal/layout/route.stateOf (inline)
+     0.09s  0.82% 91.81%      1.70s 15.47%  github.com/jacoelho/lines/internal/layout/route.(*queue).pop
+     0.08s  0.73% 92.54%      0.10s  0.91%  github.com/jacoelho/lines/internal/layout/place.(*draft).cost
+     0.08s  0.73% 93.27%      0.56s  5.10%  github.com/jacoelho/lines/internal/layout/route.(*queue).push
+     0.08s  0.73% 93.99%      0.09s  0.82%  github.com/jacoelho/lines/internal/layout/route.(*router).guideAlong
+     0.08s  0.73% 94.72%      0.08s  0.73%  github.com/jacoelho/lines/internal/layout/route.state.split (inline)
+     0.04s  0.36% 95.09%      0.06s  0.55%  github.com/jacoelho/lines/internal/layout/route.(*queue).unordered

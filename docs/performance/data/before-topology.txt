@@ -1,0 +1,57 @@
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/chain/25       	      62	   2340562 ns/op	 4011770 B/op	    6213 allocs/op
+BenchmarkTopology/chain/25       	      43	   2344558 ns/op	 4011773 B/op	    6213 allocs/op
+BenchmarkTopology/chain/25       	      61	   2327961 ns/op	 4011801 B/op	    6214 allocs/op
+BenchmarkTopology/chain/25       	      56	   2467630 ns/op	 4011783 B/op	    6214 allocs/op
+BenchmarkTopology/chain/25       	      55	   3493659 ns/op	 4011795 B/op	    6214 allocs/op
+BenchmarkTopology/chain/25       	      42	   2928080 ns/op	 4011796 B/op	    6214 allocs/op
+BenchmarkTopology/chain/100      	       6	  19070768 ns/op	14992568 B/op	   23391 allocs/op
+BenchmarkTopology/chain/100      	       6	  18116349 ns/op	14992570 B/op	   23391 allocs/op
+BenchmarkTopology/chain/100      	       6	  19979973 ns/op	14992570 B/op	   23391 allocs/op
+BenchmarkTopology/chain/100      	       6	  17431168 ns/op	14992570 B/op	   23391 allocs/op
+BenchmarkTopology/chain/100      	       6	  22171408 ns/op	14992568 B/op	   23391 allocs/op
+BenchmarkTopology/chain/100      	       7	  16544539 ns/op	14992565 B/op	   23391 allocs/op
+BenchmarkTopology/layered/100    	       1	 182608152 ns/op	14992856 B/op	   58630 allocs/op
+BenchmarkTopology/layered/100    	       1	 173361476 ns/op	14992840 B/op	   58630 allocs/op
+BenchmarkTopology/layered/100    	       1	 168117079 ns/op	14992856 B/op	   58630 allocs/op
+BenchmarkTopology/layered/100    	       1	 187108606 ns/op	14992856 B/op	   58630 allocs/op
+BenchmarkTopology/layered/100    	       1	 161990540 ns/op	14992976 B/op	   58632 allocs/op
+BenchmarkTopology/layered/100    	       1	 149280947 ns/op	14992856 B/op	   58630 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/fan_in/25         	       1	 329870092 ns/op	13646208 B/op	   11703 allocs/op
+BenchmarkTopology/fan_in/25         	       1	 309398356 ns/op	13565432 B/op	   10876 allocs/op
+BenchmarkTopology/fan_in/25         	       1	 317005439 ns/op	13565568 B/op	   10878 allocs/op
+BenchmarkTopology/fan_in/25         	       1	 313296734 ns/op	13565568 B/op	   10878 allocs/op
+BenchmarkTopology/fan_in/25         	       1	 314009425 ns/op	13565568 B/op	   10878 allocs/op
+BenchmarkTopology/fan_in/25         	       1	 388873008 ns/op	13565568 B/op	   10878 allocs/op
+BenchmarkTopology/fan_out/25        	       1	 258921000 ns/op	28313832 B/op	   16287 allocs/op
+BenchmarkTopology/fan_out/25        	       1	 278745806 ns/op	28313832 B/op	   16287 allocs/op
+BenchmarkTopology/fan_out/25        	       1	 272638524 ns/op	28313832 B/op	   16287 allocs/op
+BenchmarkTopology/fan_out/25        	       1	 290763495 ns/op	28313832 B/op	   16287 allocs/op
+BenchmarkTopology/fan_out/25        	       1	 291322319 ns/op	28313832 B/op	   16287 allocs/op
+BenchmarkTopology/fan_out/25        	       1	 294978218 ns/op	28313832 B/op	   16287 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTerminalWidth/0         	       2	  79193922 ns/op	 4147448 B/op	    3497 allocs/op
+BenchmarkTerminalWidth/0         	       2	  76222812 ns/op	 4147096 B/op	    3496 allocs/op
+BenchmarkTerminalWidth/0         	       2	  75184673 ns/op	 4147096 B/op	    3496 allocs/op
+BenchmarkTerminalWidth/0         	       2	  79478618 ns/op	 4147096 B/op	    3496 allocs/op
+BenchmarkTerminalWidth/0         	       2	  79337850 ns/op	 4147096 B/op	    3496 allocs/op
+BenchmarkTerminalWidth/0         	       1	 102225143 ns/op	 4147096 B/op	    3496 allocs/op
+BenchmarkTerminalWidth/67        	       1	 142020111 ns/op	 5957760 B/op	    5836 allocs/op
+BenchmarkTerminalWidth/67        	       1	 140227044 ns/op	 5957760 B/op	    5836 allocs/op
+BenchmarkTerminalWidth/67        	       1	 149103961 ns/op	 5957760 B/op	    5836 allocs/op
+BenchmarkTerminalWidth/67        	       1	 137500055 ns/op	 5957760 B/op	    5836 allocs/op
+BenchmarkTerminalWidth/67        	       1	 150041463 ns/op	 5957760 B/op	    5836 allocs/op
+BenchmarkTerminalWidth/67        	       1	 148631217 ns/op	 5957760 B/op	    5836 allocs/op
+PASS
