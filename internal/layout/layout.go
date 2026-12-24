@@ -43,7 +43,8 @@ func Fit(ctx context.Context, p *graph.Problem, seeds []uint64, maxWidth int) (D
 	seeds = slices.Compact(seeds)
 
 	results, errs := make([][]Drawing, len(seeds)), make([]error, len(seeds))
-	each(len(seeds), len(seeds), func(i int) { results[i], errs[i] = attempt(ctx, p, seeds[i], maxWidth) })
+	reuse := newRouteReuse(p)
+	each(len(seeds), len(seeds), func(i int) { results[i], errs[i] = attempt(ctx, p, seeds[i], maxWidth, reuse) })
 	for _, err := range errs {
 		if err != nil && !refuses(err) {
 			return Drawing{}, false, err
@@ -134,7 +135,7 @@ func inLayers(
 	}
 	layered := *p
 	layered.Direction = flow
-	tried, err := attempt(ctx, &layered, seed, maxWidth)
+	tried, err := attempt(ctx, &layered, seed, maxWidth, newRouteReuse(&layered))
 	if err != nil && !refuses(err) {
 		return Drawing{}, false, err
 	}
@@ -159,11 +160,10 @@ func refuses(err error) bool {
 // links apart. It gives up on links that share a line when more distance does not help. It tries fewer
 // distances for a large graph. It returns every drawing that it made and did not refuse, also with the
 // *lines.InvalidError of a distance at which the graph is too large.
-func attempt(ctx context.Context, p *graph.Problem, seed uint64, maxWidth int) ([]Drawing, error) {
+func attempt(ctx context.Context, p *graph.Problem, seed uint64, maxWidth int, reuse *routeReuse) ([]Drawing, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	flows := flows(p)
 	spreads := []place.Steps{0, 1, 2, 4}
 	switch {
 	case len(p.Items) > 300 || len(p.Links) > 250:
@@ -181,11 +181,10 @@ func attempt(ctx context.Context, p *graph.Problem, seed uint64, maxWidth int) (
 		if !fits(width(rects), maxWidth) {
 			break
 		}
-		routed, err := route.Route(ctx, p, rects, flows)
+		d, err := reuse.draw(ctx, rects)
 		if err != nil {
 			return tried, err
 		}
-		d := trim(p, rects, routed)
 		if !fits(d.Size.Width, maxWidth) {
 			continue
 		}

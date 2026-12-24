@@ -1,0 +1,252 @@
+# Interleaved sample 1
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/free/25         	       1	1489459440 ns/op	33320016 B/op	   53142 allocs/op
+PASS
+# Interleaved sample 1
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/free/100         	       1	6098058947 ns/op	59879816 B/op	   81920 allocs/op
+PASS
+# Interleaved sample 1
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/free/200         	       1	4714158567 ns/op	64728016 B/op	  117440 allocs/op
+PASS
+# Interleaved sample 1
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/down/25         	       1	 751342380 ns/op	18118664 B/op	   51453 allocs/op
+PASS
+# Interleaved sample 1
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/down/100         	       1	3898325077 ns/op	58023176 B/op	  159001 allocs/op
+PASS
+# Interleaved sample 1
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/down/200         	       1	1448306402 ns/op	35477920 B/op	  151148 allocs/op
+PASS
+# Interleaved sample 2
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/free/25         	       1	1397538373 ns/op	33320000 B/op	   53141 allocs/op
+PASS
+# Interleaved sample 2
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/free/100         	       1	6637156524 ns/op	59879696 B/op	   81918 allocs/op
+PASS
+# Interleaved sample 2
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/free/200         	       1	4469771263 ns/op	64727880 B/op	  117438 allocs/op
+PASS
+# Interleaved sample 2
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/down/25         	       1	 655398118 ns/op	18118664 B/op	   51453 allocs/op
+PASS
+# Interleaved sample 2
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/down/100         	       1	3950620977 ns/op	58023304 B/op	  159002 allocs/op
+PASS
+# Interleaved sample 2
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/down/200         	       1	1364862384 ns/op	35477800 B/op	  151146 allocs/op
+PASS
+# Interleaved sample 3
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/free/25         	       1	1529111994 ns/op	33320032 B/op	   53141 allocs/op
+PASS
+# Interleaved sample 3
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/free/100         	       1	6150763980 ns/op	59879680 B/op	   81918 allocs/op
+PASS
+# Interleaved sample 3
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/free/200         	       1	4474038449 ns/op	64727880 B/op	  117438 allocs/op
+PASS
+# Interleaved sample 3
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/down/25         	       1	 680161786 ns/op	18118552 B/op	   51452 allocs/op
+PASS
+# Interleaved sample 3
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/down/100         	       1	4193066763 ns/op	58023272 B/op	  159002 allocs/op
+PASS
+# Interleaved sample 3
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/down/200         	       1	1362837433 ns/op	35477808 B/op	  151147 allocs/op
+PASS
+# Interleaved sample 4
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/free/25         	       1	1358646732 ns/op	33320000 B/op	   53141 allocs/op
+PASS
+# Interleaved sample 4
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/free/100         	       1	6055225183 ns/op	59879744 B/op	   81919 allocs/op
+PASS
+# Interleaved sample 4
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/free/200         	       1	4597086623 ns/op	64727880 B/op	  117438 allocs/op
+PASS
+# Interleaved sample 4
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/down/25         	       1	 778557165 ns/op	18118800 B/op	   51455 allocs/op
+PASS
+# Interleaved sample 4
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/down/100         	       1	3889925098 ns/op	58023192 B/op	  159001 allocs/op
+PASS
+# Interleaved sample 4
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/down/200         	       1	1610503617 ns/op	35477808 B/op	  151147 allocs/op
+PASS
+# Interleaved sample 5
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/free/25         	       1	1443209180 ns/op	33320000 B/op	   53141 allocs/op
+PASS
+# Interleaved sample 5
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/free/100         	       1	6119780845 ns/op	59879728 B/op	   81919 allocs/op
+PASS
+# Interleaved sample 5
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/free/200         	       1	5122405092 ns/op	64728032 B/op	  117441 allocs/op
+PASS
+# Interleaved sample 5
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/down/25         	       1	 744894658 ns/op	18118664 B/op	   51453 allocs/op
+PASS
+# Interleaved sample 5
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/down/100         	       1	4021914362 ns/op	58023288 B/op	  159002 allocs/op
+PASS
+# Interleaved sample 5
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/down/200         	       1	1792171321 ns/op	35477672 B/op	  151145 allocs/op
+PASS
+# Interleaved sample 6
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/free/25         	       1	1835644421 ns/op	33320016 B/op	   53141 allocs/op
+PASS
+# Interleaved sample 6
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/free/100         	       1	7232137082 ns/op	59879696 B/op	   81918 allocs/op
+PASS
+# Interleaved sample 6
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/free/200         	       1	4822984350 ns/op	64728048 B/op	  117441 allocs/op
+PASS
+# Interleaved sample 6
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/down/25         	       1	 678849249 ns/op	18118680 B/op	   51454 allocs/op
+PASS
+# Interleaved sample 6
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/down/100         	       1	4867953148 ns/op	58023288 B/op	  159002 allocs/op
+PASS
+# Interleaved sample 6
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRender/down/200         	       1	1531455676 ns/op	35477920 B/op	  151148 allocs/op
+PASS

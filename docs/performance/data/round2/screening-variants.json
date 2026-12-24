@@ -1,0 +1,18 @@
+{
+  "note": "Small screening samples; not significance claims. Samples ran sequentially and reversed variant order on alternating repetitions.",
+  "variants": {
+    "pr1": "Previous PR at4f3c347",
+    "timer": "Previous PR plus equivalent next-haste trigger",
+    "axis": "Timer plus exact axis-distance tables",
+    "queue": "Previous PR plus sorted equal-estimate queue batches",
+    "meet": "Previous PR plus bounded interaction-cost memo; rejected",
+    "state": "Previous PR plus split packed predecessor metadata",
+    "table": "Previous PR plus static interaction classification table; rejected",
+    "qt": "Queue batching plus next-haste trigger",
+    "qat": "Queue batching, axis tables and next-haste trigger",
+    "qats": "Selected combination: queue batching, axis tables, next-haste trigger and split packed metadata",
+    "qatsl": "Selected combination plus interaction table; rejected",
+    "qatb": "Selected combination with48-byte state blocks instead of split arrays; rejected",
+    "qatsu": "Selected combination plus safely tagged stale entries; rejected"
+  }
+}

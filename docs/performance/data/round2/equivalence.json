@@ -1,0 +1,36 @@
+{
+  "baseline_commit": "4f3c3478f9c69812e07ea726ac2d778b8ed9ffd7",
+  "date": "2026-12-24",
+  "comparison": "Every recorded JSON field compared; render records contain complete-object and exact-output fingerprints, route records contain full results.",
+  "corpora": {
+    "render": {
+      "records": 189,
+      "successes": 187,
+      "expected_errors": [
+        {
+          "case": "expanded/refusal/edge_limit",
+          "format": "svg",
+          "error_kind": "invalid",
+          "error": "5 edges, and the limit is 3"
+        },
+        {
+          "case": "expanded/refusal/edge_limit",
+          "format": "terminal",
+          "error_kind": "invalid",
+          "error": "5 edges, and the limit is 3"
+        }
+      ],
+      "differences": 0,
+      "before_snapshot_sha256": "a97db44c25574a73f8502c60339a0cef07452565c2515fd279276766c1ae148e",
+      "after_snapshot_sha256": "a97db44c25574a73f8502c60339a0cef07452565c2515fd279276766c1ae148e"
+    },
+    "routing": {
+      "records": 98,
+      "successes": 98,
+      "expected_errors": [],
+      "differences": 0,
+      "before_snapshot_sha256": "9b69fb756a60ed7054f4c6f497b80830f8d1e9d43e1f8a5ed9ebfa4f8a0c0dd7",
+      "after_snapshot_sha256": "9b69fb756a60ed7054f4c6f497b80830f8d1e9d43e1f8a5ed9ebfa4f8a0c0dd7"
+    }
+  }
+}

@@ -1,0 +1,29 @@
+File: flowchart.test
+Build ID: c641b21497c44cd8da0ab3efd8992a547e0d0c02
+Type: cpu
+Time: 2026-12-24 10:59:34 GMT
+Duration: 41.78s, Total samples = 41.48s (99.29%)
+Showing nodes accounting for 40.35s, 97.28% of 41.48s total
+Dropped 86 nodes (cum <= 0.21s)
+Showing top 20 nodes out of 34
+      flat  flat%   sum%        cum   cum%
+    16.83s 40.57% 40.57%     41.32s 99.61%  github.com/jacoelho/lines/internal/layout/route.(*router).draw
+     5.90s 14.22% 54.80%      5.92s 14.27%  github.com/jacoelho/lines/internal/layout/route.(*heap).pop
+     5.89s 14.20% 69.00%      5.92s 14.27%  github.com/jacoelho/lines/internal/layout/route.(*router).improve (inline)
+     3.02s  7.28% 76.28%      3.65s  8.80%  github.com/jacoelho/lines/internal/layout/route.(*router).meet
+     1.75s  4.22% 80.50%      1.91s  4.60%  github.com/jacoelho/lines/internal/layout/route.(*router).draw.func2 (inline)
+     1.18s  2.84% 83.34%      1.18s  2.84%  github.com/jacoelho/lines/internal/layout/route.(*queue).wait
+     0.88s  2.12% 85.46%      0.89s  2.15%  github.com/jacoelho/lines/internal/layout/route.(*heap).push (inline)
+     0.79s  1.90% 87.37%      3.32s  8.00%  github.com/jacoelho/lines/internal/layout/route.(*queue).advance
+     0.67s  1.62% 88.98%      0.67s  1.62%  github.com/jacoelho/lines/internal/layout/route.stateOf (inline)
+     0.66s  1.59% 90.57%      0.66s  1.59%  github.com/jacoelho/lines/internal/layout/route.newEntry (inline)
+     0.65s  1.57% 92.14%      0.65s  1.57%  github.com/jacoelho/lines/internal/layout/route.(*router).place (inline)
+     0.63s  1.52% 93.66%      0.63s  1.52%  github.com/jacoelho/lines/internal/layout/route.(*router).commonEnd (inline)
+     0.43s  1.04% 94.70%      0.43s  1.04%  github.com/jacoelho/lines/internal/layout/graph.(*Problem).Ancestor (inline)
+     0.30s  0.72% 95.42%      1.66s  4.00%  github.com/jacoelho/lines/internal/layout/route.(*queue).push
+     0.28s  0.68% 96.09%      0.28s  0.68%  github.com/jacoelho/lines/internal/layout/route.state.split (inline)
+     0.25s   0.6% 96.70%      8.36s 20.15%  github.com/jacoelho/lines/internal/layout/route.(*queue).pop
+     0.24s  0.58% 97.28%      0.24s  0.58%  runtime.asyncPreempt
+         0     0% 97.28%      9.64s 23.24%  github.com/jacoelho/lines/flowchart.Diagram.Arrange
+         0     0% 97.28%      9.64s 23.24%  github.com/jacoelho/lines/flowchart_test.BenchmarkTopology.func1
+         0     0% 97.28%      9.64s 23.24%  github.com/jacoelho/lines/internal/figure.(*Figure).Arrange

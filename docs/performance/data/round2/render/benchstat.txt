@@ -1,0 +1,33 @@
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+                │ /workspace/scratch/07d6925c9e28/lines/docs/performance/data/round2/render/before.txt │ /workspace/scratch/07d6925c9e28/lines/docs/performance/data/round2/render/after.txt │
+                │                                        sec/op                                        │                            sec/op                             vs base               │
+Render/free/25                                                                             1.429 ± 19%                                                    1.273 ± 28%        ~ (p=0.065 n=6)
+Render/free/100                                                                            6.891 ±  6%                                                    6.026 ± 30%        ~ (p=0.065 n=6)
+Render/free/200                                                                            5.405 ± 22%                                                    4.605 ± 11%  -14.80% (p=0.009 n=6)
+Render/down/25                                                                            796.3m ± 14%                                                   680.1m ± 11%  -14.59% (p=0.004 n=6)
+Render/down/100                                                                            4.260 ±  3%                                                    3.606 ± 11%  -15.33% (p=0.002 n=6)
+Render/down/200                                                                            1.552 ± 11%                                                    1.392 ±  9%  -10.35% (p=0.041 n=6)
+geomean                                                                                    2.558                                                          2.223        -13.11%
+
+                │ /workspace/scratch/07d6925c9e28/lines/docs/performance/data/round2/render/before.txt │ /workspace/scratch/07d6925c9e28/lines/docs/performance/data/round2/render/after.txt │
+                │                                         B/op                                         │                             B/op                              vs base               │
+Render/free/25                                                                            31.78Mi ± 0%                                                   28.39Mi ± 0%  -10.64% (p=0.002 n=6)
+Render/free/100                                                                           57.11Mi ± 0%                                                   51.45Mi ± 0%   -9.90% (p=0.002 n=6)
+Render/free/200                                                                           61.73Mi ± 0%                                                   57.43Mi ± 0%   -6.97% (p=0.002 n=6)
+Render/down/25                                                                            17.28Mi ± 0%                                                   15.77Mi ± 0%   -8.74% (p=0.002 n=6)
+Render/down/100                                                                           55.34Mi ± 0%                                                   49.96Mi ± 0%   -9.71% (p=0.002 n=6)
+Render/down/200                                                                           33.83Mi ± 0%                                                   31.21Mi ± 0%   -7.75% (p=0.002 n=6)
+geomean                                                                                   39.19Mi                                                        35.68Mi        -8.96%
+
+                │ /workspace/scratch/07d6925c9e28/lines/docs/performance/data/round2/render/before.txt │ /workspace/scratch/07d6925c9e28/lines/docs/performance/data/round2/render/after.txt │
+                │                                      allocs/op                                       │                           allocs/op                            vs base              │
+Render/free/25                                                                             53.14k ± 0%                                                     53.23k ± 0%  +0.17% (p=0.002 n=6)
+Render/free/100                                                                            81.92k ± 0%                                                     81.98k ± 0%  +0.08% (p=0.002 n=6)
+Render/free/200                                                                            117.4k ± 0%                                                     117.5k ± 0%  +0.03% (p=0.002 n=6)
+Render/down/25                                                                             51.45k ± 0%                                                     51.49k ± 0%  +0.07% (p=0.002 n=6)
+Render/down/100                                                                            159.0k ± 0%                                                     159.0k ± 0%  +0.02% (p=0.002 n=6)
+Render/down/200                                                                            151.1k ± 0%                                                     151.2k ± 0%  +0.01% (p=0.002 n=6)
+geomean                                                                                    92.64k                                                          92.70k       +0.06%

@@ -119,7 +119,7 @@ Each output arranges the diagram again for its own text sizes. A terminal drawin
 ## Know the limits
 
 - **Mermaid syntax:** `mermaid.Parse` refuses text that it does not support. The error is a `*mermaid.Error` with the line, the column and the statement.
-- **Large graphs:** a flowchart with 200 nodes and 500 edges takes about 0.7 seconds to draw. Many edges that end at one node take much longer. The context passed to `Render` can stop the work. A drawing that would need too much memory, such as a chain of thousands of nodes, is refused with a `*lines.InvalidError`.
+- **Large graphs:** time depends on the graph's structure and layout direction. Many edges that end at one node can take much longer than a sparse graph with the same number of nodes. See the [performance investigation](docs/performance/README.md) for measured workloads and reference comparisons. The context passed to `Render` can stop the work. A drawing that would need too much memory, such as a chain of thousands of nodes, is refused with a `*lines.InvalidError`.
 - **Processors:** the library builds for 64-bit processors only.
 - **Fonts:** Chinese, Japanese and Korean text in a PNG needs a font in `Options.Fonts`. Without one, `png.Render` returns a `*png.GlyphError`.
 - **Layout:** some drawings keep a defect, such as an edge that runs through a box. The result lists each one in `Warnings`.

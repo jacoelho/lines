@@ -1,0 +1,39 @@
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+                     │ /workspace/scratch/07d6925c9e28/lines/docs/performance/data/round2/topology/before.txt │ /workspace/scratch/07d6925c9e28/lines/docs/performance/data/round2/topology/after.txt │
+                     │                                         sec/op                                         │                             sec/op                              vs base               │
+Topology/simple                                                                                  159.2µ ± 37%                                                    148.4µ ±  38%        ~ (p=0.180 n=6)
+Topology/chain/25                                                                                1.618m ±  8%                                                    1.803m ±  33%        ~ (p=0.818 n=6)
+Topology/chain/100                                                                               16.08m ± 31%                                                    11.25m ± 176%        ~ (p=0.240 n=6)
+Topology/layered/100                                                                             113.7m ± 10%                                                    106.0m ±  63%        ~ (p=0.699 n=6)
+Topology/fan_in/25                                                                               254.5m ± 14%                                                    251.9m ±  27%        ~ (p=1.000 n=6)
+Topology/fan_out/25                                                                              233.3m ± 42%                                                    184.0m ±  50%  -21.16% (p=0.041 n=6)
+TerminalWidth/0                                                                                  66.19m ± 22%                                                    68.93m ±  14%        ~ (p=0.589 n=6)
+TerminalWidth/67                                                                                 121.2m ± 10%                                                    125.4m ±   9%        ~ (p=0.240 n=6)
+geomean                                                                                          26.24m                                                          24.45m          -6.79%
+
+                     │ /workspace/scratch/07d6925c9e28/lines/docs/performance/data/round2/topology/before.txt │ /workspace/scratch/07d6925c9e28/lines/docs/performance/data/round2/topology/after.txt │
+                     │                                          B/op                                          │                              B/op                               vs base               │
+Topology/simple                                                                                  269.1Ki ± 0%                                                     238.1Ki ± 0%  -11.54% (p=0.002 n=6)
+Topology/chain/25                                                                                1.567Mi ± 0%                                                     1.375Mi ± 0%  -12.28% (p=0.002 n=6)
+Topology/chain/100                                                                               5.950Mi ± 0%                                                     5.232Mi ± 0%  -12.06% (p=0.002 n=6)
+Topology/layered/100                                                                             10.96Mi ± 0%                                                     10.20Mi ± 0%   -6.94% (p=0.002 n=6)
+Topology/fan_in/25                                                                               8.335Mi ± 0%                                                     7.416Mi ± 0%  -11.02% (p=0.002 n=6)
+Topology/fan_out/25                                                                              22.54Mi ± 0%                                                     19.82Mi ± 0%  -12.07% (p=0.002 n=6)
+TerminalWidth/0                                                                                  3.958Mi ± 0%                                                     3.412Mi ± 0%  -13.80% (p=0.002 n=6)
+TerminalWidth/67                                                                                 5.687Mi ± 0%                                                     4.918Mi ± 0%  -13.52% (p=0.002 n=6)
+geomean                                                                                          4.285Mi                                                          3.785Mi       -11.68%
+
+                     │ /workspace/scratch/07d6925c9e28/lines/docs/performance/data/round2/topology/before.txt │ /workspace/scratch/07d6925c9e28/lines/docs/performance/data/round2/topology/after.txt │
+                     │                                       allocs/op                                        │                            allocs/op                             vs base              │
+Topology/simple                                                                                    807.0 ± 0%                                                        811.0 ± 0%  +0.50% (p=0.002 n=6)
+Topology/chain/25                                                                                 5.774k ± 0%                                                       5.777k ± 0%  +0.06% (p=0.013 n=6)
+Topology/chain/100                                                                                21.84k ± 0%                                                       21.83k ± 0%       ~ (p=0.286 n=6)
+Topology/layered/100                                                                              54.11k ± 0%                                                       54.12k ± 1%       ~ (p=0.299 n=6)
+Topology/fan_in/25                                                                                9.890k ± 0%                                                       9.911k ± 0%  +0.21% (p=0.002 n=6)
+Topology/fan_out/25                                                                               15.23k ± 0%                                                       15.31k ± 0%  +0.50% (p=0.002 n=6)
+TerminalWidth/0                                                                                   3.516k ± 0%                                                       3.535k ± 0%  +0.54% (p=0.002 n=6)
+TerminalWidth/67                                                                                  5.869k ± 0%                                                       5.903k ± 0%  +0.58% (p=0.002 n=6)
+geomean                                                                                           8.020k                                                            8.044k       +0.29%

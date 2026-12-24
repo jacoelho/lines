@@ -1,0 +1,288 @@
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/simple         	     724	    146405 ns/op	  243796 B/op	     811 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/simple         	     782	    147521 ns/op	  243788 B/op	     811 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/simple         	     699	    205586 ns/op	  243800 B/op	     811 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/simple         	     804	    148379 ns/op	  243785 B/op	     811 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/simple         	     714	    148517 ns/op	  243798 B/op	     811 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/simple         	     708	    169199 ns/op	  243799 B/op	     811 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/chain/25         	      72	   1599158 ns/op	 1441507 B/op	    5777 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/chain/25         	      69	   2135675 ns/op	 1441557 B/op	    5778 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/chain/25         	      91	   1207495 ns/op	 1441272 B/op	    5775 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/chain/25         	      85	   1377857 ns/op	 1441336 B/op	    5775 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/chain/25         	      68	   2095834 ns/op	 1441573 B/op	    5778 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/chain/25         	      69	   2006322 ns/op	 1441557 B/op	    5778 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/chain/100         	       9	  12003403 ns/op	 5486288 B/op	   21831 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/chain/100         	       9	  12044640 ns/op	 5486310 B/op	   21831 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/chain/100         	      10	  10506285 ns/op	 5485420 B/op	   21822 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/chain/100         	       7	  31085889 ns/op	 5488829 B/op	   21857 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/chain/100         	      12	   9308499 ns/op	 5484064 B/op	   21808 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/chain/100         	      12	   9911999 ns/op	 5484101 B/op	   21808 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/layered/100         	       2	  89923056 ns/op	10657048 B/op	   53705 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/layered/100         	       1	 134353409 ns/op	10697464 B/op	   54118 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/layered/100         	       2	  94379218 ns/op	10657056 B/op	   53705 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/layered/100         	       1	 172906514 ns/op	10697352 B/op	   54117 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/layered/100         	       1	 110196515 ns/op	10697480 B/op	   54118 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/layered/100         	       1	 101765914 ns/op	10697616 B/op	   54121 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/fan_in/25         	       1	 224204391 ns/op	 7776600 B/op	    9911 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/fan_in/25         	       1	 302271916 ns/op	 7776600 B/op	    9911 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/fan_in/25         	       1	 314432262 ns/op	 7776584 B/op	    9910 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/fan_in/25         	       1	 251395908 ns/op	 7776600 B/op	    9911 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/fan_in/25         	       1	 252486706 ns/op	 7776600 B/op	    9911 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/fan_in/25         	       1	 183131186 ns/op	 7776600 B/op	    9911 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/fan_out/25         	       1	 179808262 ns/op	20784584 B/op	   15307 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/fan_out/25         	       1	 183846546 ns/op	20784600 B/op	   15308 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/fan_out/25         	       1	 184110609 ns/op	20784600 B/op	   15308 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/fan_out/25         	       1	 276497610 ns/op	20784584 B/op	   15307 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/fan_out/25         	       1	 184942669 ns/op	20784600 B/op	   15308 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTopology/fan_out/25         	       1	 183740143 ns/op	20784600 B/op	   15308 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTerminalWidth/0         	       2	  61904958 ns/op	 3577768 B/op	    3535 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTerminalWidth/0         	       2	  64098060 ns/op	 3577768 B/op	    3535 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTerminalWidth/0         	       2	  69800542 ns/op	 3577768 B/op	    3535 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTerminalWidth/0         	       2	  68054342 ns/op	 3577768 B/op	    3535 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTerminalWidth/0         	       2	  78850761 ns/op	 3577768 B/op	    3535 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTerminalWidth/0         	       2	  70133310 ns/op	 3577768 B/op	    3535 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTerminalWidth/67         	       1	 122259663 ns/op	 5157080 B/op	    5903 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTerminalWidth/67         	       1	 133923799 ns/op	 5157080 B/op	    5903 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTerminalWidth/67         	       1	 119837746 ns/op	 5157080 B/op	    5903 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTerminalWidth/67         	       1	 137016485 ns/op	 5157080 B/op	    5903 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTerminalWidth/67         	       1	 128445929 ns/op	 5157080 B/op	    5903 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkTerminalWidth/67         	       1	 121282312 ns/op	 5157080 B/op	    5903 allocs/op
+PASS

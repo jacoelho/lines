@@ -1,0 +1,36 @@
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+                     │ docs/performance/data/before-topology.txt │ docs/performance/data/after-topology.txt │
+                     │                  sec/op                   │      sec/op        vs base               │
+Topology/chain/25                                   2.406m ± 45%        1.390m ± 18%  -42.21% (p=0.002 n=6)
+Topology/chain/100                                 18.594m ± 19%        8.708m ± 10%  -53.17% (p=0.002 n=6)
+Topology/layered/100                               170.74m ± 13%        93.49m ± 29%  -45.24% (p=0.002 n=6)
+Topology/fan_in/25                                  315.5m ± 23%        252.7m ± 22%  -19.92% (p=0.002 n=6)
+Topology/fan_out/25                                 284.8m ±  9%        227.3m ± 18%  -20.18% (p=0.004 n=6)
+TerminalWidth/0                                     79.27m ± 29%        70.42m ± 17%        ~ (p=0.065 n=6)
+TerminalWidth/67                                    145.3m ±  5%        135.2m ± 64%        ~ (p=0.394 n=6)
+geomean                                             69.59m              48.36m        -30.50%
+
+                     │ docs/performance/data/before-topology.txt │ docs/performance/data/after-topology.txt │
+                     │                   B/op                    │       B/op         vs base               │
+Topology/chain/25                                   3.826Mi ± 0%        1.566Mi ± 0%  -59.07% (p=0.002 n=6)
+Topology/chain/100                                 14.298Mi ± 0%        5.940Mi ± 0%  -58.46% (p=0.002 n=6)
+Topology/layered/100                                14.30Mi ± 0%        10.89Mi ± 0%  -23.87% (p=0.002 n=6)
+Topology/fan_in/25                                 12.937Mi ± 1%        8.258Mi ± 1%  -36.17% (p=0.002 n=6)
+Topology/fan_out/25                                 27.00Mi ± 0%        22.46Mi ± 0%  -16.80% (p=0.002 n=6)
+TerminalWidth/0                                     3.955Mi ± 0%        3.958Mi ± 0%   +0.08% (p=0.002 n=6)
+TerminalWidth/67                                    5.682Mi ± 0%        5.687Mi ± 0%   +0.08% (p=0.002 n=6)
+geomean                                             9.327Mi             6.364Mi       -31.77%
+
+                     │ docs/performance/data/before-topology.txt │ docs/performance/data/after-topology.txt │
+                     │                 allocs/op                 │     allocs/op      vs base               │
+Topology/chain/25                                    6.214k ± 0%         5.762k ± 0%   -7.27% (p=0.002 n=6)
+Topology/chain/100                                   23.39k ± 0%         21.73k ± 0%   -7.09% (p=0.002 n=6)
+Topology/layered/100                                 58.63k ± 0%         53.28k ± 0%   -9.13% (p=0.002 n=6)
+Topology/fan_in/25                                  10.878k ± 8%         9.062k ± 9%  -16.69% (p=0.002 n=6)
+Topology/fan_out/25                                  16.29k ± 0%         14.40k ± 0%  -11.57% (p=0.002 n=6)
+TerminalWidth/0                                      3.496k ± 0%         3.515k ± 0%   +0.54% (p=0.002 n=6)
+TerminalWidth/67                                     5.836k ± 0%         5.866k ± 0%   +0.51% (p=0.002 n=6)
+geomean                                              11.74k              10.87k        -7.42%

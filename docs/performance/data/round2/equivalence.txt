@@ -1,0 +1,2 @@
+PASS: all 189 complete records are identical (187 successes; errors {'invalid': 2})
+PASS: all 98 complete records are identical (98 successes; errors {})

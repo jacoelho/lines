@@ -119,6 +119,7 @@ type square struct {
 	walls  wall
 	near   uint8 // number of boxes right beside the cell
 	guides guide
+	goal   int32 // index plus one in the current search's doors; fits the square's padding
 }
 
 type router struct {
@@ -139,10 +140,11 @@ type router struct {
 	free  int32
 	paths [][]step // by LinkIndex
 
-	best  []reached // by state
-	round int32
-	queue queue
-	open  []bool // by ItemIndex, the containers that the current search may cross
+	best    []cost    // by state
+	reached []reached // by state, the predecessor and search round
+	round   reached
+	queue   queue
+	open    []bool // by ItemIndex, the containers that the current search may cross
 	// patience is the number of states after which a search prefers states near its goal, and may then
 	// miss the cheapest path.
 	patience int
@@ -150,6 +152,8 @@ type router struct {
 	stepX    cost
 	stepY    cost
 	delta    [headings]cell
+	aheadX   []cost // unscaled distance from each column to the current target
+	aheadY   []cost // unscaled distance from each row to the current target
 }
 
 const (
@@ -249,14 +253,16 @@ const (
 	maxSpan = 16384
 )
 
-// queue pops entries in the same order as one heap would. Few entries have the same estimate, so sorting only
-// those that are next takes less work. front holds the estimates up to limit, buckets those from there to
-// the last bucket, and far the rest.
+// queue pops entries in the same order as one heap would. An activated bucket has one estimate, so its states
+// are sorted once and then read in order. front holds entries added at or below limit while that batch drains,
+// buckets hold later estimates up to the last bucket, and far holds the rest.
 //
 // The waiting entries of a bucket are linked, and so are the free places among them.
 type queue struct {
 	size    int
 	front   heap
+	ready   []state
+	readyAt int
 	limit   cost
 	base    cost
 	buckets []slot   // by estimate from base
@@ -285,6 +291,7 @@ func (q *queue) reset(base cost) {
 	clear(q.filled)
 	q.size, q.base, q.limit = 0, base, base-1
 	q.front, q.far, q.waiting, q.free = q.front[:0], q.far[:0], q.waiting[:0], 0
+	q.ready, q.readyAt = q.ready[:0], 0
 }
 
 func (q *queue) push(estimate cost, s state) {
@@ -322,13 +329,21 @@ func (q *queue) wait(bucket int, s state) {
 
 func (q *queue) pop() entry {
 	q.size--
-	if len(q.front) == 0 {
+	if len(q.front) == 0 && q.readyAt == len(q.ready) {
 		q.advance()
+	}
+	if q.readyAt < len(q.ready) {
+		next := newEntry(q.limit, q.ready[q.readyAt])
+		if len(q.front) == 0 || next <= q.front[0] {
+			q.readyAt++
+			return next
+		}
 	}
 	return q.front.pop()
 }
 
 func (q *queue) advance() {
+	q.ready, q.readyAt = q.ready[:0], 0
 	first := int(q.limit + 1 - q.base)
 	for w := first / 64; w < len(q.filled); w++ {
 		if q.filled[w] == 0 {
@@ -339,9 +354,10 @@ func (q *queue) advance() {
 		q.limit = q.base + cost(bucket)
 		last := slot(0)
 		for i := q.buckets[bucket]; i != 0; i = q.waiting[i-1].next {
-			q.front.push(newEntry(q.limit, q.waiting[i-1].state))
+			q.ready = append(q.ready, q.waiting[i-1].state)
 			last = i
 		}
+		slices.Sort(q.ready)
 		q.waiting[last-1].next = q.free
 		q.free = q.buckets[bucket]
 		q.buckets[bucket] = 0
@@ -358,6 +374,7 @@ func (q *queue) advance() {
 
 func (q *queue) unordered() []state {
 	states := make([]state, 0, q.size)
+	states = append(states, q.ready[q.readyAt:]...)
 	for _, e := range q.front {
 		states = append(states, e.state())
 	}
@@ -383,13 +400,6 @@ type way struct {
 	bendsInto guide
 }
 
-// reached is the cheapest way to a state that a round has found.
-type reached struct {
-	dist  cost
-	from  state
-	round int32
-}
-
 // Result holds the points of each link and the rectangles of its texts, by LinkIndex.
 type Result struct {
 	Points   [][]graph.Point
@@ -397,7 +407,7 @@ type Result struct {
 	Searched int // states that the searches looked at, as a measure of the work
 }
 
-// maxSquares bounds the memory of one router, at about 90 bytes for each square.
+// maxSquares bounds the memory of one router, at about 72 bytes for each square.
 const maxSquares = 4_000_000
 
 // Route finds a way for every link. The directions are those that the ends of each link follow. Boxes that
@@ -592,7 +602,8 @@ func newRouter(ctx context.Context, p *graph.Problem, rects []graph.Rect, flows 
 	for i := range r.cells {
 		r.cells[i].owner, r.cells[i].visits = graph.NoItem, noVisit
 	}
-	r.best = make([]reached, n*int(headings))
+	r.best = make([]cost, n*int(headings))
+	r.reached = make([]reached, n*int(headings))
 	r.paths = make([][]step, len(p.Links))
 	r.open = make([]bool, len(p.Items))
 	r.delta = [headings]cell{right: 1, down: cell(r.columns), left: -1, up: cell(-r.columns)}
@@ -711,6 +722,28 @@ type door struct {
 	at    cell
 	out   heading // away from the box, or into it for a link to its own container
 	extra cost
+}
+
+// indexGoals makes the current search's doors directly addressable by cell. On a box of one cell several
+// doors share a place, and the last one counts, even when an earlier one has the requested heading.
+func (r *router) indexGoals(goals []door) {
+	for i, d := range goals {
+		r.cells[d.at].goal = int32(i) + 1
+	}
+}
+
+func (r *router) clearGoals(goals []door) {
+	for _, d := range goals {
+		r.cells[d.at].goal = 0
+	}
+}
+
+func (r *router) goal(goals []door, c cell, h heading) (door, bool) {
+	if i := r.cells[c].goal; i != 0 {
+		d := goals[i-1]
+		return d, d.out.opposite() == h
+	}
+	return door{}, false
 }
 
 type endRole int
@@ -930,15 +963,8 @@ func (r *router) draw(l graph.LinkIndex) error {
 		goals[i].extra += r.crowd(l, d, link.HeadSize.Width) + r.meet(l, d.at, arm(d.out))
 		entrance = min(entrance, goals[i].extra)
 	}
-	goal := func(c cell, h heading) (door, bool) {
-		// On a box of one cell several doors share a place, and the last one counts.
-		for _, d := range slices.Backward(goals) {
-			if d.at == c {
-				return d, d.out.opposite() == h
-			}
-		}
-		return door{}, false
-	}
+	r.indexGoals(goals)
+	defer r.clearGoals(goals)
 	for i := range r.open {
 		it := graph.ItemIndex(i)
 		r.open[i] = r.p.Items[i].Kind == graph.Container && (r.p.Ancestor(it, link.From) || r.p.Ancestor(it, link.To))
@@ -947,19 +973,18 @@ func (r *router) draw(l graph.LinkIndex) error {
 	x0, x1 := r.column(target.X), r.column(target.Right())
 	y0, y1 := r.row(target.Y), r.row(target.Bottom())
 	inward := r.p.Ancestor(link.To, link.From)
+	if !inward {
+		r.aheadX = axisCosts(r.aheadX, r.columns, x0, x1, r.stepX)
+		r.aheadY = axisCosts(r.aheadY, r.rows, y0, y1, r.stepY)
+	}
 	// ahead is the least that the rest of a path can cost: its length, a bend when it does not lead straight
 	// to the box, and the door.
 	haste := cost(1)
 	ahead := func(x, y int, h heading) cost {
-		if inward || x0 <= x && x <= x1 && y0 <= y && y <= y1 {
+		if inward {
 			return 0
 		}
-		aside, below := max(0, x0-x, x-x1), max(0, y0-y, y-y1)
-		least := r.stepX*cost(aside) + r.stepY*cost(below)
-		if h.flat() && below > 0 || !h.flat() && aside > 0 {
-			least += bendCost
-		}
-		return least*haste + entrance
+		return remainingCost(r.aheadX[x], r.aheadY[y], h, haste, entrance)
 	}
 	aheadOf := func(s state) cost {
 		c, h := s.split()
@@ -973,7 +998,7 @@ func (r *router) draw(l graph.LinkIndex) error {
 		left:  {dx: -1, delta: r.delta[left], stride: r.stepX, along: flatWall, through: flatThrough, bendsInto: steepGuide},
 		up:    {dy: -1, delta: r.delta[up], stride: r.stepY, along: steepWall, through: steepThrough, bendsInto: flatGuide},
 	}
-	r.round++
+	r.nextRound()
 	starts := r.doors(l, link.From, link.To, leaving)
 	least := unreached
 	for _, d := range starts {
@@ -988,6 +1013,7 @@ func (r *router) draw(l graph.LinkIndex) error {
 			r.queue.push(spent+ahead(x, y, d.out), s)
 		}
 	}
+	nextHaste := r.patience
 	for n := 0; r.queue.size > 0; n++ {
 		r.searched++
 		if n%4096 == 0 {
@@ -995,29 +1021,30 @@ func (r *router) draw(l graph.LinkIndex) error {
 				return err
 			}
 		}
-		if n > 0 && n%r.patience == 0 && haste < maxHaste {
+		if n == nextHaste && haste < maxHaste {
+			nextHaste += r.patience
 			haste *= 4
 			waiting := r.queue.unordered()
 			least := unreached
 			for _, s := range waiting {
-				least = min(least, r.best[s].dist+aheadOf(s))
+				least = min(least, r.best[s]+aheadOf(s))
 			}
 			r.queue.reset(least)
 			for _, s := range waiting {
-				r.queue.push(r.best[s].dist+aheadOf(s), s)
+				r.queue.push(r.best[s]+aheadOf(s), s)
 			}
 		}
 		e := r.queue.pop()
 		s := e.state()
 		c, h := s.split()
 		x, y := r.place(c)
-		d := r.best[s].dist
+		d := r.best[s]
 		if e.estimate() > d+ahead(x, y, h) {
 			continue
 		}
-		begins := r.best[s].from == noState
+		begins := r.reached[s].from() == noState
 		if r.cells[c].owner == link.To && !begins {
-			if _, ok := goal(c, h); ok {
+			if _, ok := r.goal(goals, c, h); ok {
 				r.record(l, r.trace(s))
 				return nil
 			}
@@ -1055,7 +1082,7 @@ func (r *router) draw(l graph.LinkIndex) error {
 				g, arrives := door{}, false
 				o := there.owner
 				if o == link.To {
-					g, arrives = goal(to, turn)
+					g, arrives = r.goal(goals, to, turn)
 				}
 				if !arrives && o != graph.NoItem && !r.open[o] {
 					break
@@ -1093,11 +1120,12 @@ func (r *router) draw(l graph.LinkIndex) error {
 
 // improve records a way to a state, and reports whether it is cheaper than the known one.
 func (r *router) improve(s, from state, d cost) bool {
-	b := &r.best[s]
-	if b.round == r.round && b.dist <= d {
+	b := &r.reached[s]
+	if *b&^predecessorMask == r.round && r.best[s] <= d {
 		return false
 	}
-	*b = reached{d, from, r.round}
+	r.best[s] = d
+	*b = r.round | reached(from+1)
 	return true
 }
 
@@ -1106,7 +1134,7 @@ func (r *router) trace(s state) []step {
 	var after arms
 	for s != noState {
 		c, h := s.split()
-		from := r.best[s].from
+		from := r.reached[s].from()
 		if from == noState {
 			path = append(path, step{c, after})
 			break

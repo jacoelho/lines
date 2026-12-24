@@ -1,0 +1,32 @@
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/internal/layout/route
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+                  │ /workspace/scratch/07d6925c9e28/lines/docs/performance/data/round2/routing/before.txt │ /workspace/scratch/07d6925c9e28/lines/docs/performance/data/round2/routing/after.txt │
+                  │                                        sec/op                                         │                            sec/op                              vs base               │
+Route/fan_in/25                                                                              27.38m ± 17%                                                    24.35m ± 10%  -11.05% (p=0.004 n=6)
+Route/fan_in/100                                                                              4.841 ±  8%                                                     3.941 ±  5%  -18.60% (p=0.002 n=6)
+Route/network/200                                                                             1.304 ± 15%                                                     1.037 ± 24%  -20.51% (p=0.015 n=6)
+geomean                                                                                      557.1m                                                          463.4m        -16.82%
+
+                  │ /workspace/scratch/07d6925c9e28/lines/docs/performance/data/round2/routing/before.txt │ /workspace/scratch/07d6925c9e28/lines/docs/performance/data/round2/routing/after.txt │
+                  │                                       states/op                                       │                          states/op                            vs base                │
+Route/fan_in/25                                                                               140.5k ± 0%                                                    140.5k ± 0%       ~ (p=1.000 n=6) ¹
+Route/fan_in/100                                                                              23.30M ± 0%                                                    23.30M ± 0%       ~ (p=1.000 n=6) ¹
+Route/network/200                                                                             7.371M ± 0%                                                    7.371M ± 0%       ~ (p=1.000 n=6) ¹
+geomean                                                                                       2.890M                                                         2.890M       +0.00%
+¹ all samples are equal
+
+                  │ /workspace/scratch/07d6925c9e28/lines/docs/performance/data/round2/routing/before.txt │ /workspace/scratch/07d6925c9e28/lines/docs/performance/data/round2/routing/after.txt │
+                  │                                         B/op                                          │                             B/op                               vs base               │
+Route/fan_in/25                                                                              1.960Mi ± 0%                                                    1.711Mi ± 0%  -12.70% (p=0.002 n=6)
+Route/fan_in/100                                                                             15.61Mi ± 0%                                                    14.06Mi ± 0%   -9.95% (p=0.002 n=6)
+Route/network/200                                                                            18.97Mi ± 0%                                                    16.77Mi ± 0%  -11.62% (p=0.002 n=6)
+geomean                                                                                      8.343Mi                                                         7.389Mi       -11.43%
+
+                  │ /workspace/scratch/07d6925c9e28/lines/docs/performance/data/round2/routing/before.txt │ /workspace/scratch/07d6925c9e28/lines/docs/performance/data/round2/routing/after.txt │
+                  │                                       allocs/op                                       │                           allocs/op                             vs base              │
+Route/fan_in/25                                                                                812.0 ± 0%                                                       818.0 ± 0%  +0.74% (p=0.002 n=6)
+Route/fan_in/100                                                                              5.073k ± 0%                                                      5.081k ± 0%  +0.16% (p=0.002 n=6)
+Route/network/200                                                                             13.47k ± 0%                                                      13.48k ± 0%  +0.08% (p=0.002 n=6)
+geomean                                                                                       3.815k                                                           3.827k       +0.33%
