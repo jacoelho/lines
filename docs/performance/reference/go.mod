@@ -1,4 +1,4 @@
-module lines-layout-comparison
+module github.com/jacoelho/lines/docs/performance/reference
 
 go 1.27.5
 
