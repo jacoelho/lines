@@ -1,0 +1,42 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+                       │ before.txt  │             after.txt              │
+                       │   sec/op    │   sec/op     vs base               │
+Render/free/100-3         1.127 ± 0%    1.162 ± 2%  +3.12% (p=0.000 n=12)
+Render/free/200-3        826.5m ± 1%   841.7m ± 5%  +1.84% (p=0.001 n=12)
+Render/down/100-3        913.7m ± 0%   957.2m ± 3%  +4.75% (p=0.001 n=12)
+Render/down/200-3        613.8m ± 1%   624.9m ± 1%  +1.82% (p=0.004 n=12)
+Topology/fan_in/25-3     110.6m ± 1%   111.3m ± 1%       ~ (p=0.114 n=12)
+Topology/layered/100-3   26.08m ± 1%   26.51m ± 2%  +1.63% (p=0.020 n=12)
+Topology/chain/25-3      589.3µ ± 4%   567.7µ ± 2%  -3.66% (p=0.045 n=12)
+OwnContainer/10-3        614.2µ ± 7%   627.3µ ± 3%       ~ (p=0.551 n=12)
+OwnContainer/40-3        10.30m ± 2%   10.57m ± 1%  +2.58% (p=0.024 n=12)
+geomean                  56.23m        57.14m       +1.62%
+
+                       │  before.txt  │              after.txt              │
+                       │     B/op     │     B/op      vs base               │
+Render/free/100-3        51.45Mi ± 0%   51.43Mi ± 0%  -0.05% (p=0.000 n=12)
+Render/free/200-3        57.35Mi ± 0%   57.33Mi ± 0%  -0.03% (p=0.000 n=12)
+Render/down/100-3        49.89Mi ± 0%   49.87Mi ± 0%  -0.04% (p=0.000 n=12)
+Render/down/200-3        31.14Mi ± 0%   31.13Mi ± 0%  -0.02% (p=0.000 n=12)
+Topology/fan_in/25-3     7.366Mi ± 0%   7.356Mi ± 0%  -0.14% (p=0.000 n=12)
+Topology/layered/100-3   10.13Mi ± 0%   10.13Mi ± 0%  -0.05% (p=0.000 n=12)
+Topology/chain/25-3      1.375Mi ± 0%   1.372Mi ± 0%  -0.22% (p=0.000 n=12)
+OwnContainer/10-3        887.7Ki ± 0%   886.3Ki ± 0%  -0.16% (p=0.000 n=12)
+OwnContainer/40-3        6.059Mi ± 0%   6.052Mi ± 0%  -0.11% (p=0.000 n=12)
+geomean                  11.06Mi        11.05Mi       -0.09%
+
+                       │ before.txt  │             after.txt              │
+                       │  allocs/op  │  allocs/op   vs base               │
+Render/free/100-3        81.99k ± 0%   81.98k ± 0%  -0.01% (p=0.000 n=12)
+Render/free/200-3        116.7k ± 0%   116.7k ± 0%       ~ (p=0.090 n=12)
+Render/down/100-3        158.2k ± 0%   158.2k ± 0%  -0.01% (p=0.000 n=12)
+Render/down/200-3        150.3k ± 0%   150.3k ± 0%       ~ (p=0.519 n=12)
+Topology/fan_in/25-3     9.367k ± 0%   9.361k ± 0%  -0.06% (p=0.000 n=12)
+Topology/layered/100-3   53.38k ± 0%   53.38k ± 0%  -0.01% (p=0.000 n=12)
+Topology/chain/25-3      5.781k ± 0%   5.779k ± 0%  -0.03% (p=0.000 n=12)
+OwnContainer/10-3        3.031k ± 0%   3.029k ± 0%  -0.07% (p=0.000 n=12)
+OwnContainer/40-3        10.87k ± 0%   10.87k ± 0%  -0.04% (p=0.000 n=12)
+geomean                  30.32k        30.31k       -0.03%

@@ -1,0 +1,408 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkRender/free/100-3         	       1	1122838125 ns/op	53953184 B/op	   81988 allocs/op
+BenchmarkRender/free/200-3         	       1	 827436209 ns/op	60135944 B/op	  116656 allocs/op
+BenchmarkRender/down/100-3         	       1	 902495750 ns/op	52308864 B/op	  158221 allocs/op
+BenchmarkRender/down/200-3         	       1	 611472875 ns/op	32649216 B/op	  150338 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/fan_in/25-3         	       3	 109375708 ns/op	 7726096 B/op	    9369 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/layered/100-3         	      10	  25756771 ns/op	10626284 B/op	   53380 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/chain/25-3         	     100	    547942 ns/op	 1442062 B/op	    5781 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkOwnContainer/10-3         	      20	    596835 ns/op	  909032 B/op	    3030 allocs/op
+BenchmarkOwnContainer/40-3         	      20	   9999827 ns/op	 6353216 B/op	   10871 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkRender/free/100-3         	       1	1118882292 ns/op	53953184 B/op	   81988 allocs/op
+BenchmarkRender/free/200-3         	       1	 828499333 ns/op	60135152 B/op	  116651 allocs/op
+BenchmarkRender/down/100-3         	       1	 910786042 ns/op	52309328 B/op	  158225 allocs/op
+BenchmarkRender/down/200-3         	       1	 614056959 ns/op	32649696 B/op	  150339 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/fan_in/25-3         	       3	 109889014 ns/op	 7724218 B/op	    9367 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/layered/100-3         	      10	  26014458 ns/op	10625778 B/op	   53379 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/chain/25-3         	     100	    552745 ns/op	 1441982 B/op	    5781 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkOwnContainer/10-3         	      20	    637485 ns/op	  909006 B/op	    3031 allocs/op
+BenchmarkOwnContainer/40-3         	      20	  10172231 ns/op	 6352916 B/op	   10871 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkRender/free/100-3         	       1	1126162417 ns/op	53953296 B/op	   81989 allocs/op
+BenchmarkRender/free/200-3         	       1	 828588125 ns/op	60136296 B/op	  116660 allocs/op
+BenchmarkRender/down/100-3         	       1	 912169500 ns/op	52315176 B/op	  158231 allocs/op
+BenchmarkRender/down/200-3         	       1	 599839292 ns/op	32648864 B/op	  150338 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/fan_in/25-3         	       3	 108651250 ns/op	 7724082 B/op	    9366 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/layered/100-3         	      10	  25758725 ns/op	10626419 B/op	   53381 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/chain/25-3         	     100	    614092 ns/op	 1442227 B/op	    5782 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkOwnContainer/10-3         	      20	    630223 ns/op	  908983 B/op	    3030 allocs/op
+BenchmarkOwnContainer/40-3         	      20	  10168029 ns/op	 6352992 B/op	   10871 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkRender/free/100-3         	       1	1134880167 ns/op	53953264 B/op	   81988 allocs/op
+BenchmarkRender/free/200-3         	       1	 834081500 ns/op	60135648 B/op	  116656 allocs/op
+BenchmarkRender/down/100-3         	       1	 916907917 ns/op	52311064 B/op	  158230 allocs/op
+BenchmarkRender/down/200-3         	       1	 611623208 ns/op	32649424 B/op	  150339 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/fan_in/25-3         	       3	 110908403 ns/op	 7724242 B/op	    9366 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/layered/100-3         	      10	  26077858 ns/op	10625786 B/op	   53380 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/chain/25-3         	     100	    613600 ns/op	 1441973 B/op	    5781 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkOwnContainer/10-3         	      20	    654648 ns/op	  909076 B/op	    3031 allocs/op
+BenchmarkOwnContainer/40-3         	      20	  10508248 ns/op	 6352848 B/op	   10871 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkRender/free/100-3         	       1	1130159541 ns/op	53953296 B/op	   81989 allocs/op
+BenchmarkRender/free/200-3         	       1	 827157958 ns/op	60136016 B/op	  116655 allocs/op
+BenchmarkRender/down/100-3         	       1	 908750792 ns/op	52308752 B/op	  158220 allocs/op
+BenchmarkRender/down/200-3         	       1	 608859750 ns/op	32648608 B/op	  150335 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/fan_in/25-3         	       3	 110169764 ns/op	 7726176 B/op	    9368 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/layered/100-3         	      10	  26085954 ns/op	10626184 B/op	   53382 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/chain/25-3         	     100	    591064 ns/op	 1442164 B/op	    5782 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkOwnContainer/10-3         	      20	    582933 ns/op	  909192 B/op	    3031 allocs/op
+BenchmarkOwnContainer/40-3         	      20	  10105506 ns/op	 6352835 B/op	   10870 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkRender/free/100-3         	       1	1130361208 ns/op	53953200 B/op	   81988 allocs/op
+BenchmarkRender/free/200-3         	       1	 825851084 ns/op	60135280 B/op	  116653 allocs/op
+BenchmarkRender/down/100-3         	       1	 914567458 ns/op	52310096 B/op	  158227 allocs/op
+BenchmarkRender/down/200-3         	       1	 607268916 ns/op	32649328 B/op	  150339 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/fan_in/25-3         	       3	 110569389 ns/op	 7724016 B/op	    9366 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/layered/100-3         	      10	  25748717 ns/op	10626243 B/op	   53380 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/chain/25-3         	     100	    586782 ns/op	 1442085 B/op	    5781 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkOwnContainer/10-3         	      20	    603965 ns/op	  909113 B/op	    3031 allocs/op
+BenchmarkOwnContainer/40-3         	      20	  10273902 ns/op	 6352886 B/op	   10870 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkRender/free/100-3         	       1	1126656083 ns/op	53953312 B/op	   81989 allocs/op
+BenchmarkRender/free/200-3         	       1	 819361959 ns/op	60135616 B/op	  116655 allocs/op
+BenchmarkRender/down/100-3         	       1	 909396583 ns/op	52310792 B/op	  158230 allocs/op
+BenchmarkRender/down/200-3         	       1	 619066375 ns/op	32648992 B/op	  150336 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/fan_in/25-3         	       3	 110730042 ns/op	 7723762 B/op	    9364 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/layered/100-3         	      10	  26260129 ns/op	10626192 B/op	   53382 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/chain/25-3         	     100	    587439 ns/op	 1442057 B/op	    5781 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkOwnContainer/10-3         	      20	    615215 ns/op	  908985 B/op	    3030 allocs/op
+BenchmarkOwnContainer/40-3         	      20	  10371921 ns/op	 6353190 B/op	   10871 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkRender/free/100-3         	       1	1123239459 ns/op	53953296 B/op	   81989 allocs/op
+BenchmarkRender/free/200-3         	       1	 820295584 ns/op	60135576 B/op	  116654 allocs/op
+BenchmarkRender/down/100-3         	       1	 917201125 ns/op	52309744 B/op	  158224 allocs/op
+BenchmarkRender/down/200-3         	       1	 614867584 ns/op	32649024 B/op	  150337 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/fan_in/25-3         	       3	 110934056 ns/op	 7724125 B/op	    9366 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/layered/100-3         	      10	  26121071 ns/op	10626336 B/op	   53380 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/chain/25-3         	     100	    601315 ns/op	 1442031 B/op	    5781 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkOwnContainer/10-3         	      20	    604698 ns/op	  909314 B/op	    3031 allocs/op
+BenchmarkOwnContainer/40-3         	      20	  10444998 ns/op	 6352838 B/op	   10870 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkRender/free/100-3         	       1	1125159959 ns/op	53953280 B/op	   81989 allocs/op
+BenchmarkRender/free/200-3         	       1	 824263166 ns/op	60136376 B/op	  116662 allocs/op
+BenchmarkRender/down/100-3         	       1	 912930167 ns/op	52308944 B/op	  158221 allocs/op
+BenchmarkRender/down/200-3         	       1	 615097625 ns/op	32649696 B/op	  150339 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/fan_in/25-3         	       3	 110496528 ns/op	 7725904 B/op	    9368 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/layered/100-3         	      10	  26008396 ns/op	10625812 B/op	   53379 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/chain/25-3         	     100	    579218 ns/op	 1442059 B/op	    5782 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkOwnContainer/10-3         	      20	    613121 ns/op	  909032 B/op	    3031 allocs/op
+BenchmarkOwnContainer/40-3         	      20	  10272671 ns/op	 6353064 B/op	   10871 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkRender/free/100-3         	       1	1127212084 ns/op	53953408 B/op	   81990 allocs/op
+BenchmarkRender/free/200-3         	       1	 820074292 ns/op	60135392 B/op	  116653 allocs/op
+BenchmarkRender/down/100-3         	       1	 914713209 ns/op	52309296 B/op	  158225 allocs/op
+BenchmarkRender/down/200-3         	       1	 613514334 ns/op	32648560 B/op	  150336 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/fan_in/25-3         	       3	 110785361 ns/op	 7724040 B/op	    9365 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/layered/100-3         	      10	  26093146 ns/op	10626100 B/op	   53381 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/chain/25-3         	     100	    586316 ns/op	 1441976 B/op	    5781 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkOwnContainer/10-3         	      20	    601692 ns/op	  908972 B/op	    3030 allocs/op
+BenchmarkOwnContainer/40-3         	      20	  10331015 ns/op	 6353009 B/op	   10871 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkRender/free/100-3         	       1	1130892875 ns/op	53953216 B/op	   81989 allocs/op
+BenchmarkRender/free/200-3         	       1	 818761458 ns/op	60135896 B/op	  116656 allocs/op
+BenchmarkRender/down/100-3         	       1	 954107625 ns/op	52309408 B/op	  158221 allocs/op
+BenchmarkRender/down/200-3         	       1	 776687500 ns/op	32649088 B/op	  150340 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/fan_in/25-3         	       3	 151221750 ns/op	 7724365 B/op	    9367 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/layered/100-3         	      10	  41154229 ns/op	10626412 B/op	   53381 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/chain/25-3         	     100	   1136980 ns/op	 1441965 B/op	    5781 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkOwnContainer/10-3         	      20	   1104454 ns/op	  908907 B/op	    3030 allocs/op
+BenchmarkOwnContainer/40-3         	      20	  16384735 ns/op	 6353448 B/op	   10872 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkRender/free/100-3         	       1	1488703250 ns/op	53953632 B/op	   81992 allocs/op
+BenchmarkRender/free/200-3         	       1	1050278666 ns/op	60134784 B/op	  116651 allocs/op
+BenchmarkRender/down/100-3         	       1	1189210666 ns/op	52310608 B/op	  158229 allocs/op
+BenchmarkRender/down/200-3         	       1	 826791750 ns/op	32649728 B/op	  150339 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/fan_in/25-3         	       3	 143246694 ns/op	 7724594 B/op	    9367 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/layered/100-3         	      10	  40439429 ns/op	10626117 B/op	   53381 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkTopology/chain/25-3         	     100	   1417781 ns/op	 1441940 B/op	    5781 allocs/op
+PASS
+goos: darwin
+goarch: arm64
+pkg: github.com/jacoelho/lines/flowchart
+cpu: Apple M2 Max
+BenchmarkOwnContainer/10-3         	      20	    739402 ns/op	  909097 B/op	    3031 allocs/op
+BenchmarkOwnContainer/40-3         	      20	  15604308 ns/op	 6352968 B/op	   10871 allocs/op
+PASS

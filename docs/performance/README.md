@@ -2,7 +2,7 @@
 
 Date: 24 December 2026. Baseline: [`2fa3c1f62549e42a9a350c9b7eec02039fb34036`](https://github.com/jacoelho/lines/tree/2fa3c1f62549e42a9a350c9b7eec02039fb34036).
 
-The [second optimisation round](ROUND2.md) builds on this patch with exact queue batching, distance-table reuse, equivalent haste triggers and smaller predecessor metadata. The measurements below remain the original experiment; the second report compares against the first patch and adds a broader equivalence corpus.
+The [second optimisation round](ROUND2.md) builds on this patch with exact queue batching, distance tables (removed later), equivalent haste triggers and smaller predecessor metadata. The measurements below remain the original experiment; the second report compares against the first patch and adds a broader equivalence corpus.
 
 ## What makes the library slow
 
@@ -41,7 +41,7 @@ Work also changes at explicit thresholds. Graphs above 250 links try one spread;
 ## Changes retained
 
 1. **Reuse routing for an identical placement within a layout call.** `internal/layout/reuse.go` compares exact rectangle slices. A concurrent duplicate waits for the first result; distinct placements still run independently. Keys are copied before coordinate trimming, results are immutable after publication, cancellation is honoured, and the cache is bounded to 32 unique placements. No cache survives the call.
-2. **Index target doors by cell.** The added `int32` occupies existing padding in `square`, so the grid cell remains 24 bytes. Duplicate doors preserve the original last-door-wins rule, including a last door whose heading does not match. Indices are cleared on every search exit.
+2. **Index target doors by cell.** The added `int32` occupies existing padding in `square`, so the grid cell remains 24 bytes. Duplicate doors preserve the original last-door-wins rule, including a last door whose heading does not match. Indices are cleared on every search exit. A container owns the cells inside it, so an edge from a box to its own container looks up a door at each of them; `BenchmarkOwnContainer` covers this case.
 3. **Expand the benchmark coverage.** Public rendering benchmarks now distinguish simple diagrams, chains, fan-in, fan-out, regular layered graphs and terminal width fitting. Direct routing benchmarks report `states/op` separately from placement, seed selection and rendering.
 4. **Provide reproducible comparisons.** The snapshot command checks complete SVG and terminal results. The separate reference module pins D2 and measures layout APIs without CLI startup, font measurement or encoding. Core dependencies are unchanged.
 
