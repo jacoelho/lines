@@ -12,25 +12,25 @@ import (
 	"golang.org/x/image/font/gofont/goregular"
 	"golang.org/x/image/font/opentype"
 
-	"github.com/jacoelho/lines"
-	"github.com/jacoelho/lines/flowchart"
-	"github.com/jacoelho/lines/svg"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/flowchart"
+	"github.com/jacoelho/lines/render/svg"
 )
 
 func TestDirectedFlowchartIsPlacedInLayersAndRoutedInRightAngles(t *testing.T) {
 	d := flowchart.Diagram{
-		Direction: lines.Down,
+		Direction: diagram.Down,
 		Nodes:     []flowchart.Node{{ID: "API"}, {ID: "api"}, {ID: "db"}, {ID: "log"}},
 		Edges:     []flowchart.Edge{{From: "api", To: "db", Label: "calls"}, {From: "api", To: "log"}},
 	}
-	m := lines.Medium{
-		Measure: func(text string, _ lines.TextRole) lines.Size {
-			return lines.Size{Width: utf8.RuneCountInString(text), Height: 1}
+	m := diagram.Medium{
+		Measure: func(text string, _ diagram.TextRole) diagram.Size {
+			return diagram.Size{Width: utf8.RuneCountInString(text), Height: 1}
 		},
-		Gap:     lines.Size{Width: 4, Height: 2},
-		Padding: lines.Size{Width: 1, Height: 1},
+		Gap:     diagram.Size{Width: 4, Height: 2},
+		Padding: diagram.Size{Width: 1, Height: 1},
 	}
-	s := arrange(t, d, m, lines.Options{})
+	s := arrange(t, d, m, diagram.Options{})
 
 	if len(s.Boxes) != 4 {
 		t.Errorf("scene has %d boxes, want 4: %+v", len(s.Boxes), s.Boxes)
@@ -75,7 +75,7 @@ func TestDirectedFlowchartIsPlacedInLayersAndRoutedInRightAngles(t *testing.T) {
 	}
 }
 
-func textOf(s lines.Scene, owner string) string {
+func textOf(s diagram.Scene, owner string) string {
 	var lines []string
 	for _, text := range s.Texts {
 		if text.Owner == owner {
@@ -88,7 +88,7 @@ func textOf(s lines.Scene, owner string) string {
 func TestLabelsAreEscapedAndElementsKeepTheirIDsInSVG(t *testing.T) {
 	labels := map[string]string{"api": "<script>alert(1)</script>", "db": `A & "B"`}
 	d := flowchart.Diagram{
-		Direction: lines.Down,
+		Direction: diagram.Down,
 		Nodes:     []flowchart.Node{{ID: "api", Label: labels["api"]}, {ID: "db", Label: labels["db"]}},
 		Edges:     []flowchart.Edge{{ID: "calls", From: "api", To: "db"}, {From: "api", To: "db"}, {From: "api", To: "db"}},
 	}

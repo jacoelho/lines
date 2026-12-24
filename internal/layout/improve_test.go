@@ -8,14 +8,14 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/internal/layout/graph"
 	"github.com/jacoelho/lines/internal/layout/place"
 	"github.com/jacoelho/lines/internal/layout/route"
 )
 
 func randomProblem(r *rand.Rand, gap graph.Size) *graph.Problem {
-	p := &graph.Problem{Gap: gap, Direction: []lines.Direction{lines.Free, lines.Down, lines.Right}[r.IntN(3)]}
+	p := &graph.Problem{Gap: gap, Direction: []diagram.Direction{diagram.Free, diagram.Down, diagram.Right}[r.IntN(3)]}
 	containers := r.IntN(3)
 	for i := range containers {
 		parent := graph.NoItem
@@ -90,7 +90,7 @@ func TestImprovementsTakeOutBendsAndKeepTheArrangement(t *testing.T) {
 				improved++
 				old, now := measure(p, before), measure(p, after)
 				for _, w := range now.defects {
-					if !slices.ContainsFunc(old.defects, func(o lines.Warning) bool { return o.Defect == w.Defect && slices.Equal(o.IDs, w.IDs) }) {
+					if !slices.ContainsFunc(old.defects, func(o diagram.Warning) bool { return o.Defect == w.Defect && slices.Equal(o.IDs, w.IDs) }) {
 						t.Errorf("seed %d: the drawing has the new defect %+v", seed, w)
 					}
 				}
@@ -138,8 +138,8 @@ func checkBoxes(t *testing.T, seed uint64, p *graph.Problem, before, after Drawi
 			}
 		}
 		x, first := before.Rects[i], before.Rects[0]
-		if p.Direction == lines.Down && (a.Height != x.Height || a.Y-after.Rects[0].Y != x.Y-first.Y) ||
-			p.Direction == lines.Right && (a.Width != x.Width || a.X-after.Rects[0].X != x.X-first.X) {
+		if p.Direction == diagram.Down && (a.Height != x.Height || a.Y-after.Rects[0].Y != x.Y-first.Y) ||
+			p.Direction == diagram.Right && (a.Width != x.Width || a.X-after.Rects[0].X != x.X-first.X) {
 			t.Errorf("seed %d: %s left its layer, from %+v to %+v", seed, it.ID, x, a)
 		}
 	}
@@ -212,23 +212,23 @@ func TestTextsStayWhereLinksKeepTheirWays(t *testing.T) {
 }
 
 func TestImprovementsAddNoDefectOrOverlap(t *testing.T) {
-	hidden := func(owner string) lines.Warning {
-		return lines.Warning{Defect: lines.TextHidden, IDs: []string{owner, "box"}}
+	hidden := func(owner string) diagram.Warning {
+		return diagram.Warning{Defect: diagram.TextHidden, IDs: []string{owner, "box"}}
 	}
-	over := func(other string) lines.Warning {
-		return lines.Warning{Defect: lines.EdgesOverlap, IDs: []string{"a", other}}
+	over := func(other string) diagram.Warning {
+		return diagram.Warning{Defect: diagram.EdgesOverlap, IDs: []string{"a", other}}
 	}
-	before := quality{defects: []lines.Warning{hidden("a")}, overlaps: []lines.Warning{over("b")}, bends: 4, sum: 100}
+	before := quality{defects: []diagram.Warning{hidden("a")}, overlaps: []diagram.Warning{over("b")}, bends: 4, sum: 100}
 	for name, c := range map[string]struct {
-		defects, overlaps []lines.Warning
+		defects, overlaps []diagram.Warning
 		want              bool
 	}{
-		"same defect":       {[]lines.Warning{hidden("a")}, nil, true},
+		"same defect":       {[]diagram.Warning{hidden("a")}, nil, true},
 		"no defect":         {nil, nil, true},
-		"another defect":    {[]lines.Warning{hidden("b")}, nil, false},
-		"same defect twice": {[]lines.Warning{hidden("a"), hidden("a")}, nil, false},
-		"another overlap":   {nil, []lines.Warning{over("c")}, true},
-		"more overlaps":     {nil, []lines.Warning{over("b"), over("c")}, false},
+		"another defect":    {[]diagram.Warning{hidden("b")}, nil, false},
+		"same defect twice": {[]diagram.Warning{hidden("a"), hidden("a")}, nil, false},
+		"another overlap":   {nil, []diagram.Warning{over("c")}, true},
+		"more overlaps":     {nil, []diagram.Warning{over("b"), over("c")}, false},
 	} {
 		after := quality{defects: c.defects, overlaps: c.overlaps, bends: 2, sum: 90}
 		if got := after.improves(before); got != c.want {
@@ -242,7 +242,7 @@ func TestImprovementStopsWhenCancelled(t *testing.T) {
 		return graph.Item{ID: id, Parent: graph.NoItem, Size: graph.Size{Width: 60, Height: 48}}
 	}
 	p := &graph.Problem{
-		Items: []graph.Item{leaf("a"), leaf("b"), leaf("c")}, Direction: lines.Right, Gap: graph.Size{Width: 24, Height: 24},
+		Items: []graph.Item{leaf("a"), leaf("b"), leaf("c")}, Direction: diagram.Right, Gap: graph.Size{Width: 24, Height: 24},
 		Links: []graph.Link{{ID: "ab", From: 0, To: 1}, {ID: "ac", From: 0, To: 2}},
 	}
 	d := drawn(t, p)

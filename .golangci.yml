@@ -162,7 +162,7 @@ linters:
         - empty
         - stdlib
         - generic
-        - github\.com/jacoelho/lines\.Diagram
+        - github\.com/jacoelho/lines/diagram\.Diagram
         - golang\.org/x/image/font\.Face
 
     dupl:

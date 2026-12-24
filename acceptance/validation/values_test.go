@@ -5,17 +5,17 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/jacoelho/lines"
-	"github.com/jacoelho/lines/class"
-	"github.com/jacoelho/lines/entity"
-	"github.com/jacoelho/lines/flowchart"
-	"github.com/jacoelho/lines/sequence"
-	"github.com/jacoelho/lines/state"
-	"github.com/jacoelho/lines/terminal"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/class"
+	"github.com/jacoelho/lines/diagram/entity"
+	"github.com/jacoelho/lines/diagram/flowchart"
+	"github.com/jacoelho/lines/diagram/sequence"
+	"github.com/jacoelho/lines/diagram/state"
+	"github.com/jacoelho/lines/render/terminal"
 )
 
 func TestElementWithoutAnIDIsRefused(t *testing.T) {
-	for name, d := range map[string]lines.Diagram{
+	for name, d := range map[string]diagram.Diagram{
 		"flowchart": flowchart.Diagram{Nodes: []flowchart.Node{{Label: "x"}}},
 		"container": flowchart.Diagram{Containers: []flowchart.Container{{Label: "x"}}},
 		"class":     class.Diagram{Classes: []class.Class{{Label: "x"}}},
@@ -23,7 +23,7 @@ func TestElementWithoutAnIDIsRefused(t *testing.T) {
 		"state":     state.Diagram{States: []state.State{{Label: "x"}}},
 		"sequence":  sequence.Diagram{Participants: []sequence.Participant{{Label: "x"}}},
 	} {
-		_, err := d.Arrange(t.Context(), imageMedium(), lines.Options{})
+		_, err := d.Arrange(t.Context(), imageMedium(), diagram.Options{})
 		invalidError(t, name, err)
 	}
 }
@@ -31,21 +31,21 @@ func TestElementWithoutAnIDIsRefused(t *testing.T) {
 func TestMediumThatCannotMeasureTextIsRefused(t *testing.T) {
 	m := imageMedium()
 	m.Measure = nil
-	for name, d := range map[string]lines.Diagram{
+	for name, d := range map[string]diagram.Diagram{
 		"flowchart": flowchart.Diagram{Nodes: []flowchart.Node{{ID: "a"}}},
 		"sequence":  sequence.Diagram{Participants: []sequence.Participant{{ID: "a"}}},
 	} {
-		_, err := d.Arrange(t.Context(), m, lines.Options{})
+		_, err := d.Arrange(t.Context(), m, diagram.Options{})
 		invalidError(t, name, err)
 	}
 }
 
 func TestMediumWithoutRoomForLinesIsRefused(t *testing.T) {
 	d := flowchart.Diagram{Nodes: []flowchart.Node{{ID: "a"}}, Edges: []flowchart.Edge{{From: "a", To: "a"}}}
-	for _, gap := range []lines.Size{{}, {Width: 24}, {Height: 24}, {Width: -4, Height: 24}, {Width: 1, Height: 1}} {
+	for _, gap := range []diagram.Size{{}, {Width: 24}, {Height: 24}, {Width: -4, Height: 24}, {Width: 1, Height: 1}} {
 		m := imageMedium()
 		m.Gap = gap
-		_, err := d.Arrange(t.Context(), m, lines.Options{})
+		_, err := d.Arrange(t.Context(), m, diagram.Options{})
 		invalidError(t, fmt.Sprint(gap), err)
 	}
 }
@@ -60,7 +60,7 @@ func TestUnknownValuesAreRefusedAndNameTheirElement(t *testing.T) {
 		return sequence.Diagram{Steps: append([]sequence.Step{message}, s...)}
 	}
 	for name, c := range map[string]struct {
-		diagram lines.Diagram
+		diagram diagram.Diagram
 		id      string
 	}{
 		"direction":           {flowchart.Diagram{Direction: bad, Nodes: nodes}, ""},
@@ -84,7 +84,7 @@ func TestUnknownValuesAreRefusedAndNameTheirElement(t *testing.T) {
 		"frame":               {steps(sequence.Frame{Kind: bad, Sections: []sequence.Section{{}}}), ""},
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, err := c.diagram.Arrange(t.Context(), imageMedium(), lines.Options{})
+			_, err := c.diagram.Arrange(t.Context(), imageMedium(), diagram.Options{})
 			if got := invalidError(t, "Arrange", err); got.ID != c.id {
 				t.Errorf("the error names %q, want %q: %v", got.ID, c.id, err)
 			}
@@ -94,12 +94,12 @@ func TestUnknownValuesAreRefusedAndNameTheirElement(t *testing.T) {
 
 func TestDrawingsTooLargeForMemoryAreRefused(t *testing.T) {
 	const nodes = 3000
-	chain := flowchart.Diagram{Direction: lines.Right, Nodes: []flowchart.Node{{ID: "n0"}}}
+	chain := flowchart.Diagram{Direction: diagram.Right, Nodes: []flowchart.Node{{ID: "n0"}}}
 	for i := range nodes {
 		chain.Nodes = append(chain.Nodes, flowchart.Node{ID: fmt.Sprintf("n%d", i+1)}, flowchart.Node{ID: fmt.Sprintf("alone%d", i)})
 		chain.Edges = append(chain.Edges, flowchart.Edge{From: chain.Nodes[max(0, 2*i-1)].ID, To: fmt.Sprintf("n%d", i+1)})
 	}
-	passing := flowchart.Diagram{Direction: lines.Right, Nodes: chain.Nodes, Edges: slices.Clone(chain.Edges)}
+	passing := flowchart.Diagram{Direction: diagram.Right, Nodes: chain.Nodes, Edges: slices.Clone(chain.Edges)}
 	for range 200 {
 		passing.Edges = append(passing.Edges, flowchart.Edge{From: "n0", To: fmt.Sprintf("n%d", nodes)})
 	}
@@ -107,7 +107,7 @@ func TestDrawingsTooLargeForMemoryAreRefused(t *testing.T) {
 	for i := range 2000 {
 		talk.Steps = append(talk.Steps, sequence.Message{From: fmt.Sprintf("p%d", i), To: fmt.Sprintf("p%d", i+1), Text: "x"})
 	}
-	for name, d := range map[string]lines.Diagram{"long chain": chain, "edges past many layers": passing, "long talk": talk} {
+	for name, d := range map[string]diagram.Diagram{"long chain": chain, "edges past many layers": passing, "long talk": talk} {
 		t.Run(name, func(t *testing.T) {
 			_, err := terminal.Render(t.Context(), d, terminal.Options{})
 			invalidError(t, "terminal.Render", err)

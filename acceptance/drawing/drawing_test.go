@@ -4,8 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/jacoelho/lines"
 	"github.com/jacoelho/lines/acceptance/drawing"
+	"github.com/jacoelho/lines/diagram"
 )
 
 func edge(from, to string, points ...drawing.Point) drawing.Edge {
@@ -62,22 +62,22 @@ func TestNodeAreas(t *testing.T) {
 }
 
 func TestFromScene(t *testing.T) {
-	got := drawing.FromScene(lines.Scene{
-		Size: lines.Size{Width: 500, Height: 500},
-		Boxes: []lines.Box{
-			{ID: "c", Rect: lines.Rect{X: 10, Y: 10, Width: 90, Height: 50}, Shape: lines.Container},
-			{ID: "a", Parent: "c", Rect: lines.Rect{X: 20, Y: 20, Width: 10, Height: 10}},
-			{ID: "a", Rect: lines.Rect{X: 20, Y: 90, Width: 10, Height: 10}},
+	got := drawing.FromScene(diagram.Scene{
+		Size: diagram.Size{Width: 500, Height: 500},
+		Boxes: []diagram.Box{
+			{ID: "c", Rect: diagram.Rect{X: 10, Y: 10, Width: 90, Height: 50}, Shape: diagram.Container},
+			{ID: "a", Parent: "c", Rect: diagram.Rect{X: 20, Y: 20, Width: 10, Height: 10}},
+			{ID: "a", Rect: diagram.Rect{X: 20, Y: 90, Width: 10, Height: 10}},
 		},
-		Lines: []lines.Line{
-			{ID: "a->c", From: "a", To: "c", Points: []lines.Point{{X: 30, Y: 25}, {X: 100, Y: 25}}},
-			{ID: "between", Points: []lines.Point{{X: 50, Y: 10}, {X: 50, Y: 60}}},
+		Lines: []diagram.Line{
+			{ID: "a->c", From: "a", To: "c", Points: []diagram.Point{{X: 30, Y: 25}, {X: 100, Y: 25}}},
+			{ID: "between", Points: []diagram.Point{{X: 50, Y: 10}, {X: 50, Y: 60}}},
 		},
-		Texts: []lines.Text{
-			{Rect: lines.Rect{X: 10, Y: 0, Width: 8, Height: 5}, Lines: []string{"title"}},
-			{Owner: "a", Rect: lines.Rect{X: 21, Y: 91, Width: 8, Height: 8}, Lines: []string{"low"}},
-			{Owner: "a", Rect: lines.Rect{X: 21, Y: 21, Width: 8, Height: 8}, Lines: []string{"high"}},
-			{Owner: "a->c", Rect: lines.Rect{X: 100, Y: 20, Width: 30, Height: 10}, Lines: []string{"calls"}},
+		Texts: []diagram.Text{
+			{Rect: diagram.Rect{X: 10, Y: 0, Width: 8, Height: 5}, Lines: []string{"title"}},
+			{Owner: "a", Rect: diagram.Rect{X: 21, Y: 91, Width: 8, Height: 8}, Lines: []string{"low"}},
+			{Owner: "a", Rect: diagram.Rect{X: 21, Y: 21, Width: 8, Height: 8}, Lines: []string{"high"}},
+			{Owner: "a->c", Rect: diagram.Rect{X: 100, Y: 20, Width: 30, Height: 10}, Lines: []string{"calls"}},
 		},
 	})
 	want := drawing.Drawing{

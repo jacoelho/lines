@@ -4,8 +4,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/jacoelho/lines"
-	"github.com/jacoelho/lines/state"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/state"
 )
 
 // stateContent is what the reader knows about a state, or about a region, which is a box without an ID.
@@ -19,7 +19,7 @@ type stateContent struct {
 
 type stateReader struct {
 	doc       document
-	direction lines.Direction
+	direction diagram.Direction
 	nest      nest[stateContent]
 	note      *openNote
 }
@@ -32,7 +32,7 @@ type openNote struct {
 	statement cursor
 }
 
-func readStates(doc document) (lines.Diagram, error) {
+func readStates(doc document) (diagram.Diagram, error) {
 	r := stateReader{doc: doc, nest: newNest[stateContent](takeStateID, "class")}
 	if err := doc.afterKind.expectEnd(); err != nil {
 		return nil, err

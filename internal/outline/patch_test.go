@@ -3,7 +3,7 @@ package outline_test
 import (
 	"testing"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/internal/outline"
 	"github.com/jacoelho/lines/internal/typeface"
 	"github.com/jacoelho/lines/mermaid"
@@ -18,7 +18,7 @@ func TestLabelInAContainerHasNoPatchOfAnotherColour(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s, err := d.Arrange(t.Context(), outline.Medium(face), lines.Options{})
+	s, err := d.Arrange(t.Context(), outline.Medium(face), diagram.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,10 +35,10 @@ func TestLabelInAContainerHasNoPatchOfAnotherColour(t *testing.T) {
 			if m.Fill.None() || !m.Stroke.None() {
 				continue
 			}
-			if m.Fill.Color() == lines.RGB(0xff, 0xff, 0xff) {
+			if m.Fill.Color() == diagram.RGB(0xff, 0xff, 0xff) {
 				t.Errorf("the edge has a white patch, want the colour of its container")
 			}
-			if m.Fill.Color() == lines.RGB(0xff, 0xee, 0xcc) {
+			if m.Fill.Color() == diagram.RGB(0xff, 0xee, 0xcc) {
 				covers++
 			}
 		}

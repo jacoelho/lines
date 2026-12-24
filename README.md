@@ -4,7 +4,7 @@
 
 ![A flowchart of a web shop, with a decision, a database and a container](docs/images/flowchart.png)
 
-The library is new and has no tagged release, so its API can change.
+The library is at version 0, so its API can change between releases.
 
 ## Install
 
@@ -29,8 +29,8 @@ import (
 	"strings"
 
 	"github.com/jacoelho/lines/mermaid"
-	"github.com/jacoelho/lines/svg"
-	"github.com/jacoelho/lines/terminal"
+	"github.com/jacoelho/lines/render/svg"
+	"github.com/jacoelho/lines/render/terminal"
 )
 
 func main() {
@@ -64,11 +64,11 @@ It prints:
 └──────┘    └─────────┘    └────────┘
 ```
 
-A program can also build the diagram itself. This value is a flowchart with two nodes:
+A program can also build the diagram itself. The types that all diagrams share, such as directions and styles, are in `github.com/jacoelho/lines/diagram`. This value is a flowchart with two nodes:
 
 ```go
 d := flowchart.Diagram{
-	Direction: lines.Right,
+	Direction: diagram.Right,
 	Nodes: []flowchart.Node{
 		{ID: "read", Label: "Read"},
 		{ID: "ok", Label: "Valid?", Shape: flowchart.Diamond},
@@ -82,11 +82,11 @@ image, err := png.Render(ctx, d, png.Options{Scale: 3})
 
 | Diagram | Package | Mermaid keyword |
 | --- | --- | --- |
-| Flowchart | `flowchart` | `flowchart`, `graph` |
-| Sequence | `sequence` | `sequenceDiagram` |
-| Class | `class` | `classDiagram` |
-| State | `state` | `stateDiagram-v2`, `stateDiagram` |
-| Entity relationship | `entity` | `erDiagram` |
+| Flowchart | `diagram/flowchart` | `flowchart`, `graph` |
+| Sequence | `diagram/sequence` | `sequenceDiagram` |
+| Class | `diagram/class` | `classDiagram` |
+| State | `diagram/state` | `stateDiagram-v2`, `stateDiagram` |
+| Entity relationship | `diagram/entity` | `erDiagram` |
 
 ### Sequence
 
@@ -110,16 +110,16 @@ The Mermaid text of each image is beside it in [docs/images](docs/images).
 
 | Package | Result | Notes |
 | --- | --- | --- |
-| `svg` | SVG document | Theme colours are CSS variables that start with `--lines-`. Each node and edge has its ID in `data-id`. |
-| `png` | PNG image | One drawing unit becomes two pixels unless `Scale` says otherwise. |
-| `terminal` | One string for each row | `Width` sets the columns to fit. ASCII characters and colour codes are optional. |
+| `render/svg` | SVG document | Theme colours are CSS variables that start with `--lines-`. Each node and edge has its ID in `data-id`. |
+| `render/png` | PNG image | One drawing unit becomes two pixels unless `Scale` says otherwise. |
+| `render/terminal` | One string for each row | `Width` sets the columns to fit. ASCII characters and colour codes are optional. |
 
 Each output arranges the diagram again for its own text sizes. A terminal drawing that cannot fit `Width` keeps its natural size.
 
 ## Know the limits
 
 - **Mermaid syntax:** `mermaid.Parse` refuses text that it does not support. The error is a `*mermaid.Error` with the line, the column and the statement.
-- **Large graphs:** time depends on the graph's structure and layout direction. Many edges that end at one node can take much longer than a sparse graph with the same number of nodes. See the [performance investigation](docs/performance/README.md) for measured workloads and reference comparisons. The context passed to `Render` can stop the work. A drawing that would need too much memory, such as a chain of thousands of nodes, is refused with a `*lines.InvalidError`.
+- **Large graphs:** time depends on the graph's structure and layout direction. Many edges that end at one node can take much longer than a sparse graph with the same number of nodes. See the [performance investigation](docs/performance/README.md) for measured workloads and reference comparisons. The context passed to `Render` can stop the work. A drawing that would need too much memory, such as a chain of thousands of nodes, is refused with a `*diagram.InvalidError`.
 - **Processors:** the library builds for 64-bit processors only.
 - **Fonts:** Chinese, Japanese and Korean text in a PNG needs a font in `Options.Fonts`. Without one, `png.Render` returns a `*png.GlyphError`.
 - **Layout:** some drawings keep a defect, such as an edge that runs through a box. The result lists each one in `Warnings`.

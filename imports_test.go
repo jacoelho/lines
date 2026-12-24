@@ -47,25 +47,29 @@ func standard(path string) bool {
 }
 
 func TestPackagesImportOnlyWhatTheArchitectureAllows(t *testing.T) {
-	kind := []string{"", "internal/figure", "internal/layout/graph", "internal/validate"}
-	image := []string{"", "internal/outline", "internal/typeface", "golang.org/x/image/"}
+	kind := []string{"diagram", "internal/figure", "internal/layout/graph", "internal/validate"}
+	image := []string{"diagram", "internal/outline", "internal/typeface", "golang.org/x/image/"}
 	allowed := map[string][]string{
-		"":          {},
-		"flowchart": kind, "class": kind, "state": kind, "entity": kind,
-		"sequence": {"", "internal/lettering", "internal/validate"},
-		"mermaid":  {"", "flowchart", "sequence", "class", "state", "entity", "golang.org/x/image/colornames"},
-		"svg":      image, "png": image,
-		"terminal":              {"", "golang.org/x/text/width"},
-		"internal/figure":       {"", "internal/layout", "internal/layout/graph", "internal/lettering", "internal/validate"},
-		"internal/layout":       {"", "internal/layout/graph", "internal/layout/place", "internal/layout/route", "internal/layout/score"},
-		"internal/layout/graph": {""},
-		"internal/layout/place": {"", "internal/layout/graph"},
-		"internal/layout/route": {"", "internal/layout/graph"},
-		"internal/layout/score": {"", "internal/layout/graph"},
-		"internal/outline":      {"", "internal/typeface", "golang.org/x/image/"},
-		"internal/typeface":     {"", "golang.org/x/image/"},
-		"internal/lettering":    {""},
-		"internal/validate":     {""},
+		"":                  {},
+		"diagram":           {},
+		"diagram/flowchart": kind, "diagram/class": kind, "diagram/state": kind, "diagram/entity": kind,
+		"diagram/sequence": {"diagram", "internal/lettering", "internal/validate"},
+		"mermaid": {
+			"diagram", "diagram/flowchart", "diagram/sequence", "diagram/class", "diagram/state", "diagram/entity",
+			"golang.org/x/image/colornames",
+		},
+		"render/svg": image, "render/png": image,
+		"render/terminal":       {"diagram", "golang.org/x/text/width"},
+		"internal/figure":       {"diagram", "internal/layout", "internal/layout/graph", "internal/lettering", "internal/validate"},
+		"internal/layout":       {"diagram", "internal/layout/graph", "internal/layout/place", "internal/layout/route", "internal/layout/score"},
+		"internal/layout/graph": {"diagram"},
+		"internal/layout/place": {"diagram", "internal/layout/graph"},
+		"internal/layout/route": {"diagram", "internal/layout/graph"},
+		"internal/layout/score": {"diagram", "internal/layout/graph"},
+		"internal/outline":      {"diagram", "internal/typeface", "golang.org/x/image/"},
+		"internal/typeface":     {"diagram", "golang.org/x/image/"},
+		"internal/lettering":    {"diagram"},
+		"internal/validate":     {"diagram"},
 	}
 	for name, p := range packages(t) {
 		rule, known := allowed[name]
@@ -85,7 +89,11 @@ func TestPackagesImportOnlyWhatTheArchitectureAllows(t *testing.T) {
 }
 
 func TestTerminalOutputLinksNoFontOrImageCode(t *testing.T) {
-	for _, path := range packages(t)["terminal"].Deps {
+	terminal, found := packages(t)["render/terminal"]
+	if !found {
+		t.Fatal("no package render/terminal")
+	}
+	for _, path := range terminal.Deps {
 		if path == "image" || strings.HasPrefix(path, "image/") || strings.HasPrefix(path, "golang.org/x/image") {
 			t.Errorf("terminal depends on %s", path)
 		}

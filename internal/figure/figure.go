@@ -5,7 +5,7 @@ package figure
 import (
 	"fmt"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/internal/layout/graph"
 	"github.com/jacoelho/lines/internal/validate"
 )
@@ -13,7 +13,7 @@ import (
 // Figure is a diagram without the meaning of its kind.
 type Figure struct {
 	Title     string
-	Direction lines.Direction
+	Direction diagram.Direction
 	Boxes     []Box // by graph.ItemIndex, a container before what it holds
 	Edges     []Edge
 }
@@ -23,11 +23,11 @@ type Box struct {
 	ID        string
 	Parent    graph.ItemIndex
 	Kind      graph.ItemKind
-	Shape     lines.Shape
-	Style     lines.Style
+	Shape     diagram.Shape
+	Style     diagram.Style
 	Sections  []Section // a line separates each from the one before, and an empty one keeps its place
 	Look      Look
-	Direction lines.Direction
+	Direction diagram.Direction
 	Turning   Turning
 	Parts     graph.PartOrder
 	Dividers  Dividers
@@ -37,7 +37,7 @@ type Box struct {
 type Section []Row
 
 // Row is one line of cells in a box. Rows with several cells form columns. A single one is centred, but for
-// lines.MemberText.
+// diagram.MemberText.
 type Row struct {
 	Cells []Cell
 }
@@ -45,7 +45,7 @@ type Row struct {
 // Cell is one text of a row.
 type Cell struct {
 	Text string
-	Role lines.TextRole
+	Role diagram.TextRole
 }
 
 // Look says how the sections of a box are told apart.
@@ -58,10 +58,10 @@ const (
 )
 
 // Label returns the sections of a box with one centred text.
-func Label(text string) []Section { return []Section{{Line(text, lines.LabelText)}} }
+func Label(text string) []Section { return []Section{{Line(text, diagram.LabelText)}} }
 
 // Line returns a row with one text, which is centred unless it is the text of a member.
-func Line(text string, role lines.TextRole) Row { return Row{Cells: []Cell{{text, role}}} }
+func Line(text string, role diagram.TextRole) Row { return Row{Cells: []Cell{{text, role}}} }
 
 // Turning says whether a group or container may lead down instead, so that the figure fits a width.
 type Turning int
@@ -86,8 +86,8 @@ type Edge struct {
 	ID         string
 	From, To   string
 	Flow       graph.Flow
-	Stroke     lines.Stroke
-	Tail, Head lines.Marker
+	Stroke     diagram.Stroke
+	Tail, Head diagram.Marker
 	Texts      []Text
 }
 
@@ -105,7 +105,7 @@ func (f *Figure) Add(b Box) graph.ItemIndex {
 
 // check validates the figure. It returns the index of each box by its ID, and a copy of the edges in which
 // an edge without an ID has a generated one.
-func (f *Figure) check(o lines.Options) (map[string]graph.ItemIndex, []Edge, error) {
+func (f *Figure) check(o diagram.Options) (map[string]graph.ItemIndex, []Edge, error) {
 	if err := validate.EdgeLimit(len(f.Edges), o); err != nil {
 		return nil, nil, err
 	}
@@ -121,10 +121,10 @@ func (f *Figure) check(o lines.Options) (map[string]graph.ItemIndex, []Edge, err
 			continue
 		}
 		if b.ID == "" {
-			return nil, nil, &lines.InvalidError{Reason: "an element has no ID"}
+			return nil, nil, &diagram.InvalidError{Reason: "an element has no ID"}
 		}
 		if _, twice := index[b.ID]; twice {
-			return nil, nil, &lines.InvalidError{ID: b.ID, Reason: "ID is used twice"}
+			return nil, nil, &diagram.InvalidError{ID: b.ID, Reason: "ID is used twice"}
 		}
 		index[b.ID] = graph.ItemIndex(i)
 	}
@@ -142,11 +142,11 @@ func (f *Figure) check(o lines.Options) (map[string]graph.ItemIndex, []Edge, err
 		edges[i] = e
 		for _, end := range []string{e.From, e.To} {
 			if _, ok := index[end]; !ok {
-				return nil, nil, &lines.InvalidError{ID: e.ID, Reason: fmt.Sprintf("no element has the ID %q", end)}
+				return nil, nil, &diagram.InvalidError{ID: e.ID, Reason: fmt.Sprintf("no element has the ID %q", end)}
 			}
 		}
 	}
 	return index, edges, nil
 }
 
-var directions = []lines.Direction{lines.Free, lines.Down, lines.Up, lines.Right, lines.Left}
+var directions = []diagram.Direction{diagram.Free, diagram.Down, diagram.Up, diagram.Right, diagram.Left}

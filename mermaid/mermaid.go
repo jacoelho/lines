@@ -5,7 +5,7 @@ import (
 	"cmp"
 	"fmt"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 )
 
 const (
@@ -51,7 +51,7 @@ func (e *Error) Error() string {
 
 // grammar is what one kind of diagram makes of a document.
 type grammar struct {
-	read    func(document) (lines.Diagram, error)
+	read    func(document) (diagram.Diagram, error)
 	accepts func(setting) bool // settings of the kind alone, nil for none
 }
 
@@ -68,7 +68,7 @@ var grammars = map[string]grammar{
 
 // Parse reads one diagram. Its dynamic type is flowchart.Diagram, sequence.Diagram, class.Diagram,
 // state.Diagram or entity.Diagram. Every error about the text is an *Error.
-func Parse(text string, o Options) (lines.Diagram, error) {
+func Parse(text string, o Options) (diagram.Diagram, error) {
 	src := source(text)
 	if limit := cmp.Or(o.MaxBytes, defaultMaxBytes); len(text) > limit {
 		return nil, src.fail(TooLarge, offset(max(limit, 0)), "")

@@ -190,7 +190,7 @@ Do not silently lower the seed count or search budget to win a benchmark. Those 
 
 ## Reproduce
 
-Create a worktree at the baseline commit and copy the current benchmark files into it, so both revisions run the same workloads:
+Start from a checkout of `ea23f04`, which has the packages at the paths below. Create a worktree at the baseline commit and copy the benchmark files into it, so both revisions run the same workloads:
 
 ```sh
 git worktree add --detach ../lines-before 2fa3c1f62549e42a9a350c9b7eec02039fb34036

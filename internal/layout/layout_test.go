@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/internal/layout/graph"
 )
 
@@ -35,15 +35,15 @@ func TestGraphWithoutDirectionIsRarelyWorseThanInLayers(t *testing.T) {
 	inLayers, worse := 0, 0
 	for seed := range uint64(graphs) {
 		p := randomProblem(rand.New(rand.NewPCG(seed, 7)), graph.Size{Width: 48, Height: 48})
-		p.Direction = lines.Free
+		p.Direction = diagram.Free
 		d, err := Arrange(t.Context(), p, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
 		got, layered := measure(p, d), []quality{}
 		chosen := false
-		for _, flow := range []lines.Direction{lines.Right, lines.Down} {
-			if flow == lines.Right && slices.ContainsFunc(p.Items, func(it graph.Item) bool { return it.LongSides }) {
+		for _, flow := range []diagram.Direction{diagram.Right, diagram.Down} {
+			if flow == diagram.Right && slices.ContainsFunc(p.Items, func(it graph.Item) bool { return it.LongSides }) {
 				continue
 			}
 			q := *p
@@ -78,7 +78,7 @@ func TestGraphWithoutDirectionKeepsToTheWidth(t *testing.T) {
 	fitted := 0
 	for seed := range uint64(60) {
 		p := randomProblem(rand.New(rand.NewPCG(seed+150, 11)), graph.Size{Width: 48, Height: 48})
-		p.Direction = lines.Free
+		p.Direction = diagram.Free
 		natural, err := Arrange(t.Context(), p, nil)
 		if err != nil {
 			t.Fatal(err)
@@ -105,7 +105,7 @@ func TestOneSeedNeedsNoConcurrentUseOfTheMedium(t *testing.T) {
 	var running atomic.Int32
 	for seed := range uint64(20) {
 		p := randomProblem(rand.New(rand.NewPCG(seed, 7)), graph.Size{Width: 48, Height: 48})
-		p.Direction = lines.Free
+		p.Direction = diagram.Free
 		for i := range p.Items {
 			p.Items[i].Slants = func(graph.Size, graph.Point) bool {
 				if running.Add(1) > 1 {

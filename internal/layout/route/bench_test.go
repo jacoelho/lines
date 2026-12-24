@@ -5,7 +5,7 @@ import (
 	"math/rand/v2"
 	"testing"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/internal/layout/graph"
 	"github.com/jacoelho/lines/internal/layout/place"
 	"github.com/jacoelho/lines/internal/layout/route"
@@ -28,7 +28,7 @@ func BenchmarkRoute(b *testing.B) {
 			if err != nil {
 				b.Fatal(err)
 			}
-			flows := make([]lines.Direction, len(c.p.Links))
+			flows := make([]diagram.Direction, len(c.p.Links))
 			for i := range flows {
 				flows[i] = c.p.Direction
 			}
@@ -46,7 +46,7 @@ func BenchmarkRoute(b *testing.B) {
 	}
 }
 
-func routingProblem(nodes int, direction lines.Direction) *graph.Problem {
+func routingProblem(nodes int, direction diagram.Direction) *graph.Problem {
 	p := &graph.Problem{
 		Items:     make([]graph.Item, nodes),
 		Direction: direction,
@@ -64,17 +64,17 @@ func routingProblem(nodes int, direction lines.Direction) *graph.Problem {
 
 // The size counts all nodes, including the shared destination at index zero.
 func routingFanIn(nodes int) *graph.Problem {
-	p := routingProblem(nodes, lines.Right)
+	p := routingProblem(nodes, diagram.Right)
 	for i := 1; i < nodes; i++ {
 		p.Links = append(p.Links, graph.Link{ID: fmt.Sprintf("e%d", i-1), From: graph.ItemIndex(i), To: 0})
 	}
 	return p
 }
 
-// routingNetwork has the edges of network in flowchart/bench_test.go, including its clamped targets,
+// routingNetwork has the edges of network in diagram/flowchart/bench_test.go, including its clamped targets,
 // self-loops and parallel edges.
 func routingNetwork(nodes int) *graph.Problem {
-	p := routingProblem(nodes, lines.Down)
+	p := routingProblem(nodes, diagram.Down)
 	random := rand.New(rand.NewPCG(1, 2))
 	for i := range nodes * 5 / 2 {
 		a := random.IntN(nodes)

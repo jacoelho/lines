@@ -8,8 +8,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/jacoelho/lines"
-	"github.com/jacoelho/lines/flowchart"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/flowchart"
 )
 
 type elementRole int
@@ -24,17 +24,17 @@ type element struct {
 	label     string
 	role      elementRole
 	shape     flowchart.Shape
-	direction lines.Direction
+	direction diagram.Direction
 }
 
 type flowchartReader struct {
 	doc       document
-	direction lines.Direction
+	direction diagram.Direction
 	nest      nest[element]
 	edges     []flowchart.Edge
 }
 
-func readFlowchart(doc document) (lines.Diagram, error) {
+func readFlowchart(doc document) (diagram.Diagram, error) {
 	r := flowchartReader{doc: doc, nest: newNest[element](takeNodeID, "style")}
 	statements := doc.afterKind.split(nestedText)
 	doc.afterKind.skipSpace()
@@ -60,16 +60,16 @@ func readFlowchart(doc document) (lines.Diagram, error) {
 	return r.diagram(), nil
 }
 
-var directions = map[string]lines.Direction{
-	"TB": lines.Down, "TD": lines.Down, "BT": lines.Up, "LR": lines.Right, "RL": lines.Left,
+var directions = map[string]diagram.Direction{
+	"TB": diagram.Down, "TD": diagram.Down, "BT": diagram.Up, "LR": diagram.Right, "RL": diagram.Left,
 }
 
 // readDirection reads a direction that ends the statement.
-func readDirection(c *cursor) (lines.Direction, error) {
+func readDirection(c *cursor) (diagram.Direction, error) {
 	start := *c
 	direction, ok := directions[c.takeWhile(unicode.IsLetter)]
 	if !ok {
-		return lines.Free, start.unexpected()
+		return diagram.Free, start.unexpected()
 	}
 	return direction, c.expectEnd()
 }

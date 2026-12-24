@@ -25,7 +25,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/internal/layout/graph"
 	"github.com/jacoelho/lines/internal/layout/place"
 	"github.com/jacoelho/lines/internal/layout/route"
@@ -38,19 +38,19 @@ type routeCase struct {
 }
 
 type routeRecord struct {
-	Case       string            `json:"case"`
-	Format     string            `json:"format"`
-	MaxWidth   int               `json:"max_width"`
-	Seed       uint64            `json:"seed"`
-	Spread     int               `json:"spread"`
-	SHA256     string            `json:"sha256"`
-	Searched   int               `json:"searched"`
-	Rects      []graph.Rect      `json:"rects"`
-	Flows      []lines.Direction `json:"flows"`
-	Result     route.Result      `json:"result"`
-	ErrorKind  string            `json:"error_kind"`
-	ErrorStage string            `json:"error_stage"`
-	Error      string            `json:"error"`
+	Case       string              `json:"case"`
+	Format     string              `json:"format"`
+	MaxWidth   int                 `json:"max_width"`
+	Seed       uint64              `json:"seed"`
+	Spread     int                 `json:"spread"`
+	SHA256     string              `json:"sha256"`
+	Searched   int                 `json:"searched"`
+	Rects      []graph.Rect        `json:"rects"`
+	Flows      []diagram.Direction `json:"flows"`
+	Result     route.Result        `json:"result"`
+	ErrorKind  string              `json:"error_kind"`
+	ErrorStage string              `json:"error_stage"`
+	Error      string              `json:"error"`
 }
 
 func main() {
@@ -146,7 +146,7 @@ func captureRoute(ctx context.Context, p *graph.Problem, name string, seed uint6
 		}
 	}
 	if err != nil {
-		var invalid *lines.InvalidError
+		var invalid *diagram.InvalidError
 		r.ErrorKind = "error"
 		if errors.As(err, &invalid) {
 			r.ErrorKind = "invalid"
@@ -164,9 +164,9 @@ func captureRoute(ctx context.Context, p *graph.Problem, name string, seed uint6
 }
 
 // Match layout.flows, including inherited container directions and upstream links.
-func routeFlows(p *graph.Problem) []lines.Direction {
+func routeFlows(p *graph.Problem) []diagram.Direction {
 	inside := p.Directions()
-	found := make([]lines.Direction, len(p.Links))
+	found := make([]diagram.Direction, len(p.Links))
 	for i, link := range p.Links {
 		common := p.Items[link.From].Parent
 		for common != graph.NoItem && common != link.To && !p.Ancestor(common, link.To) {
@@ -178,14 +178,14 @@ func routeFlows(p *graph.Problem) []lines.Direction {
 		}
 		if link.Flow == graph.Upstream {
 			switch flow {
-			case lines.Right:
-				flow = lines.Left
-			case lines.Left:
-				flow = lines.Right
-			case lines.Down:
-				flow = lines.Up
-			case lines.Up:
-				flow = lines.Down
+			case diagram.Right:
+				flow = diagram.Left
+			case diagram.Left:
+				flow = diagram.Right
+			case diagram.Down:
+				flow = diagram.Up
+			case diagram.Up:
+				flow = diagram.Down
 			}
 		}
 		found[i] = flow
@@ -196,10 +196,10 @@ func routeFlows(p *graph.Problem) []lines.Direction {
 func routeCases(large bool, randomCases int) []routeCase {
 	cases := []routeCase{
 		{name: "simple", p: directChain(6)},
-		{name: "fan_in/25/right", p: directFan(25, lines.Right)},
-		{name: "fan_in/25/down", p: directFan(25, lines.Down)},
-		{name: "network/25/down", p: directNetwork(25, lines.Down)},
-		{name: "network/25/free", p: directNetwork(25, lines.Free)},
+		{name: "fan_in/25/right", p: directFan(25, diagram.Right)},
+		{name: "fan_in/25/down", p: directFan(25, diagram.Down)},
+		{name: "network/25/down", p: directNetwork(25, diagram.Down)},
+		{name: "network/25/free", p: directNetwork(25, diagram.Free)},
 		{name: "bundles", p: directBundles()},
 		{name: "nested/image", p: directNested(graph.Size{Width: 40, Height: 24})},
 		{name: "nested/terminal", p: directNested(graph.Size{Width: 4, Height: 3})},
@@ -211,14 +211,14 @@ func routeCases(large bool, randomCases int) []routeCase {
 	}
 	if large {
 		cases = append(cases,
-			routeCase{name: "fan_in/100/right", p: directFan(100, lines.Right), heavy: true},
-			routeCase{name: "network/200/down", p: directNetwork(200, lines.Down), heavy: true},
+			routeCase{name: "fan_in/100/right", p: directFan(100, diagram.Right), heavy: true},
+			routeCase{name: "network/200/down", p: directNetwork(200, diagram.Down), heavy: true},
 		)
 	}
 	return cases
 }
 
-func directProblem(count int, direction lines.Direction) *graph.Problem {
+func directProblem(count int, direction diagram.Direction) *graph.Problem {
 	p := &graph.Problem{Items: make([]graph.Item, count), Direction: direction, Gap: graph.Size{Width: 40, Height: 40}}
 	for i := range p.Items {
 		p.Items[i] = graph.Item{ID: fmt.Sprintf("n%d", i), Parent: graph.NoItem, Size: graph.Size{Width: 100, Height: 60}}
@@ -231,14 +231,14 @@ func appendLink(p *graph.Problem, from, to int) {
 }
 
 func directChain(count int) *graph.Problem {
-	p := directProblem(count, lines.Down)
+	p := directProblem(count, diagram.Down)
 	for i := 1; i < count; i++ {
 		appendLink(p, i-1, i)
 	}
 	return p
 }
 
-func directFan(count int, direction lines.Direction) *graph.Problem {
+func directFan(count int, direction diagram.Direction) *graph.Problem {
 	p := directProblem(count, direction)
 	for i := 1; i < count; i++ {
 		appendLink(p, i, 0)
@@ -246,7 +246,7 @@ func directFan(count int, direction lines.Direction) *graph.Problem {
 	return p
 }
 
-func directNetwork(count int, direction lines.Direction) *graph.Problem {
+func directNetwork(count int, direction diagram.Direction) *graph.Problem {
 	p := directProblem(count, direction)
 	random := rand.New(rand.NewPCG(1, 2))
 	for range count * 5 / 2 {
@@ -257,7 +257,7 @@ func directNetwork(count int, direction lines.Direction) *graph.Problem {
 }
 
 func directBundles() *graph.Problem {
-	p := directProblem(4, lines.Right)
+	p := directProblem(4, diagram.Right)
 	for i := range 9 {
 		from, to := 0, 1
 		if i >= 6 {
@@ -274,12 +274,12 @@ func directBundles() *graph.Problem {
 }
 
 func directNested(gap graph.Size) *graph.Problem {
-	p := directProblem(9, lines.Right)
+	p := directProblem(9, diagram.Right)
 	p.Gap = gap
 	for i := range p.Items {
 		p.Items[i].Size = graph.Size{Width: 3 * gap.Width, Height: 2 * gap.Height}
 	}
-	for i, direction := range []lines.Direction{lines.Right, lines.Up, lines.Left} {
+	for i, direction := range []diagram.Direction{diagram.Right, diagram.Up, diagram.Left} {
 		p.Items[i].Kind, p.Items[i].Direction = graph.Container, direction
 		p.Items[i].Heading = graph.Size{Width: 2 * gap.Width, Height: max(1, gap.Height/2)}
 		if i > 0 {
@@ -301,7 +301,7 @@ func directNested(gap graph.Size) *graph.Problem {
 }
 
 func directNarrow() *graph.Problem {
-	p := directProblem(4, lines.Down)
+	p := directProblem(4, diagram.Down)
 	p.Gap = graph.Size{Width: 4, Height: 3}
 	for i, size := range []graph.Size{{Width: 1, Height: 1}, {Width: 1, Height: 6}, {Width: 6, Height: 1}, {Width: 6, Height: 5}} {
 		p.Items[i].Size = size
@@ -313,7 +313,7 @@ func directNarrow() *graph.Problem {
 }
 
 func directBars() *graph.Problem {
-	p := directProblem(5, lines.Right)
+	p := directProblem(5, diagram.Right)
 	p.Gap = graph.Size{Width: 40, Height: 24}
 	p.Items[0].LongSides = true
 	p.Items[0].Size = graph.Size{Width: 180, Height: 12}
@@ -338,7 +338,7 @@ func directRandom(seed uint64) *graph.Problem {
 	if seed%2 == 0 {
 		gap = graph.Size{Width: 4, Height: 3}
 	}
-	p := &graph.Problem{Gap: gap, Direction: []lines.Direction{lines.Free, lines.Down, lines.Up, lines.Right, lines.Left}[seed%5]}
+	p := &graph.Problem{Gap: gap, Direction: []diagram.Direction{diagram.Free, diagram.Down, diagram.Up, diagram.Right, diagram.Left}[seed%5]}
 	containers := random.IntN(3)
 	for i := range containers {
 		parent := graph.NoItem

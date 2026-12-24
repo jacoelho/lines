@@ -3,7 +3,7 @@ package outline
 import (
 	"math"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 )
 
 // Point is a position in drawing units.
@@ -63,7 +63,7 @@ func ellipse(centre Point, rx, ry float64) Path {
 	}
 }
 
-func roundedRect(r lines.Rect, radius float64) Path {
+func roundedRect(r diagram.Rect, radius float64) Path {
 	x0, y0, x1, y1 := edges(r)
 	k := radius * (1 - quarterCircleControl)
 	return Path{
@@ -80,10 +80,10 @@ func roundedRect(r lines.Rect, radius float64) Path {
 	}
 }
 
-func edges(r lines.Rect) (x0, y0, x1, y1 float64) {
+func edges(r diagram.Rect) (x0, y0, x1, y1 float64) {
 	return float64(r.X), float64(r.Y), float64(r.X + r.Width), float64(r.Y + r.Height)
 }
 
-func centre(r lines.Rect) Point {
+func centre(r diagram.Rect) Point {
 	return Point{float64(r.X) + float64(r.Width)/2, float64(r.Y) + float64(r.Height)/2}
 }

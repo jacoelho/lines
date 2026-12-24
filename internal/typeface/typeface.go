@@ -13,7 +13,7 @@ import (
 	"golang.org/x/image/font/sfnt"
 	"golang.org/x/image/math/fixed"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 )
 
 // Style is the look of a text. Size and Line, the height of its line, are in drawing units.
@@ -31,17 +31,17 @@ const (
 	Bold
 )
 
-var styles = map[lines.TextRole]Style{
-	lines.LabelText:  {Size: 14, Line: 20},
-	lines.TitleText:  {Size: 20, Line: 28},
-	lines.EdgeText:   {Size: 12, Line: 16},
-	lines.MemberText: {Size: 13, Line: 18},
-	lines.NameText:   {Size: 14, Line: 20, Weight: Bold},
-	lines.MutedText:  {Size: 13, Line: 18},
+var styles = map[diagram.TextRole]Style{
+	diagram.LabelText:  {Size: 14, Line: 20},
+	diagram.TitleText:  {Size: 20, Line: 28},
+	diagram.EdgeText:   {Size: 12, Line: 16},
+	diagram.MemberText: {Size: 13, Line: 18},
+	diagram.NameText:   {Size: 14, Line: 20, Weight: Bold},
+	diagram.MutedText:  {Size: 13, Line: 18},
 }
 
 // StyleOf returns the look of texts with a role.
-func StyleOf(role lines.TextRole) Style { return styles[role] }
+func StyleOf(role diagram.TextRole) Style { return styles[role] }
 
 // Typeface measures text in a list of fonts. It is not safe for concurrent use.
 type Typeface struct {

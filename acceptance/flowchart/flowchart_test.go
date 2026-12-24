@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jacoelho/lines"
 	"github.com/jacoelho/lines/acceptance/drawing"
-	"github.com/jacoelho/lines/flowchart"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/flowchart"
 	"github.com/jacoelho/lines/mermaid"
 )
 
@@ -70,18 +70,18 @@ func TestMermaidFlowchartIsDrawnLikeTheSameGoValue(t *testing.T) {
 				t.Errorf("the comment is shown: %q", text)
 			}
 		}
-		if l := line(t, s, "c", "f"); l.Tail != lines.NoMarker || l.Head != lines.NoMarker {
+		if l := line(t, s, "c", "f"); l.Tail != diagram.NoMarker || l.Head != diagram.NoMarker {
 			t.Errorf("c --- f has markers %v and %v, want none", l.Tail, l.Head)
 		}
-		if l := line(t, s, "x", "y"); l.Tail != lines.ArrowMarker || l.Head != lines.ArrowMarker {
-			t.Errorf("x <--> y has markers %v and %v, want two arrows (%v)", l.Tail, l.Head, lines.ArrowMarker)
+		if l := line(t, s, "x", "y"); l.Tail != diagram.ArrowMarker || l.Head != diagram.ArrowMarker {
+			t.Errorf("x <--> y has markers %v and %v, want two arrows (%v)", l.Tail, l.Head, diagram.ArrowMarker)
 		}
 	})
 }
 
 func nested(net ...flowchart.Node) flowchart.Diagram {
 	return flowchart.Diagram{
-		Direction: lines.Right,
+		Direction: diagram.Right,
 		Nodes:     []flowchart.Node{{ID: "user"}, {ID: "log"}},
 		Containers: []flowchart.Container{{
 			ID: "cloud", Label: "cloud",
@@ -117,8 +117,8 @@ flowchart TB
 func TestLaterLabelStylesAndTitleAreRead(t *testing.T) {
 	s := arrange(t, parse(t, styled))
 
-	if shape := box(t, s, "a").Shape; shape != lines.Rounded {
-		t.Errorf("a has shape %v, want Rounded (%v)", shape, lines.Rounded)
+	if shape := box(t, s, "a").Shape; shape != diagram.Rounded {
+		t.Errorf("a has shape %v, want Rounded (%v)", shape, diagram.Rounded)
 	}
 	a, _ := drawing.FromScene(s).Box("a")
 	if got := strings.Join(a.Texts, " "); got != "Two" {
@@ -127,15 +127,15 @@ func TestLaterLabelStylesAndTitleAreRead(t *testing.T) {
 
 	for _, id := range []string{"b", "c"} {
 		style := box(t, s, id).Style
-		if want := lines.RGB(255, 0, 0); style.Fill != want {
+		if want := diagram.RGB(255, 0, 0); style.Fill != want {
 			t.Errorf("%s has fill %v, want %v", id, style.Fill, want)
 		}
-		if want := lines.RGB(153, 0, 0); style.Stroke != want {
+		if want := diagram.RGB(153, 0, 0); style.Stroke != want {
 			t.Errorf("%s has stroke %v, want %v", id, style.Stroke, want)
 		}
 	}
 
-	blue := lines.RGB(0, 0, 255)
+	blue := diagram.RGB(0, 0, 255)
 	isBlue := box(t, s, "d").Style.Text == blue
 	for _, text := range s.Texts {
 		isBlue = isBlue || text.Owner == "d" && text.Style.Text == blue

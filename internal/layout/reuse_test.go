@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/internal/layout/graph"
 )
 
@@ -22,7 +22,7 @@ func reuseProblem() (*graph.Problem, []graph.Rect) {
 		},
 		Links:     []graph.Link{{ID: "ab", From: 0, To: 1}},
 		Gap:       graph.Size{Width: 4, Height: 4},
-		Direction: lines.Right,
+		Direction: diagram.Right,
 	}
 	return p, []graph.Rect{{X: 40, Y: 30, Width: 8, Height: 6}, {X: 56, Y: 30, Width: 8, Height: 6}}
 }
@@ -161,7 +161,7 @@ func TestReusePreservesRefusal(t *testing.T) {
 	var reason string
 	for range 2 {
 		_, err := reuse.draw(t.Context(), slices.Clone(rects))
-		var refusal *lines.InvalidError
+		var refusal *diagram.InvalidError
 		if !errors.As(err, &refusal) {
 			t.Fatalf("got %v, want the router's size refusal", err)
 		}

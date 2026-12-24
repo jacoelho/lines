@@ -9,7 +9,7 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/internal/layout/graph"
 	"github.com/jacoelho/lines/internal/layout/place"
 	"github.com/jacoelho/lines/internal/layout/route"
@@ -22,7 +22,7 @@ type Drawing struct {
 	Rects   []graph.Rect
 	Points  [][]graph.Point
 	Texts   [][]graph.Rect
-	Defects []lines.Warning
+	Defects []diagram.Warning
 }
 
 var defaultSeeds = []uint64{1, 2, 3}
@@ -61,7 +61,7 @@ func Fit(ctx context.Context, p *graph.Problem, seeds []uint64, maxWidth int) (D
 	if err != nil {
 		return Drawing{}, false, err
 	}
-	if p.Direction == lines.Free {
+	if p.Direction == diagram.Free {
 		if chosen, err = tryLayers(ctx, p, chosen, seeds, maxWidth); err != nil {
 			return Drawing{}, false, err
 		}
@@ -103,7 +103,7 @@ func tryLayers(ctx context.Context, p *graph.Problem, free Drawing, seeds []uint
 		return free, nil
 	}
 	mostSum := before.sum * maxLayeredSum / 100
-	flows := []lines.Direction{lines.Right, lines.Down}
+	flows := []diagram.Direction{diagram.Right, diagram.Down}
 	drawn, found, errs := make([]Drawing, len(flows)), make([]bool, len(flows)), make([]error, len(flows))
 	each(len(flows), len(seeds), func(i int) {
 		drawn[i], found[i], errs[i] = inLayers(ctx, p, flows[i], seeds[0], maxWidth, mostSum)
@@ -126,10 +126,10 @@ func tryLayers(ctx context.Context, p *graph.Problem, free Drawing, seeds []uint
 // inLayers returns the improved drawing of a graph in layers along a direction. It reports false when the
 // direction runs along a bar, when no drawing fits maxWidth, or when the sum before the improvement is above mostSum.
 func inLayers(
-	ctx context.Context, p *graph.Problem, flow lines.Direction, seed uint64, maxWidth, mostSum int,
+	ctx context.Context, p *graph.Problem, flow diagram.Direction, seed uint64, maxWidth, mostSum int,
 ) (Drawing, bool, error) {
 	if slices.ContainsFunc(p.Items, func(it graph.Item) bool {
-		return it.LongSides && (it.Size.Width > it.Size.Height) == (flow == lines.Right)
+		return it.LongSides && (it.Size.Width > it.Size.Height) == (flow == diagram.Right)
 	}) {
 		return Drawing{}, false, nil
 	}
@@ -152,14 +152,14 @@ func inLayers(
 
 // refuses reports whether an error says that a graph is too large to draw.
 func refuses(err error) bool {
-	refusal := new(lines.InvalidError)
+	refusal := new(diagram.InvalidError)
 	return errors.As(err, &refusal)
 }
 
 // attempt tries one seed with growing distances until a drawing has no defects, fits maxWidth and keeps its
 // links apart. It gives up on links that share a line when more distance does not help. It tries fewer
 // distances for a large graph. It returns every drawing that it made and did not refuse, also with the
-// *lines.InvalidError of a distance at which the graph is too large.
+// *diagram.InvalidError of a distance at which the graph is too large.
 func attempt(ctx context.Context, p *graph.Problem, seed uint64, maxWidth int, reuse *routeReuse) ([]Drawing, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -227,9 +227,9 @@ func choose(p *graph.Problem, from []Drawing) Drawing {
 
 // flows returns the direction in which each link should run. That is the direction of the innermost box that
 // holds both of its ends, or of the drawing when there is none, and the opposite for an upstream link.
-func flows(p *graph.Problem) []lines.Direction {
+func flows(p *graph.Problem) []diagram.Direction {
 	inside := p.Directions()
-	found := make([]lines.Direction, len(p.Links))
+	found := make([]diagram.Direction, len(p.Links))
 	for i, l := range p.Links {
 		common := p.Items[l.From].Parent
 		for common != graph.NoItem && common != l.To && !p.Ancestor(common, l.To) {
@@ -246,8 +246,8 @@ func flows(p *graph.Problem) []lines.Direction {
 	return found
 }
 
-var opposite = map[lines.Direction]lines.Direction{
-	lines.Down: lines.Up, lines.Up: lines.Down, lines.Right: lines.Left, lines.Left: lines.Right,
+var opposite = map[diagram.Direction]diagram.Direction{
+	diagram.Down: diagram.Up, diagram.Up: diagram.Down, diagram.Right: diagram.Left, diagram.Left: diagram.Right,
 }
 
 // trim translates the drawing so that the top left corner of its bounding box is the origin. It changes rects and

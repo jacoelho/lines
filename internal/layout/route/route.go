@@ -8,7 +8,7 @@ import (
 	"math/bits"
 	"slices"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/internal/layout/graph"
 )
 
@@ -126,8 +126,8 @@ type router struct {
 	ctx        context.Context
 	p          *graph.Problem
 	rects      []graph.Rect
-	flows      []lines.Direction // by LinkIndex
-	stretched  []bool            // by ItemIndex
+	flows      []diagram.Direction // by LinkIndex
+	stretched  []bool              // by ItemIndex
 	grid       graph.Pitch
 	widestSign int
 	abreast    [][]graph.LinkIndex // by LinkIndex, the links with texts of a bundle that has three or more
@@ -409,8 +409,8 @@ type Result struct {
 const maxSquares = 4_000_000
 
 // Route finds a way for every link. The directions are those that the ends of each link follow. Boxes that
-// cover more grid squares than the limit are a *lines.InvalidError.
-func Route(ctx context.Context, p *graph.Problem, rects []graph.Rect, flows []lines.Direction) (Result, error) {
+// cover more grid squares than the limit are a *diagram.InvalidError.
+func Route(ctx context.Context, p *graph.Problem, rects []graph.Rect, flows []diagram.Direction) (Result, error) {
 	return Reroute(ctx, p, rects, flows, make([]bool, len(p.Items)), nil)
 }
 
@@ -418,7 +418,7 @@ func Route(ctx context.Context, p *graph.Problem, rects []graph.Rect, flows []li
 // ways disturb. The others keep their points. Links may meet a stretched box, by ItemIndex, away from the centre
 // of a side at a low cost.
 func Reroute(
-	ctx context.Context, p *graph.Problem, rects []graph.Rect, flows []lines.Direction, stretched []bool, points [][]graph.Point,
+	ctx context.Context, p *graph.Problem, rects []graph.Rect, flows []diagram.Direction, stretched []bool, points [][]graph.Point,
 ) (Result, error) {
 	r, err := newRouter(ctx, p, rects, flows)
 	if err != nil {
@@ -571,7 +571,7 @@ func (r *router) moveEnds(l graph.LinkIndex, points []graph.Point, from, to int)
 	return points
 }
 
-func newRouter(ctx context.Context, p *graph.Problem, rects []graph.Rect, flows []lines.Direction) (*router, error) {
+func newRouter(ctx context.Context, p *graph.Problem, rects []graph.Rect, flows []diagram.Direction) (*router, error) {
 	r := &router{ctx: ctx, p: p, rects: rects, flows: flows, grid: graph.Grid(p.Gap), free: noVisit}
 	r.patience = max(1000, searchWork/max(1, len(p.Links)))
 	for _, l := range p.Links {
@@ -591,7 +591,7 @@ func newRouter(ctx context.Context, p *graph.Problem, rects []graph.Rect, flows 
 	r.columns = (high.X-low.X)/r.grid.X + 2*margin + 1
 	r.rows = (high.Y-low.Y)/r.grid.Y + 2*margin + 1
 	if r.columns > maxSquares/r.rows {
-		return nil, &lines.InvalidError{
+		return nil, &diagram.InvalidError{
 			Reason: fmt.Sprintf("the layout takes %d by %d grid squares, and the limit is %d squares", r.columns, r.rows, maxSquares),
 		}
 	}
@@ -751,7 +751,7 @@ const (
 	arriving
 )
 
-var sides = map[lines.Direction]heading{lines.Right: right, lines.Down: down, lines.Left: left, lines.Up: up}
+var sides = map[diagram.Direction]heading{diagram.Right: right, diagram.Down: down, diagram.Left: left, diagram.Up: up}
 
 func (r *router) doors(l graph.LinkIndex, end, other graph.ItemIndex, role endRole) []door {
 	b := r.rects[end]

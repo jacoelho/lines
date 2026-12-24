@@ -25,12 +25,12 @@ import (
 	"github.com/d2lang/d2/lib/label"
 	"github.com/d2lang/d2/lib/shape"
 	"github.com/d2lang/d2/lib/textmeasure"
-	"github.com/jacoelho/lines"
-	"github.com/jacoelho/lines/flowchart"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/flowchart"
 	"github.com/jacoelho/lines/internal/lettering"
 	"github.com/jacoelho/lines/internal/outline"
 	"github.com/jacoelho/lines/internal/typeface"
-	linespng "github.com/jacoelho/lines/png"
+	linespng "github.com/jacoelho/lines/render/png"
 )
 
 type nativeFiles struct {
@@ -39,11 +39,11 @@ type nativeFiles struct {
 	Extension string
 }
 
-func mediumFor(f fixture, face *typeface.Typeface, c *capture) lines.Medium {
+func mediumFor(f fixture, face *typeface.Typeface, c *capture) diagram.Medium {
 	m := outline.Medium(face)
 	if !f.NativeMetrics {
 		m.Measure = measure
-		m.Gap, m.Padding = lines.Size{Width: 40, Height: 40}, lines.Size{Width: 10, Height: 10}
+		m.Gap, m.Padding = diagram.Size{Width: 40, Height: 40}, diagram.Size{Width: 10, Height: 10}
 	} else {
 		c.Metadata.NodeTextSize = nil
 		c.Metadata.TextMetricMode = "native_outline_medium_go_font"
@@ -57,21 +57,21 @@ func mediumFor(f fixture, face *typeface.Typeface, c *capture) lines.Medium {
 	c.Metadata.LinesGap = [2]int{m.Gap.Width, m.Gap.Height}
 	c.Input.Nodes = slices.Clone(f.Nodes)
 	c.Input.Edges = slices.Clone(f.Edges)
-	block := func(text string, role lines.TextRole) lines.Size {
+	block := func(text string, role diagram.TextRole) diagram.Size {
 		if text == "" {
-			return lines.Size{}
+			return diagram.Size{}
 		}
 		return lettering.Measure(m, strings.Split(text, "\n"), role)
 	}
 	for i := range c.Input.Nodes {
 		n := &c.Input.Nodes[i]
-		text := block(n.Label, lines.LabelText)
+		text := block(n.Label, diagram.LabelText)
 		n.LabelWidth, n.LabelHeight = text.Width, text.Height
 		n.InitialWidth, n.InitialHeight = initialSize(n.Shape, text, m.Padding)
 	}
 	for i := range c.Input.Edges {
 		e := &c.Input.Edges[i]
-		text := block(e.Label, lines.EdgeText)
+		text := block(e.Label, diagram.EdgeText)
 		e.LabelWidth, e.LabelHeight = text.Width, text.Height
 	}
 	return m
@@ -124,9 +124,9 @@ func flowInput(f fixture) flowchart.Diagram {
 	return d
 }
 
-type fixedScene struct{ scene lines.Scene }
+type fixedScene struct{ scene diagram.Scene }
 
-func (d fixedScene) Arrange(context.Context, lines.Medium, lines.Options) (lines.Scene, error) {
+func (d fixedScene) Arrange(context.Context, diagram.Medium, diagram.Options) (diagram.Scene, error) {
 	return d.scene, nil
 }
 
@@ -138,7 +138,7 @@ func captureLines(ctx context.Context, f fixture, c *capture) (nativeFiles, erro
 	}
 	m := mediumFor(f, face, c)
 	c.ErrorStage = "layout"
-	scene, err := flowInput(f).Arrange(ctx, m, lines.Options{Seeds: c.Seeds})
+	scene, err := flowInput(f).Arrange(ctx, m, diagram.Options{Seeds: c.Seeds})
 	if err != nil {
 		return nativeFiles{}, err
 	}
@@ -153,16 +153,16 @@ func captureLines(ctx context.Context, f fixture, c *capture) (nativeFiles, erro
 		found.ID, found.Marks, found.Texts = e.ID, append(found.Marks, e.Marks...), append(found.Texts, e.Texts...)
 		byID[e.ID] = found
 	}
-	boxes := make(map[string]lines.Box)
+	boxes := make(map[string]diagram.Box)
 	for _, b := range scene.Boxes {
 		boxes[b.ID] = b
 	}
 	texts := make(map[string][]textBox)
 	for _, t := range scene.Texts {
 		kind, placement := "node", "inside_center"
-		if t.Role == lines.EdgeText {
+		if t.Role == diagram.EdgeText {
 			kind, placement = "edge", "route_label"
-		} else if b, ok := boxes[t.Owner]; ok && b.Shape == lines.Container {
+		} else if b, ok := boxes[t.Owner]; ok && b.Shape == diagram.Container {
 			kind, placement = "container_title", "inside_top_left"
 		}
 		texts[t.Owner] = append(texts[t.Owner], textBox{Text: strings.Join(t.Lines, "\n"), Kind: kind, PlacementKind: placement, Box: linesRect(t.Rect)})
@@ -196,7 +196,7 @@ func captureLines(ctx context.Context, f fixture, c *capture) (nativeFiles, erro
 		}
 		c.Nodes = append(c.Nodes, n)
 	}
-	links := make(map[string]lines.Line)
+	links := make(map[string]diagram.Line)
 	for _, l := range scene.Lines {
 		links[l.ID] = l
 	}
@@ -219,12 +219,12 @@ func captureLines(ctx context.Context, f fixture, c *capture) (nativeFiles, erro
 		markerIndex := 1
 		e.TailMarker = marker{Kind: "none", NativeKind: "none", Tip: e.TailAttachment}
 		e.HeadMarker = marker{Kind: "none", NativeKind: "none", Tip: e.HeadAttachment}
-		if l.Tail == lines.ArrowMarker {
+		if l.Tail == diagram.ArrowMarker {
 			e.TailMarker = linesArrow(marks[markerIndex])
 			e.TailAttachment = e.TailMarker.Tip
 			markerIndex++
 		}
-		if l.Head == lines.ArrowMarker {
+		if l.Head == diagram.ArrowMarker {
 			e.HeadMarker = linesArrow(marks[markerIndex])
 			e.HeadAttachment = e.HeadMarker.Tip
 		}
@@ -237,7 +237,7 @@ func captureLines(ctx context.Context, f fixture, c *capture) (nativeFiles, erro
 		}
 		c.Edges = append(c.Edges, e)
 	}
-	defects := map[lines.Defect]string{lines.BoxesOverlap: "boxes_overlap", lines.TextHidden: "text_hidden", lines.EdgeThroughBox: "edge_through_box", lines.EdgesOverlap: "edges_overlap"}
+	defects := map[diagram.Defect]string{diagram.BoxesOverlap: "boxes_overlap", diagram.TextHidden: "text_hidden", diagram.EdgeThroughBox: "edge_through_box", diagram.EdgesOverlap: "edges_overlap"}
 	for _, w := range scene.Warnings {
 		kind := defects[w.Defect]
 		c.Warnings = append(c.Warnings, warning{Kind: kind, Elements: slices.Clone(w.IDs), Message: kind})

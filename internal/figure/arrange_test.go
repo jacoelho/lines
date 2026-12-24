@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jacoelho/lines"
 	"github.com/jacoelho/lines/acceptance/drawing"
+	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/internal/outline"
 	"github.com/jacoelho/lines/internal/typeface"
 	"github.com/jacoelho/lines/mermaid"
@@ -23,7 +23,7 @@ func TestImagesAreCompactAndHaveFewCrossings(t *testing.T) {
 	}
 }
 
-func arrange(t *testing.T, text string) lines.Scene {
+func arrange(t *testing.T, text string) diagram.Scene {
 	t.Helper()
 	face, err := typeface.Load(nil)
 	if err != nil {
@@ -33,7 +33,7 @@ func arrange(t *testing.T, text string) lines.Scene {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s, err := d.Arrange(t.Context(), outline.Medium(face), lines.Options{})
+	s, err := d.Arrange(t.Context(), outline.Medium(face), diagram.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +76,7 @@ func TestWarningNamesEdgesThatRunOverEachOther(t *testing.T) {
 		}
 	}
 	for _, w := range s.Warnings {
-		if w.Defect == lines.EdgesOverlap {
+		if w.Defect == diagram.EdgesOverlap {
 			got = append(got, pair{w.IDs[0], w.IDs[1]})
 		}
 	}
@@ -89,7 +89,7 @@ func TestWarningNamesEdgesThatRunOverEachOther(t *testing.T) {
 }
 
 // shared returns the length of the longest stretch that two lines have in common.
-func shared(a, b []lines.Point) int {
+func shared(a, b []diagram.Point) int {
 	longest := 0
 	for i := range a[1:] {
 		for k := range b[1:] {
@@ -124,7 +124,7 @@ func TestLineShowsOnBothSidesOfItsLabel(t *testing.T) {
 				if before < visible-step/2 || after < visible-step/2 || before+after < 2*visible {
 					t.Errorf("the line shows %d and %d units beside its label, want %d", before, after, visible)
 				}
-				if l.Tail == lines.TriangleMarker && max(before, after) < visible+sign-step {
+				if l.Tail == diagram.TriangleMarker && max(before, after) < visible+sign-step {
 					t.Errorf("the line shows %d and %d units, which leaves no room for its marker", before, after)
 				}
 			}
@@ -168,17 +168,17 @@ func TestLinesMeetCurvedShapesWhereTheirOutlineIsNotSlanted(t *testing.T) {
 			checked := 0
 			for _, b := range s.Boxes {
 				r := b.Rect
-				var straight lines.Size
+				var straight diagram.Size
 				switch b.Shape {
-				case lines.Stadium:
+				case diagram.Stadium:
 					straight.Width = r.Width - r.Height
-				case lines.Cylinder:
+				case diagram.Cylinder:
 					straight.Height = r.Height - 2*lid
 				default:
 					continue
 				}
 				for _, l := range s.Lines {
-					for id, p := range map[string]lines.Point{l.From: l.Points[0], l.To: l.Points[len(l.Points)-1]} {
+					for id, p := range map[string]diagram.Point{l.From: l.Points[0], l.To: l.Points[len(l.Points)-1]} {
 						if id != b.ID {
 							continue
 						}
@@ -273,7 +273,7 @@ func TestDiamondsKeepTheirProportions(t *testing.T) {
   s2 --> [*]
   s3 --> [*]`)
 	for _, b := range s.Boxes {
-		if b.Shape == lines.Diamond && b.Rect.Width != b.Rect.Height {
+		if b.Shape == diagram.Diamond && b.Rect.Width != b.Rect.Height {
 			t.Errorf("the choice is %d by %d, want a width that equals its height", b.Rect.Width, b.Rect.Height)
 		}
 	}
@@ -292,7 +292,7 @@ func TestTablesKeepTheirRowsAtTheLeft(t *testing.T) {
 		"  class d {\n    +m\n    +n\n    +o\n    +p\n  }\n  b --> c\n  a --> b\n  a --> b\n  d --> b\n  c --> b")
 	rects := rectsByID(s)
 	for _, x := range s.Texts {
-		if r := rects[x.Owner]; x.Role == lines.MemberText && x.Rect.X > r.X+padding {
+		if r := rects[x.Owner]; x.Role == diagram.MemberText && x.Rect.X > r.X+padding {
 			t.Errorf("a row of %s starts at %d, and its table at %d", x.Owner, x.Rect.X, r.X)
 		}
 	}
@@ -317,7 +317,7 @@ func TestLinesHaveFewBends(t *testing.T) {
 
 func TestSelfLoopsKeepOffTheSidesOfTheFlow(t *testing.T) {
 	s := arrange(t, "flowchart LR\n  subgraph g [Group]\n    a[One<br>Two<br>Three<br>Four]\n  end\n  a --> b[Next]\n  a -->|again| a\n  a -->|again| a")
-	var box lines.Rect
+	var box diagram.Rect
 	for _, b := range s.Boxes {
 		if b.ID == "a" {
 			box = b.Rect
@@ -359,23 +359,23 @@ func TestLinesThatShareABoxDoNotCross(t *testing.T) {
 }
 
 // crossing returns a point where two lines pass through each other. Lines that only touch do not cross.
-func crossing(a, b []lines.Point) (lines.Point, bool) {
+func crossing(a, b []diagram.Point) (diagram.Point, bool) {
 	between := func(v, p, q int) bool { return min(p, q) < v && v < max(p, q) }
 	for i := 1; i < len(a); i++ {
 		for j := 1; j < len(b); j++ {
-			for _, pair := range [][4]lines.Point{{a[i-1], a[i], b[j-1], b[j]}, {b[j-1], b[j], a[i-1], a[i]}} {
+			for _, pair := range [][4]diagram.Point{{a[i-1], a[i], b[j-1], b[j]}, {b[j-1], b[j], a[i-1], a[i]}} {
 				across, down := pair[0], pair[2]
 				if between(down.X, across.X, pair[1].X) && between(across.Y, down.Y, pair[3].Y) {
-					return lines.Point{X: down.X, Y: across.Y}, true
+					return diagram.Point{X: down.X, Y: across.Y}, true
 				}
 			}
 		}
 	}
-	return lines.Point{}, false
+	return diagram.Point{}, false
 }
 
-func rectsByID(s lines.Scene) map[string]lines.Rect {
-	rects := make(map[string]lines.Rect, len(s.Boxes))
+func rectsByID(s diagram.Scene) map[string]diagram.Rect {
+	rects := make(map[string]diagram.Rect, len(s.Boxes))
 	for _, b := range s.Boxes {
 		rects[b.ID] = b.Rect
 	}

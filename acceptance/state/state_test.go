@@ -5,14 +5,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jacoelho/lines"
 	"github.com/jacoelho/lines/acceptance/drawing"
-	"github.com/jacoelho/lines/state"
-	"github.com/jacoelho/lines/terminal"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/state"
+	"github.com/jacoelho/lines/render/terminal"
 )
 
-func dots(s lines.Scene, shape lines.Shape, parent string) []lines.Box {
-	var found []lines.Box
+func dots(s diagram.Scene, shape diagram.Shape, parent string) []diagram.Box {
+	var found []diagram.Box
 	for _, b := range s.Boxes {
 		if b.Shape == shape && b.Parent == parent {
 			found = append(found, b)
@@ -41,8 +41,8 @@ func TestEachLevelHasItsOwnStartAndEnd(t *testing.T) {
 	for _, parent := range []string{"", "Active"} {
 		for _, c := range []struct {
 			name  string
-			shape lines.Shape
-		}{{"StartDot", lines.StartDot}, {"EndDot", lines.EndDot}} {
+			shape diagram.Shape
+		}{{"StartDot", diagram.StartDot}, {"EndDot", diagram.EndDot}} {
 			found := dots(s, c.shape, parent)
 			if len(found) != 1 {
 				t.Errorf("got %d boxes %s with parent %q, want 1", len(found), c.name, parent)
@@ -65,9 +65,9 @@ func TestEachLevelHasItsOwnStartAndEnd(t *testing.T) {
 func TestRegionsStandSideBySide(t *testing.T) {
 	s := arrange(t, parse(t, drawing.Sample(t, "state")))
 
-	lamps := []lines.Rect{box(t, s, "LampOff").Rect, box(t, s, "LampOn").Rect}
-	fans := []lines.Rect{box(t, s, "FanOff").Rect, box(t, s, "FanOn").Rect}
-	for _, dot := range dots(s, lines.StartDot, "Active") {
+	lamps := []diagram.Rect{box(t, s, "LampOff").Rect, box(t, s, "LampOn").Rect}
+	fans := []diagram.Rect{box(t, s, "FanOff").Rect, box(t, s, "FanOn").Rect}
+	for _, dot := range dots(s, diagram.StartDot, "Active") {
 		for _, l := range s.Lines {
 			switch {
 			case l.From == dot.ID && l.To == "LampOff":
@@ -89,7 +89,7 @@ func TestRegionsStandSideBySide(t *testing.T) {
 	}
 	dividers := 0
 	for _, l := range s.Lines {
-		if l.From != "" || l.To != "" || l.Stroke != lines.Dashed || len(l.Points) != 2 {
+		if l.From != "" || l.To != "" || l.Stroke != diagram.Dashed || len(l.Points) != 2 {
 			continue
 		}
 		if a, b := l.Points[0], l.Points[1]; a.X == b.X && a.Y != b.Y && a.X >= left && a.X <= right {
@@ -100,7 +100,7 @@ func TestRegionsStandSideBySide(t *testing.T) {
 		t.Errorf("got %d vertical dashed lines between %d and %d, want 1; lines are %+v", dividers, left, right, s.Lines)
 	}
 
-	for id, want := range map[string]lines.Shape{"pick": lines.Diamond, "split": lines.Bar, "meet": lines.Bar} {
+	for id, want := range map[string]diagram.Shape{"pick": diagram.Diamond, "split": diagram.Bar, "meet": diagram.Bar} {
 		if got := box(t, s, id).Shape; got != want {
 			t.Errorf("%s has shape %v, want %v", id, got, want)
 		}
@@ -110,7 +110,7 @@ func TestRegionsStandSideBySide(t *testing.T) {
 		t.Errorf("Idle shows %q, want %q", got, "Waiting for work")
 	}
 
-	var note lines.Box
+	var note diagram.Box
 	for _, text := range s.Texts {
 		if strings.Join(text.Lines, " ") == "waiting" {
 			note = box(t, s, text.Owner)

@@ -21,8 +21,8 @@ import (
 	"github.com/d2lang/d2/d2layouts/d2talalayout"
 	"github.com/d2lang/d2/d2target"
 	"github.com/d2lang/d2/lib/geo"
-	"github.com/jacoelho/lines"
-	"github.com/jacoelho/lines/flowchart"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/flowchart"
 )
 
 type edge struct{ From, To int }
@@ -233,9 +233,9 @@ func makeInput(name string) (input, error) {
 
 func prepare(engine string, in input, seeds []uint64) (func(context.Context) error, func() geometry) {
 	if engine == "lines" {
-		d := flowchart.Diagram{Direction: lines.Down}
+		d := flowchart.Diagram{Direction: diagram.Down}
 		if in.Free {
-			d.Direction = lines.Free
+			d.Direction = diagram.Free
 		}
 		for i := range in.Nodes {
 			d.Nodes = append(d.Nodes, flowchart.Node{ID: fmt.Sprintf("n%d", i)})
@@ -243,11 +243,11 @@ func prepare(engine string, in input, seeds []uint64) (func(context.Context) err
 		for _, e := range in.Edges {
 			d.Edges = append(d.Edges, flowchart.Edge{From: fmt.Sprintf("n%d", e.From), To: fmt.Sprintf("n%d", e.To)})
 		}
-		m := lines.Medium{Measure: func(string, lines.TextRole) lines.Size { return lines.Size{Width: 80, Height: 40} }, Padding: lines.Size{Width: 10, Height: 10}, Gap: lines.Size{Width: 40, Height: 40}}
-		var scene lines.Scene
+		m := diagram.Medium{Measure: func(string, diagram.TextRole) diagram.Size { return diagram.Size{Width: 80, Height: 40} }, Padding: diagram.Size{Width: 10, Height: 10}, Gap: diagram.Size{Width: 40, Height: 40}}
+		var scene diagram.Scene
 		run := func(ctx context.Context) error {
 			var err error
-			scene, err = d.Arrange(ctx, m, lines.Options{Seeds: seeds})
+			scene, err = d.Arrange(ctx, m, diagram.Options{Seeds: seeds})
 			return err
 		}
 		inspect := func() geometry {

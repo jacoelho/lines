@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jacoelho/lines"
 	"github.com/jacoelho/lines/acceptance/drawing"
-	"github.com/jacoelho/lines/class"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/class"
 )
 
 const members = `classDiagram
@@ -63,35 +63,35 @@ func TestRelationsShowTheirSignsAtTheRightEnd(t *testing.T) {
 
 	for _, c := range []struct {
 		signAt, other string
-		sign          lines.Marker
+		sign          diagram.Marker
 		solid         bool
 		anyStroke     bool
 	}{
-		{signAt: "Order", other: "Line", sign: lines.FilledDiamondMarker, anyStroke: true},
-		{signAt: "Order", other: "Tag", sign: lines.OpenDiamondMarker, anyStroke: true},
-		{signAt: "Shape", other: "Circle", sign: lines.TriangleMarker, solid: true},
-		{signAt: "Shape", other: "Square", sign: lines.TriangleMarker},
-		{signAt: "Customer", other: "Order", sign: lines.ArrowMarker, solid: true},
-		{signAt: "Clock", other: "Order", sign: lines.ArrowMarker},
+		{signAt: "Order", other: "Line", sign: diagram.FilledDiamondMarker, anyStroke: true},
+		{signAt: "Order", other: "Tag", sign: diagram.OpenDiamondMarker, anyStroke: true},
+		{signAt: "Shape", other: "Circle", sign: diagram.TriangleMarker, solid: true},
+		{signAt: "Shape", other: "Square", sign: diagram.TriangleMarker},
+		{signAt: "Customer", other: "Order", sign: diagram.ArrowMarker, solid: true},
+		{signAt: "Clock", other: "Order", sign: diagram.ArrowMarker},
 	} {
 		l, at, _ := between(t, s, c.signAt, c.other)
 		if at.marker != c.sign {
 			t.Errorf("%s and %s: got marker %v at %s, want %v", c.signAt, c.other, at.marker, c.signAt, c.sign)
 		}
-		if solid := l.Stroke == lines.Solid; !c.anyStroke && solid != c.solid {
+		if solid := l.Stroke == diagram.Solid; !c.anyStroke && solid != c.solid {
 			t.Errorf("%s and %s: got stroke %v, want solid to be %v", c.signAt, c.other, l.Stroke, c.solid)
 		}
 	}
 
 	for _, c := range []struct {
 		a, b   string
-		stroke lines.Stroke
-	}{{"A", "B", lines.Solid}, {"C", "D", lines.Dotted}} {
+		stroke diagram.Stroke
+	}{{"A", "B", diagram.Solid}, {"C", "D", diagram.Dotted}} {
 		l, atA, atB := between(t, s, c.a, c.b)
 		if l.Stroke != c.stroke {
 			t.Errorf("%s and %s: got stroke %v, want %v", c.a, c.b, l.Stroke, c.stroke)
 		}
-		if atA.marker != lines.NoMarker || atB.marker != lines.NoMarker {
+		if atA.marker != diagram.NoMarker || atB.marker != diagram.NoMarker {
 			t.Errorf("%s and %s: got markers %v and %v, want none", c.a, c.b, atA.marker, atB.marker)
 		}
 	}

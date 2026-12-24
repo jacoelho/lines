@@ -7,7 +7,7 @@ import (
 	"math"
 	"slices"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/internal/layout/graph"
 )
 
@@ -32,7 +32,7 @@ type placer struct {
 	attempt  Attempt
 	top      groupIndex
 	children [][]graph.ItemIndex // by groupIndex, as dir, inner and outer
-	dir      []lines.Direction
+	dir      []diagram.Direction
 	inner    [][]link      // links between children
 	outer    [][]tie       // links from children to the outside
 	size     []graph.Size  // by ItemIndex, as rel and abs
@@ -71,7 +71,7 @@ func Place(ctx context.Context, p *graph.Problem, attempt Attempt) ([]graph.Rect
 		pl.children[group] = append(pl.children[group], graph.ItemIndex(i))
 		if it.Kind == graph.Leaf {
 			size, room := it.Size, bundles[i]
-			if d := pl.dir[group]; d == lines.Down || d == lines.Up {
+			if d := pl.dir[group]; d == diagram.Down || d == diagram.Up {
 				size.Width = max(size.Width, room.Width)
 			} else {
 				size.Height = max(size.Height, room.Height)
@@ -283,7 +283,7 @@ func (pl *placer) alignContainers() error {
 
 // frame turns width and height into lengths along and across the flow.
 type frame struct {
-	dir         lines.Direction
+	dir         diagram.Direction
 	pitchAlong  along
 	pitchAcross across
 	gapAlong    along
@@ -295,14 +295,14 @@ type (
 	across int
 )
 
-func (pl *placer) frame(dir lines.Direction) frame {
-	if dir == lines.Right || dir == lines.Left {
+func (pl *placer) frame(dir diagram.Direction) frame {
+	if dir == diagram.Right || dir == diagram.Left {
 		return frame{dir, along(pl.grid.X), across(pl.grid.Y), along(pl.p.Gap.Width), across(pl.p.Gap.Height)}
 	}
 	return frame{dir, along(pl.grid.Y), across(pl.grid.X), along(pl.p.Gap.Height), across(pl.p.Gap.Width)}
 }
 
-func (f frame) sideways() bool { return f.dir == lines.Right || f.dir == lines.Left }
+func (f frame) sideways() bool { return f.dir == diagram.Right || f.dir == diagram.Left }
 
 func (f frame) split(s graph.Size) (along, across) {
 	if f.sideways() {
@@ -342,7 +342,7 @@ func (pl *placer) arrangeParts(group groupIndex, towards pull) (graph.Size, erro
 	for _, part := range parts {
 		var b settled
 		var err error
-		if dir == lines.Free {
+		if dir == diagram.Free {
 			b, err = pl.freely(part, width)
 		} else {
 			b, err = pl.inLayers(f, part, towards)
@@ -359,7 +359,7 @@ func (pl *placer) arrangeParts(group groupIndex, towards pull) (graph.Size, erro
 
 	// Without a direction, parts fill rows of about the width of the whole.
 	limit := across(math.MaxInt)
-	if dir == lines.Free {
+	if dir == diagram.Free {
 		area, widest := 0, across(0)
 		for _, b := range blocks {
 			area += int(b.length+f.gapAlong) * int(b.width+f.gapAcross)
@@ -391,9 +391,9 @@ func (pl *placer) arrangeParts(group groupIndex, towards pull) (graph.Size, erro
 	}
 	for _, k := range pl.children[group] {
 		switch dir {
-		case lines.Up:
+		case diagram.Up:
 			pl.rel[k].Y = total.Height - pl.rel[k].Y - pl.size[k].Height
-		case lines.Left:
+		case diagram.Left:
 			pl.rel[k].X = total.Width - pl.rel[k].X - pl.size[k].Width
 		}
 	}

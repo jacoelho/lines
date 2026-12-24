@@ -5,13 +5,13 @@ import (
 	"math/rand/v2"
 	"testing"
 
-	"github.com/jacoelho/lines"
-	"github.com/jacoelho/lines/flowchart"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/flowchart"
 )
 
 func TestEdgesGoAroundForeignBoxesInAnyGraph(t *testing.T) {
 	t.Run("edge that skips a layer", func(t *testing.T) {
-		d := flowchart.Diagram{Direction: lines.Down, Nodes: nodes("a", "b", "c"), Edges: edges("a->b", "b->c", "a->c")}
+		d := flowchart.Diagram{Direction: diagram.Down, Nodes: nodes("a", "b", "c"), Edges: edges("a->b", "b->c", "a->c")}
 		s := arrange(t, d, imageMedium())
 		lineOf(t, s, "a->c")
 		for _, hit := range foreignBoxesHit(s) {
@@ -20,7 +20,7 @@ func TestEdgesGoAroundForeignBoxesInAnyGraph(t *testing.T) {
 	})
 
 	t.Run("cycle", func(t *testing.T) {
-		d := flowchart.Diagram{Direction: lines.Down, Nodes: nodes("a", "b", "c"), Edges: edges("a->b", "b->c", "c->a")}
+		d := flowchart.Diagram{Direction: diagram.Down, Nodes: nodes("a", "b", "c"), Edges: edges("a->b", "b->c", "c->a")}
 		s := arrange(t, d, imageMedium())
 		a, b, c := rectOf(t, s, "a"), rectOf(t, s, "b"), rectOf(t, s, "c")
 		if a.Y+a.Height > b.Y || b.Y+b.Height > c.Y {
@@ -33,8 +33,8 @@ func TestEdgesGoAroundForeignBoxesInAnyGraph(t *testing.T) {
 		if end := back.Points[len(back.Points)-1]; back.To != "a" || !onBorder(end, a) {
 			t.Errorf("c->a runs to %q at %v, want a at its border %+v", back.To, end, a)
 		}
-		if back.Head != lines.ArrowMarker || back.Tail != lines.NoMarker {
-			t.Errorf("c->a has head %v at a and tail %v at c, want %v and %v", back.Head, back.Tail, lines.ArrowMarker, lines.NoMarker)
+		if back.Head != diagram.ArrowMarker || back.Tail != diagram.NoMarker {
+			t.Errorf("c->a has head %v at a and tail %v at c, want %v and %v", back.Head, back.Tail, diagram.ArrowMarker, diagram.NoMarker)
 		}
 		for _, hit := range foreignBoxesHit(s) {
 			t.Error(hit)
@@ -42,7 +42,7 @@ func TestEdgesGoAroundForeignBoxesInAnyGraph(t *testing.T) {
 	})
 
 	t.Run("edge from a node to itself", func(t *testing.T) {
-		d := flowchart.Diagram{Direction: lines.Down, Nodes: nodes("a"), Edges: edges("a->a")}
+		d := flowchart.Diagram{Direction: diagram.Down, Nodes: nodes("a"), Edges: edges("a->a")}
 		s := arrange(t, d, imageMedium())
 		a, loop := rectOf(t, s, "a"), lineOf(t, s, "a->a")
 		start, end := loop.Points[0], loop.Points[len(loop.Points)-1]
@@ -83,7 +83,7 @@ func TestEdgesGoAroundForeignBoxesInAnyGraph(t *testing.T) {
 	})
 }
 
-func foreignBoxesHit(s lines.Scene) []string {
+func foreignBoxesHit(s diagram.Scene) []string {
 	var hits []string
 	for _, l := range s.Lines {
 		for _, b := range s.Boxes {
@@ -104,7 +104,7 @@ func foreignBoxesHit(s lines.Scene) []string {
 
 func generatedFlowchart(seed uint64) flowchart.Diagram {
 	random := rand.New(rand.NewPCG(seed, 0))
-	d := flowchart.Diagram{Direction: lines.Down}
+	d := flowchart.Diagram{Direction: diagram.Down}
 	for i := range 5 + random.IntN(16) {
 		d.Nodes = append(d.Nodes, flowchart.Node{ID: fmt.Sprintf("n%d", i)})
 	}

@@ -11,7 +11,7 @@ func TestLibraryImportsOnlyStandardAndGolangXPackagesAndHasNoCommand(t *testing.
 	packages := slices.DeleteFunc(goList(t, module+"/..."), func(path string) bool {
 		return strings.HasPrefix(path, module+"/acceptance/")
 	})
-	for _, want := range []string{module, module + "/flowchart", module + "/svg"} {
+	for _, want := range []string{module + "/diagram", module + "/diagram/flowchart", module + "/render/svg"} {
 		if !slices.Contains(packages, want) {
 			t.Fatalf("packages of the module are %q, want %s among them", packages, want)
 		}

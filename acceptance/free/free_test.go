@@ -4,9 +4,9 @@ import (
 	"math"
 	"testing"
 
-	"github.com/jacoelho/lines"
 	"github.com/jacoelho/lines/acceptance/drawing"
-	"github.com/jacoelho/lines/flowchart"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/flowchart"
 )
 
 func TestDiagramsWithoutADirectionArePlacedInTwoDimensions(t *testing.T) {
@@ -22,27 +22,27 @@ func TestDiagramsWithoutADirectionArePlacedInTwoDimensions(t *testing.T) {
 	}
 
 	t.Run("mesh", func(t *testing.T) {
-		s := arrange(t, mesh, imageMedium(), lines.Options{})
+		s := arrange(t, mesh, imageMedium(), diagram.Options{})
 		checkNoOverlap(t, s)
 		checkNoDirectionFits(t, s, mesh.Edges, 8)
 		checkJoinedNodesAreNear(t, s, mesh)
 		drawing.CheckCompact(t, "mesh", drawing.FromScene(s))
 	})
 	t.Run("groups", func(t *testing.T) {
-		s := arrange(t, groups, imageMedium(), lines.Options{})
+		s := arrange(t, groups, imageMedium(), diagram.Options{})
 		checkNoOverlap(t, s)
 		checkNoDirectionFits(t, s, groups.Edges, 10)
 		checkJoinedNodesAreNear(t, s, groups)
 		drawing.CheckCompact(t, "groups", drawing.FromScene(s))
 	})
 	t.Run("hub", func(t *testing.T) {
-		s := arrange(t, hub(lines.Free), imageMedium(), lines.Options{})
+		s := arrange(t, hub(diagram.Free), imageMedium(), diagram.Options{})
 		checkNoOverlap(t, s)
 		drawing.CheckCompact(t, "hub-free", drawing.FromScene(s))
 	})
 }
 
-func checkNoDirectionFits(t *testing.T, s lines.Scene, edges []flowchart.Edge, most int) {
+func checkNoDirectionFits(t *testing.T, s diagram.Scene, edges []flowchart.Edge, most int) {
 	t.Helper()
 	fits := map[string]int{}
 	for _, e := range edges {
@@ -67,7 +67,7 @@ func checkNoDirectionFits(t *testing.T, s lines.Scene, edges []flowchart.Edge, m
 	}
 }
 
-func checkJoinedNodesAreNear(t *testing.T, s lines.Scene, d flowchart.Diagram) {
+func checkJoinedNodesAreNear(t *testing.T, s diagram.Scene, d flowchart.Diagram) {
 	t.Helper()
 	joined := map[[2]string]bool{}
 	for _, e := range d.Edges {

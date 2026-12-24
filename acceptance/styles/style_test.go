@@ -6,34 +6,34 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jacoelho/lines"
-	"github.com/jacoelho/lines/flowchart"
-	"github.com/jacoelho/lines/terminal"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/flowchart"
+	"github.com/jacoelho/lines/render/terminal"
 )
 
 func TestEveryShapeIsDrawnAndSignedInTheTerminal(t *testing.T) {
 	tests := []struct {
 		name   string
 		shape  flowchart.Shape
-		want   lines.Shape
+		want   diagram.Shape
 		signed bool
 	}{
-		{"rectangle", flowchart.Rectangle, lines.Rectangle, false},
-		{"rounded", flowchart.Rounded, lines.Rounded, false},
-		{"stadium", flowchart.Stadium, lines.Stadium, true},
-		{"subroutine", flowchart.Subroutine, lines.Subroutine, true},
-		{"cylinder", flowchart.Cylinder, lines.Cylinder, true},
-		{"circle", flowchart.Circle, lines.Circle, true},
-		{"diamond", flowchart.Diamond, lines.Diamond, true},
-		{"hexagon", flowchart.Hexagon, lines.Hexagon, true},
-		{"parallelogram", flowchart.Parallelogram, lines.Parallelogram, true},
+		{"rectangle", flowchart.Rectangle, diagram.Rectangle, false},
+		{"rounded", flowchart.Rounded, diagram.Rounded, false},
+		{"stadium", flowchart.Stadium, diagram.Stadium, true},
+		{"subroutine", flowchart.Subroutine, diagram.Subroutine, true},
+		{"cylinder", flowchart.Cylinder, diagram.Cylinder, true},
+		{"circle", flowchart.Circle, diagram.Circle, true},
+		{"diamond", flowchart.Diamond, diagram.Diamond, true},
+		{"hexagon", flowchart.Hexagon, diagram.Hexagon, true},
+		{"parallelogram", flowchart.Parallelogram, diagram.Parallelogram, true},
 	}
 	documents, signs := map[string]string{}, map[string]string{}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			d := flowchart.Diagram{Direction: lines.Down, Nodes: []flowchart.Node{{ID: "n", Label: "Valid", Shape: tt.shape}}}
+			d := flowchart.Diagram{Direction: diagram.Down, Nodes: []flowchart.Node{{ID: "n", Label: "Valid", Shape: tt.shape}}}
 
-			s := arrange(t, d, imageMedium(), lines.Options{})
+			s := arrange(t, d, imageMedium(), diagram.Options{})
 			if len(s.Boxes) != 1 || s.Boxes[0].Shape != tt.want {
 				t.Errorf("scene has boxes %+v, want one with shape %d", s.Boxes, tt.want)
 			}
@@ -84,16 +84,16 @@ func signBefore(rows []string, label string) (string, bool) {
 }
 
 func TestEveryEdgeStyleIsDrawnAndOnlyThemeColoursAreVariables(t *testing.T) {
-	strokes := map[flowchart.Line]lines.Stroke{
-		flowchart.Solid: lines.Solid, flowchart.Dotted: lines.Dotted, flowchart.Thick: lines.Thick,
+	strokes := map[flowchart.Line]diagram.Stroke{
+		flowchart.Solid: diagram.Solid, flowchart.Dotted: diagram.Dotted, flowchart.Thick: diagram.Thick,
 	}
-	heads := map[flowchart.Head]lines.Marker{
-		flowchart.HeadArrow: lines.ArrowMarker, flowchart.HeadCircle: lines.CircleMarker,
-		flowchart.HeadCross: lines.CrossMarker, flowchart.HeadNone: lines.NoMarker,
+	heads := map[flowchart.Head]diagram.Marker{
+		flowchart.HeadArrow: diagram.ArrowMarker, flowchart.HeadCircle: diagram.CircleMarker,
+		flowchart.HeadCross: diagram.CrossMarker, flowchart.HeadNone: diagram.NoMarker,
 	}
-	tails := map[flowchart.Tail]lines.Marker{
-		flowchart.TailArrow: lines.ArrowMarker, flowchart.TailCircle: lines.CircleMarker,
-		flowchart.TailCross: lines.CrossMarker, flowchart.TailNone: lines.NoMarker,
+	tails := map[flowchart.Tail]diagram.Marker{
+		flowchart.TailArrow: diagram.ArrowMarker, flowchart.TailCircle: diagram.CircleMarker,
+		flowchart.TailCross: diagram.CrossMarker, flowchart.TailNone: diagram.NoMarker,
 	}
 	documents := map[string]string{}
 	for line, stroke := range strokes {
@@ -102,12 +102,12 @@ func TestEveryEdgeStyleIsDrawnAndOnlyThemeColoursAreVariables(t *testing.T) {
 				name := fmt.Sprintf("line %d head %d tail %d", line, head, tail)
 				t.Run(name, func(t *testing.T) {
 					d := flowchart.Diagram{
-						Direction: lines.Down,
+						Direction: diagram.Down,
 						Nodes:     []flowchart.Node{{ID: "a"}, {ID: "b"}},
 						Edges:     []flowchart.Edge{{From: "a", To: "b", Line: line, Head: head, Tail: tail}},
 					}
 
-					s := arrange(t, d, imageMedium(), lines.Options{})
+					s := arrange(t, d, imageMedium(), diagram.Options{})
 					if len(s.Lines) != 1 {
 						t.Fatalf("scene has %d lines, want 1", len(s.Lines))
 					}
@@ -131,8 +131,8 @@ func TestEveryEdgeStyleIsDrawnAndOnlyThemeColoursAreVariables(t *testing.T) {
 
 	t.Run("node with its own fill", func(t *testing.T) {
 		d := flowchart.Diagram{
-			Direction: lines.Down,
-			Nodes:     []flowchart.Node{{ID: "hot", Style: lines.Style{Fill: lines.RGB(255, 0, 0)}}, {ID: "plain"}},
+			Direction: diagram.Down,
+			Nodes:     []flowchart.Node{{ID: "hot", Style: diagram.Style{Fill: diagram.RGB(255, 0, 0)}}, {ID: "plain"}},
 		}
 		root := parseSVG(t, renderSVG(t, d).Data)
 		var fills []string

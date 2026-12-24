@@ -8,8 +8,8 @@ import (
 
 	"golang.org/x/image/font/gofont/goregular"
 
-	"github.com/jacoelho/lines/flowchart"
-	"github.com/jacoelho/lines/svg"
+	"github.com/jacoelho/lines/diagram/flowchart"
+	"github.com/jacoelho/lines/render/svg"
 )
 
 func TestFontNameWithAnApostropheStaysOneName(t *testing.T) {

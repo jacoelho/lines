@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jacoelho/lines/flowchart"
+	"github.com/jacoelho/lines/diagram/flowchart"
 	"github.com/jacoelho/lines/mermaid"
 )
 

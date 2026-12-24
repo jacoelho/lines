@@ -1,13 +1,13 @@
 // Package graph holds the input of a layout, sized boxes and the links between them, and its result.
 package graph
 
-import "github.com/jacoelho/lines"
+import "github.com/jacoelho/lines/diagram"
 
 // Problem is a graph to lay out. A container comes before the items inside it.
 type Problem struct {
 	Items     []Item // by ItemIndex
 	Links     []Link // by LinkIndex
-	Direction lines.Direction
+	Direction diagram.Direction
 	Gap       Size
 }
 
@@ -28,7 +28,7 @@ type Item struct {
 	Size      Size
 	Kind      ItemKind
 	Heading   Size                   // text at the top of a container
-	Direction lines.Direction        // of a container, Free takes that of the parent
+	Direction diagram.Direction      // of a container, Free takes that of the parent
 	Parts     PartOrder              // of a container
 	Rules     []int                  // heights inside a leaf of its Size at which a line runs across it
 	LongSides bool                   // lines should meet one of the two long sides of a leaf, and only those may grow
@@ -174,11 +174,11 @@ func EvenSteps(length, pitch int) int {
 }
 
 // Directions returns the direction inside each item, which is its own or else that of what holds it.
-func (p *Problem) Directions() []lines.Direction {
-	inside := make([]lines.Direction, len(p.Items))
+func (p *Problem) Directions() []diagram.Direction {
+	inside := make([]diagram.Direction, len(p.Items))
 	for i, it := range p.Items {
 		inside[i] = it.Direction
-		if it.Direction == lines.Free {
+		if it.Direction == diagram.Free {
 			inside[i] = p.Direction
 			if it.Parent != NoItem {
 				inside[i] = inside[it.Parent]

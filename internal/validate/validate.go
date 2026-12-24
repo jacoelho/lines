@@ -6,15 +6,15 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 )
 
 const defaultMaxEdges = 5000
 
 // EdgeLimit refuses more edges than the options allow.
-func EdgeLimit(edges int, o lines.Options) error {
+func EdgeLimit(edges int, o diagram.Options) error {
 	if limit := cmp.Or(o.MaxEdges, defaultMaxEdges); edges > limit {
-		return &lines.InvalidError{Reason: fmt.Sprintf("%d edges, and the limit is %d", edges, limit)}
+		return &diagram.InvalidError{Reason: fmt.Sprintf("%d edges, and the limit is %d", edges, limit)}
 	}
 	return nil
 }
@@ -22,7 +22,7 @@ func EdgeLimit(edges int, o lines.Options) error {
 // Known refuses a value that is not among those of its type. The ID names the element that has it.
 func Known[T ~int](value T, id string, values ...T) error {
 	if !slices.Contains(values, value) {
-		return &lines.InvalidError{ID: id, Reason: fmt.Sprintf("%T has no value %d", value, int(value))}
+		return &diagram.InvalidError{ID: id, Reason: fmt.Sprintf("%T has no value %d", value, int(value))}
 	}
 	return nil
 }
@@ -40,9 +40,9 @@ func Lookup[T ~int, V any](of map[T]V, value T, id string) (V, error) {
 func EdgeName(id, from, to string) string { return cmp.Or(id, from+"->"+to) }
 
 // Medium refuses a medium that cannot measure text.
-func Medium(m lines.Medium) error {
+func Medium(m diagram.Medium) error {
 	if m.Measure == nil {
-		return &lines.InvalidError{Reason: "the medium has no function that measures text"}
+		return &diagram.InvalidError{Reason: "the medium has no function that measures text"}
 	}
 	return nil
 }
@@ -55,7 +55,7 @@ func NameEdges(ids []string, base func(i int) string) ([]string, error) {
 			continue
 		}
 		if _, twice := used[id]; twice {
-			return nil, &lines.InvalidError{ID: id, Reason: "ID is used for two edges"}
+			return nil, &diagram.InvalidError{ID: id, Reason: "ID is used for two edges"}
 		}
 		used[id] = struct{}{}
 	}

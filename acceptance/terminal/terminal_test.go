@@ -7,15 +7,15 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/jacoelho/lines"
-	"github.com/jacoelho/lines/flowchart"
-	"github.com/jacoelho/lines/terminal"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/flowchart"
+	"github.com/jacoelho/lines/render/terminal"
 )
 
 func TestPrintedNodeIsFoundByItsCells(t *testing.T) {
 	flow := func(label string) flowchart.Diagram {
 		return flowchart.Diagram{
-			Direction: lines.Right,
+			Direction: diagram.Right,
 			Nodes:     []flowchart.Node{{ID: "api"}, {ID: "db", Label: label}},
 			Edges:     []flowchart.Edge{{From: "api", To: "db"}},
 		}
@@ -80,7 +80,7 @@ func border(rows []string) []rune {
 }
 
 func TestBoxWidthFollowsTheWidthOfCharacters(t *testing.T) {
-	d := flowchart.Diagram{Direction: lines.Down, Nodes: []flowchart.Node{{ID: "db", Label: "数据库"}}}
+	d := flowchart.Diagram{Direction: diagram.Down, Nodes: []flowchart.Node{{ID: "db", Label: "数据库"}}}
 	wide := nodeCells(t, render(t, d, terminal.Options{}), "db").Width
 	narrow := nodeCells(t, render(t, d, terminal.Options{TextWidth: utf8.RuneCountInString}), "db").Width
 	if wide-narrow != 3 {
@@ -127,8 +127,8 @@ func TestCharactersThatMoveOtherTextDoNotReachTheTerminal(t *testing.T) {
 
 func TestColourIsOptionalAndTerminalOutputNeedsNoFonts(t *testing.T) {
 	d := flowchart.Diagram{
-		Direction: lines.Down,
-		Nodes:     []flowchart.Node{{ID: "api", Label: "Orders", Style: lines.Style{Fill: lines.RGB(255, 0, 0)}}},
+		Direction: diagram.Down,
+		Nodes:     []flowchart.Node{{ID: "api", Label: "Orders", Style: diagram.Style{Fill: diagram.RGB(255, 0, 0)}}},
 	}
 	plain := strings.Join(render(t, d, terminal.Options{}).Lines, "\n")
 	coloured := strings.Join(render(t, d, terminal.Options{Coloring: terminal.Colored}).Lines, "\n")
@@ -143,13 +143,13 @@ func TestColourIsOptionalAndTerminalOutputNeedsNoFonts(t *testing.T) {
 		t.Errorf("output with Color is %q without its codes, want %q", got, plain)
 	}
 
-	imports := goList(t, "-deps", "github.com/jacoelho/lines/terminal")
+	imports := goList(t, "-deps", "github.com/jacoelho/lines/render/terminal")
 	for _, path := range imports {
-		if path == "image/png" || path == "github.com/jacoelho/lines/png" || strings.HasPrefix(path, "golang.org/x/image") {
+		if path == "image/png" || path == "github.com/jacoelho/lines/render/png" || strings.HasPrefix(path, "golang.org/x/image") {
 			t.Errorf("terminal imports %s, want no fonts and no PNG code", path)
 		}
 	}
-	if !slices.Contains(imports, "github.com/jacoelho/lines/terminal") {
+	if !slices.Contains(imports, "github.com/jacoelho/lines/render/terminal") {
 		t.Errorf("go list printed %q, want the terminal package among them", imports)
 	}
 }

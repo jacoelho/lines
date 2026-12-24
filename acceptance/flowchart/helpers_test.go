@@ -7,25 +7,25 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/jacoelho/lines"
 	"github.com/jacoelho/lines/acceptance/drawing"
+	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/mermaid"
-	"github.com/jacoelho/lines/png"
-	"github.com/jacoelho/lines/svg"
-	"github.com/jacoelho/lines/terminal"
+	"github.com/jacoelho/lines/render/png"
+	"github.com/jacoelho/lines/render/svg"
+	"github.com/jacoelho/lines/render/terminal"
 )
 
-func imageMedium() lines.Medium {
-	return lines.Medium{
-		Measure: func(text string, _ lines.TextRole) lines.Size {
-			return lines.Size{Width: 8 * utf8.RuneCountInString(text), Height: 20}
+func imageMedium() diagram.Medium {
+	return diagram.Medium{
+		Measure: func(text string, _ diagram.TextRole) diagram.Size {
+			return diagram.Size{Width: 8 * utf8.RuneCountInString(text), Height: 20}
 		},
-		Padding: lines.Size{Width: 16, Height: 12},
-		Gap:     lines.Size{Width: 20, Height: 20},
+		Padding: diagram.Size{Width: 16, Height: 12},
+		Gap:     diagram.Size{Width: 20, Height: 20},
 	}
 }
 
-func parse(t *testing.T, text string) lines.Diagram {
+func parse(t *testing.T, text string) diagram.Diagram {
 	t.Helper()
 	d, err := mermaid.Parse(text, mermaid.Options{})
 	if err != nil {
@@ -34,9 +34,9 @@ func parse(t *testing.T, text string) lines.Diagram {
 	return d
 }
 
-func arrange(t *testing.T, d lines.Diagram) lines.Scene {
+func arrange(t *testing.T, d diagram.Diagram) diagram.Scene {
 	t.Helper()
-	s, err := d.Arrange(t.Context(), imageMedium(), lines.Options{})
+	s, err := d.Arrange(t.Context(), imageMedium(), diagram.Options{})
 	if err != nil {
 		t.Fatalf("Arrange failed: %v", err)
 	}
@@ -49,7 +49,7 @@ type outputs struct {
 	terminal terminal.Drawing
 }
 
-func renderAll(t *testing.T, d lines.Diagram) outputs {
+func renderAll(t *testing.T, d diagram.Diagram) outputs {
 	t.Helper()
 	var o outputs
 	var err error
@@ -65,9 +65,9 @@ func renderAll(t *testing.T, d lines.Diagram) outputs {
 	return o
 }
 
-func box(t *testing.T, s lines.Scene, id string) lines.Box {
+func box(t *testing.T, s diagram.Scene, id string) diagram.Box {
 	t.Helper()
-	var found []lines.Box
+	var found []diagram.Box
 	for _, b := range s.Boxes {
 		if b.ID == id {
 			found = append(found, b)
@@ -79,9 +79,9 @@ func box(t *testing.T, s lines.Scene, id string) lines.Box {
 	return found[0]
 }
 
-func line(t *testing.T, s lines.Scene, from, to string) lines.Line {
+func line(t *testing.T, s diagram.Scene, from, to string) diagram.Line {
 	t.Helper()
-	var found []lines.Line
+	var found []diagram.Line
 	for _, l := range s.Lines {
 		if l.From == from && l.To == to {
 			found = append(found, l)

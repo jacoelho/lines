@@ -10,31 +10,31 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/jacoelho/lines"
-	"github.com/jacoelho/lines/flowchart"
-	"github.com/jacoelho/lines/png"
-	"github.com/jacoelho/lines/svg"
-	"github.com/jacoelho/lines/terminal"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/flowchart"
+	"github.com/jacoelho/lines/render/png"
+	"github.com/jacoelho/lines/render/svg"
+	"github.com/jacoelho/lines/render/terminal"
 )
 
-func imageMedium() lines.Medium {
-	return lines.Medium{
-		Measure: func(text string, _ lines.TextRole) lines.Size {
-			return lines.Size{Width: 8 * utf8.RuneCountInString(text), Height: 20}
+func imageMedium() diagram.Medium {
+	return diagram.Medium{
+		Measure: func(text string, _ diagram.TextRole) diagram.Size {
+			return diagram.Size{Width: 8 * utf8.RuneCountInString(text), Height: 20}
 		},
-		Gap:     lines.Size{Width: 20, Height: 20},
-		Padding: lines.Size{Width: 16, Height: 12},
+		Gap:     diagram.Size{Width: 20, Height: 20},
+		Padding: diagram.Size{Width: 16, Height: 12},
 	}
 }
 
 type watched struct {
-	lines.Diagram
+	diagram.Diagram
 	onMeasure func()
 }
 
-func (w watched) Arrange(ctx context.Context, m lines.Medium, o lines.Options) (lines.Scene, error) {
+func (w watched) Arrange(ctx context.Context, m diagram.Medium, o diagram.Options) (diagram.Scene, error) {
 	measure := m.Measure
-	m.Measure = func(text string, role lines.TextRole) lines.Size {
+	m.Measure = func(text string, role diagram.TextRole) diagram.Size {
 		w.onMeasure()
 		return measure(text, role)
 	}
@@ -44,20 +44,20 @@ func (w watched) Arrange(ctx context.Context, m lines.Medium, o lines.Options) (
 func TestDrawingStopsSoonAfterItsContextInEveryOutput(t *testing.T) {
 	const limit = time.Second
 
-	outputs := map[string]func(context.Context, lines.Diagram, lines.Options) (int, error){
-		"Arrange": func(ctx context.Context, d lines.Diagram, o lines.Options) (int, error) {
+	outputs := map[string]func(context.Context, diagram.Diagram, diagram.Options) (int, error){
+		"Arrange": func(ctx context.Context, d diagram.Diagram, o diagram.Options) (int, error) {
 			s, err := d.Arrange(ctx, imageMedium(), o)
 			return len(s.Boxes) + len(s.Lines) + len(s.Texts), err
 		},
-		"svg.Render": func(ctx context.Context, d lines.Diagram, o lines.Options) (int, error) {
+		"svg.Render": func(ctx context.Context, d diagram.Diagram, o diagram.Options) (int, error) {
 			img, err := svg.Render(ctx, d, svg.Options{Layout: o})
 			return len(img.Data), err
 		},
-		"png.Render": func(ctx context.Context, d lines.Diagram, o lines.Options) (int, error) {
+		"png.Render": func(ctx context.Context, d diagram.Diagram, o diagram.Options) (int, error) {
 			img, err := png.Render(ctx, d, png.Options{Layout: o})
 			return len(img.Data), err
 		},
-		"terminal.Render": func(ctx context.Context, d lines.Diagram, o lines.Options) (int, error) {
+		"terminal.Render": func(ctx context.Context, d diagram.Diagram, o diagram.Options) (int, error) {
 			out, err := terminal.Render(ctx, d, terminal.Options{Layout: o})
 			return len(out.Lines) + len(out.Nodes), err
 		},
@@ -104,7 +104,7 @@ func TestDrawingStopsSoonAfterItsContextInEveryOutput(t *testing.T) {
 		},
 	}
 
-	d, o := largeFlowchart(), lines.Options{}
+	d, o := largeFlowchart(), diagram.Options{}
 	for seed := uint64(1); seed <= 100; seed++ {
 		o.Seeds = append(o.Seeds, seed)
 	}
@@ -149,7 +149,7 @@ func checkGoroutinesEnd(t *testing.T, before int) {
 
 func largeFlowchart() flowchart.Diagram {
 	const nodes, edges = 800, 2000
-	d := flowchart.Diagram{Direction: lines.Down}
+	d := flowchart.Diagram{Direction: diagram.Down}
 	for i := range nodes {
 		d.Nodes = append(d.Nodes, flowchart.Node{ID: fmt.Sprintf("n%d", i)})
 	}

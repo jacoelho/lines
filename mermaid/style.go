@@ -9,11 +9,11 @@ import (
 
 	"golang.org/x/image/colornames"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 )
 
 // styleSheet holds the classes of a text. A class may be used before it is defined.
-type styleSheet map[string]lines.Style
+type styleSheet map[string]diagram.Style
 
 // everyBox is the class that each box has without naming it.
 const everyBox = "default"
@@ -34,7 +34,7 @@ func (s styleSheet) define(c *cursor) error {
 	return nil
 }
 
-func (s styleSheet) of(classes []string, own lines.Style) lines.Style {
+func (s styleSheet) of(classes []string, own diagram.Style) diagram.Style {
 	style := s[everyBox]
 	for _, class := range classes {
 		style = overlay(style, s[class])
@@ -42,8 +42,8 @@ func (s styleSheet) of(classes []string, own lines.Style) lines.Style {
 	return overlay(style, own)
 }
 
-func overlay(base, over lines.Style) lines.Style {
-	return lines.Style{
+func overlay(base, over diagram.Style) diagram.Style {
+	return diagram.Style{
 		Fill:   cmp.Or(over.Fill, base.Fill),
 		Stroke: cmp.Or(over.Stroke, base.Stroke),
 		Text:   cmp.Or(over.Text, base.Text),
@@ -73,17 +73,17 @@ func readNames(c *cursor) ([]string, error) {
 	}
 }
 
-func readStyle(c *cursor) (lines.Style, error) {
-	var style lines.Style
+func readStyle(c *cursor) (diagram.Style, error) {
+	var style diagram.Style
 	for {
 		c.skipSpace()
 		property := c.takeWhile(isNameRune)
 		c.skipSpace()
 		if property == "" || !c.take(":") {
-			return lines.Style{}, c.unexpected()
+			return diagram.Style{}, c.unexpected()
 		}
 		c.skipSpace()
-		var target *lines.Color
+		var target *diagram.Color
 		switch property {
 		case "fill":
 			target = &style.Fill
@@ -92,11 +92,11 @@ func readStyle(c *cursor) (lines.Style, error) {
 		case "color":
 			target = &style.Text
 		default:
-			return lines.Style{}, c.refuse()
+			return diagram.Style{}, c.refuse()
 		}
 		color, err := readColor(c)
 		if err != nil {
-			return lines.Style{}, err
+			return diagram.Style{}, err
 		}
 		*target = color
 		c.skipSpace()
@@ -112,7 +112,7 @@ var (
 	rgbColor = regexp.MustCompile(`^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)`)
 )
 
-func readColor(c *cursor) (lines.Color, error) {
+func readColor(c *cursor) (diagram.Color, error) {
 	if m := c.takeMatch(hexColor); m != nil {
 		digits := m[1]
 		if len(digits) == 3 {
@@ -120,28 +120,28 @@ func readColor(c *cursor) (lines.Color, error) {
 		}
 		value, err := strconv.ParseUint(digits, 16, 32)
 		if err != nil {
-			return lines.Color{}, c.refuse()
+			return diagram.Color{}, c.refuse()
 		}
-		return lines.RGB(uint8(value>>16), uint8(value>>8), uint8(value)), nil
+		return diagram.RGB(uint8(value>>16), uint8(value>>8), uint8(value)), nil
 	}
 	if m := c.takeMatch(rgbColor); m != nil {
 		var parts [3]uint8
 		for i, digits := range m[1:] {
 			value, err := strconv.ParseUint(digits, 10, 8)
 			if err != nil {
-				return lines.Color{}, c.refuse()
+				return diagram.Color{}, c.refuse()
 			}
 			parts[i] = uint8(value)
 		}
-		return lines.RGB(parts[0], parts[1], parts[2]), nil
+		return diagram.RGB(parts[0], parts[1], parts[2]), nil
 	}
 	start := *c
 	name := c.takeWhile(unicode.IsLetter)
 	if named, ok := colornames.Map[strings.ToLower(name)]; ok {
-		return lines.RGB(named.R, named.G, named.B), nil
+		return diagram.RGB(named.R, named.G, named.B), nil
 	}
 	if start.done() {
-		return lines.Color{}, start.unexpected()
+		return diagram.Color{}, start.unexpected()
 	}
-	return lines.Color{}, start.refuse()
+	return diagram.Color{}, start.refuse()
 }

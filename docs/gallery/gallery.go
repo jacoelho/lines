@@ -17,9 +17,9 @@ import (
 	"strings"
 
 	"github.com/jacoelho/lines/mermaid"
-	"github.com/jacoelho/lines/png"
-	"github.com/jacoelho/lines/svg"
-	"github.com/jacoelho/lines/terminal"
+	"github.com/jacoelho/lines/render/png"
+	"github.com/jacoelho/lines/render/svg"
+	"github.com/jacoelho/lines/render/terminal"
 )
 
 const directory = "docs/gallery"

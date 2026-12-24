@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/internal/figure"
 	"github.com/jacoelho/lines/internal/layout/graph"
 )
@@ -170,44 +170,44 @@ func fixtures() []fixture {
 	return all
 }
 
-func measure(text string, role lines.TextRole) lines.Size {
-	if role == lines.EdgeText {
-		return lines.Size{Width: 7 * utf8.RuneCountInString(text), Height: 16}
+func measure(text string, role diagram.TextRole) diagram.Size {
+	if role == diagram.EdgeText {
+		return diagram.Size{Width: 7 * utf8.RuneCountInString(text), Height: 16}
 	}
-	return lines.Size{Width: 80, Height: 40}
+	return diagram.Size{Width: 80, Height: 40}
 }
 
 // initialSize is the size of a leaf before either layout can stretch it. Supplying
 // it to D2 gives both engines the same initial rectangles, including shapes.
-func initialSize(shape string, text, pad lines.Size) (float64, float64) {
+func initialSize(shape string, text, pad diagram.Size) (float64, float64) {
 	s := figure.RoomFor(outlineShape(shape), graph.Size(text), graph.Size(pad))
 	return float64(s.Width), float64(s.Height)
 }
 
-func outlineShape(name string) lines.Shape {
+func outlineShape(name string) diagram.Shape {
 	switch name {
 	case "diamond":
-		return lines.Diamond
+		return diagram.Diamond
 	case "circle":
-		return lines.Circle
+		return diagram.Circle
 	case "hexagon":
-		return lines.Hexagon
+		return diagram.Hexagon
 	default:
-		return lines.Rectangle
+		return diagram.Rectangle
 	}
 }
 
-func direction(s string) lines.Direction {
+func direction(s string) diagram.Direction {
 	switch s {
 	case "down":
-		return lines.Down
+		return diagram.Down
 	case "up":
-		return lines.Up
+		return diagram.Up
 	case "right":
-		return lines.Right
+		return diagram.Right
 	case "left":
-		return lines.Left
+		return diagram.Left
 	default:
-		return lines.Free
+		return diagram.Free
 	}
 }

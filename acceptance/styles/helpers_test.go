@@ -8,22 +8,22 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/jacoelho/lines"
-	"github.com/jacoelho/lines/svg"
-	"github.com/jacoelho/lines/terminal"
+	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/render/svg"
+	"github.com/jacoelho/lines/render/terminal"
 )
 
-func imageMedium() lines.Medium {
-	return lines.Medium{
-		Measure: func(text string, _ lines.TextRole) lines.Size {
-			return lines.Size{Width: 8 * utf8.RuneCountInString(text), Height: 20}
+func imageMedium() diagram.Medium {
+	return diagram.Medium{
+		Measure: func(text string, _ diagram.TextRole) diagram.Size {
+			return diagram.Size{Width: 8 * utf8.RuneCountInString(text), Height: 20}
 		},
-		Gap:     lines.Size{Width: 20, Height: 20},
-		Padding: lines.Size{Width: 16, Height: 12},
+		Gap:     diagram.Size{Width: 20, Height: 20},
+		Padding: diagram.Size{Width: 16, Height: 12},
 	}
 }
 
-func arrange(t *testing.T, d lines.Diagram, m lines.Medium, o lines.Options) lines.Scene {
+func arrange(t *testing.T, d diagram.Diagram, m diagram.Medium, o diagram.Options) diagram.Scene {
 	t.Helper()
 	s, err := d.Arrange(t.Context(), m, o)
 	if err != nil {
@@ -32,7 +32,7 @@ func arrange(t *testing.T, d lines.Diagram, m lines.Medium, o lines.Options) lin
 	return s
 }
 
-func render(t *testing.T, d lines.Diagram, o terminal.Options) terminal.Drawing {
+func render(t *testing.T, d diagram.Diagram, o terminal.Options) terminal.Drawing {
 	t.Helper()
 	out, err := terminal.Render(t.Context(), d, o)
 	if err != nil {
@@ -41,7 +41,7 @@ func render(t *testing.T, d lines.Diagram, o terminal.Options) terminal.Drawing 
 	return out
 }
 
-func nodeCells(t *testing.T, out terminal.Drawing, id string) lines.Rect {
+func nodeCells(t *testing.T, out terminal.Drawing, id string) diagram.Rect {
 	t.Helper()
 	r, ok := out.Nodes[id]
 	if !ok || r.Width < 1 || r.Height < 1 {
@@ -50,7 +50,7 @@ func nodeCells(t *testing.T, out terminal.Drawing, id string) lines.Rect {
 	return r
 }
 
-func cells(lines []string, r lines.Rect) []string {
+func cells(lines []string, r diagram.Rect) []string {
 	rows := make([]string, 0, r.Height)
 	for y := r.Y; y < r.Y+r.Height; y++ {
 		var line []rune
@@ -80,7 +80,7 @@ func corners(rows []string) []rune {
 
 func isBoxDrawing(r rune) bool { return r >= 0x2500 && r <= 0x257F }
 
-func renderSVG(t *testing.T, d lines.Diagram) svg.Image {
+func renderSVG(t *testing.T, d diagram.Diagram) svg.Image {
 	t.Helper()
 	img, err := svg.Render(t.Context(), d, svg.Options{})
 	if err != nil {
