@@ -138,3 +138,30 @@ func BenchmarkTerminalWidth(b *testing.B) {
 		})
 	}
 }
+
+// The search for an edge to a container covers the inside of that container.
+func BenchmarkOwnContainer(b *testing.B) {
+	for _, nodes := range []int{10, 40} {
+		b.Run(fmt.Sprint(nodes), func(b *testing.B) {
+			d := flowchart.Diagram{Direction: lines.Down}
+			box := flowchart.Container{ID: "box"}
+			for i := range nodes {
+				id := fmt.Sprint("n", i)
+				box.Nodes = append(box.Nodes, flowchart.Node{ID: id})
+				if i > 0 {
+					d.Edges = append(d.Edges, flowchart.Edge{From: fmt.Sprint("n", (i-1)/2), To: id})
+				}
+				if i%5 == 0 {
+					d.Edges = append(d.Edges, flowchart.Edge{From: id, To: box.ID})
+				}
+			}
+			d.Containers = []flowchart.Container{box}
+			b.ReportAllocs()
+			for b.Loop() {
+				if _, err := svg.Render(b.Context(), d, svg.Options{}); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
+}

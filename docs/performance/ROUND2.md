@@ -20,6 +20,8 @@ The minimum still has the same `(estimate, state)` key. Equal entries remain pre
 
 ### Precompute the same rectangle estimate by axis
 
+> **Removed later.** The router computes the distance directly again. Without the tables, the 100- and 200-node renders take 1.8–4.8% longer, and allocated bytes change by at most 0.3%. That gain does not justify the extra router state. The [samples](data/axis-tables/benchstat.txt) compare [`67a6885`](https://github.com/jacoelho/lines/commit/67a6885), which has the tables, with the change that removes them: 12 interleaved runs per version with Go 1.27.5 on an Apple M2 Max with three CPUs. The text below and the measurements in this report describe the version with the tables.
+
 For a target rectangle, the old heuristic repeatedly calculated its distance along both axes:
 
 ```text

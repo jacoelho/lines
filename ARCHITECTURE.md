@@ -80,7 +80,7 @@ Flowcharts, class, state and entity diagrams reduce to one input, a `figure.Figu
 
 Seeds that produce exactly the same rectangles share one routing result within the arrangement. Distinct placements still route independently. The reuse is bounded to 32 unique placements and publishes immutable drawings to waiting attempts. It does not reduce the number of seeds or change the selection policy.
 
-Routing keeps the same search order while sorting equal-estimate queue batches once. Its rectangle heuristic reuses exact per-axis distance tables, and haste changes at the same counted-pop thresholds. Full-width distances are separate from packed predecessor/generation metadata, reducing fixed occupancy and search storage to 72 bytes per grid cell. Metadata is cleared before a generation is reused. The [second performance investigation](docs/performance/ROUND2.md) documents the bounds, measurements and output-equivalence checks.
+Routing keeps the same search order while sorting equal-estimate queue batches once. Haste changes at the same counted-pop thresholds. Full-width distances are separate from packed predecessor/generation metadata, reducing fixed occupancy and search storage to 72 bytes per grid cell. Metadata is cleared before a generation is reused. The [second performance investigation](docs/performance/ROUND2.md) documents the bounds, measurements and output-equivalence checks.
 
 Then the chosen drawing is **improved**. When a bent edge has two parallel ends, one of its boxes moves until the ends face each other, or stretches until it ends level with the other box. A box never stretches beyond two and a half times the size that its text needs, tables, diamonds, circles and dots do not stretch, and bars only get longer. Only the edges of that box, those it now blocks and those that the new ways disturb are routed again. A change is kept when it takes out bends, lowers the weighted sum, adds no defect and does not raise the number of pairs of edges that run over each other. A box stays in its layer, in its container and beside the same neighbours, and the drawing does not grow past the width limit. The step has a limit on trials and on search work, and leaves a graph with more than 100 edges as it is.
 
@@ -127,6 +127,7 @@ A seeded search is only as good as its score. Its weights have not been checked 
 | Measures compared one at a time in a fixed order | One crossing less would justify any amount of area |
 | A drawing without defects before one that fits the width | A caller that sets a width cannot use a wider drawing |
 | Stretching a box just past the edge when it cannot end level with the other box | It takes out few bends, and the box looks too large beside its neighbours |
+| Tables of the distance from each row and column to the target box | The search is only [slightly faster with them](docs/performance/ROUND2.md#precompute-the-same-rectangle-estimate-by-axis), which does not justify the extra router state |
 | Boxes sized for their edges before placement | Boxes grow where no bend goes away |
 | Routing every edge again for each improvement tried | The same drawings take several times as long |
 | Layers whenever a diagram names no direction | A hub with many neighbours, or a mesh, is smaller and easier to follow when placed freely |

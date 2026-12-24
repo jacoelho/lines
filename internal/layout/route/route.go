@@ -152,8 +152,6 @@ type router struct {
 	stepX    cost
 	stepY    cost
 	delta    [headings]cell
-	aheadX   []cost // unscaled distance from each column to the current target
-	aheadY   []cost // unscaled distance from each row to the current target
 }
 
 const (
@@ -973,18 +971,19 @@ func (r *router) draw(l graph.LinkIndex) error {
 	x0, x1 := r.column(target.X), r.column(target.Right())
 	y0, y1 := r.row(target.Y), r.row(target.Bottom())
 	inward := r.p.Ancestor(link.To, link.From)
-	if !inward {
-		r.aheadX = axisCosts(r.aheadX, r.columns, x0, x1, r.stepX)
-		r.aheadY = axisCosts(r.aheadY, r.rows, y0, y1, r.stepY)
-	}
 	// ahead is the least that the rest of a path can cost: its length, a bend when it does not lead straight
 	// to the box, and the door.
 	haste := cost(1)
 	ahead := func(x, y int, h heading) cost {
-		if inward {
+		aside, below := max(0, x0-x, x-x1), max(0, y0-y, y-y1)
+		if inward || aside == 0 && below == 0 {
 			return 0
 		}
-		return remainingCost(r.aheadX[x], r.aheadY[y], h, haste, entrance)
+		least := r.stepX*cost(aside) + r.stepY*cost(below)
+		if h.flat() && below > 0 || !h.flat() && aside > 0 {
+			least += bendCost
+		}
+		return least*haste + entrance
 	}
 	aheadOf := func(s state) cost {
 		c, h := s.split()
