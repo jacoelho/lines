@@ -1,0 +1,547 @@
+{
+  "baseline_commit": "4f3c3478f9c69812e07ea726ac2d778b8ed9ffd7",
+  "notes": [
+    "Medians calculated from the included six raw samples per revision and case.",
+    "P-values from benchstat; per-case tests, no multiple-comparison adjustment.",
+    "B/op is total allocation volume, not peak resident memory."
+  ],
+  "suites": {
+    "render": {
+      "cpu": 1,
+      "benchtime": "1x",
+      "completed": true,
+      "cases": [
+        {
+          "benchmark": "BenchmarkRender/free/25",
+          "samples_per_revision": 6,
+          "cpu": 1,
+          "median": {
+            "ns/op": {
+              "before": 1428762323.0,
+              "after": 1273321670.0
+            },
+            "B/op": {
+              "before": 33320016.0,
+              "after": 29773952.0
+            },
+            "allocs/op": {
+              "before": 53141.0,
+              "after": 53231.0
+            }
+          },
+          "change_percent": {
+            "ns/op": -10.879391939284776,
+            "B/op": -10.642443869174611,
+            "allocs/op": 0.16936075723077426
+          },
+          "time_p_value": 0.065,
+          "time_significant_at_0_05": false
+        },
+        {
+          "benchmark": "BenchmarkRender/free/100",
+          "samples_per_revision": 6,
+          "cpu": 1,
+          "median": {
+            "ns/op": {
+              "before": 6890735347.0,
+              "after": 6026167160.5
+            },
+            "B/op": {
+              "before": 59879704.0,
+              "after": 53951728.0
+            },
+            "allocs/op": {
+              "before": 81918.5,
+              "after": 81980.5
+            }
+          },
+          "change_percent": {
+            "ns/op": -12.546820374931455,
+            "B/op": -9.899808455966985,
+            "allocs/op": 0.07568497958336806
+          },
+          "time_p_value": 0.065,
+          "time_significant_at_0_05": false
+        },
+        {
+          "benchmark": "BenchmarkRender/free/200",
+          "samples_per_revision": 6,
+          "cpu": 1,
+          "median": {
+            "ns/op": {
+              "before": 5405467229.0,
+              "after": 4605285983.0
+            },
+            "B/op": {
+              "before": 64727896.0,
+              "after": 60214668.0
+            },
+            "allocs/op": {
+              "before": 117438.0,
+              "after": 117473.5
+            }
+          },
+          "change_percent": {
+            "ns/op": -14.80318374158438,
+            "B/op": -6.972616567051704,
+            "allocs/op": 0.03022871642910374
+          },
+          "time_p_value": 0.009,
+          "time_significant_at_0_05": true
+        },
+        {
+          "benchmark": "BenchmarkRender/down/25",
+          "samples_per_revision": 6,
+          "cpu": 1,
+          "median": {
+            "ns/op": {
+              "before": 796310678.5,
+              "after": 680107194.0
+            },
+            "B/op": {
+              "before": 18118664.0,
+              "after": 16535256.0
+            },
+            "allocs/op": {
+              "before": 51453.0,
+              "after": 51489.0
+            }
+          },
+          "change_percent": {
+            "ns/op": -14.59273216314152,
+            "B/op": -8.739099085892866,
+            "allocs/op": 0.06996676578625571
+          },
+          "time_p_value": 0.004,
+          "time_significant_at_0_05": true
+        },
+        {
+          "benchmark": "BenchmarkRender/down/100",
+          "samples_per_revision": 6,
+          "cpu": 1,
+          "median": {
+            "ns/op": {
+              "before": 4259660838.0,
+              "after": 3606468663.0
+            },
+            "B/op": {
+              "before": 58023232.0,
+              "after": 52388512.0
+            },
+            "allocs/op": {
+              "before": 159002.0,
+              "after": 159041.0
+            }
+          },
+          "change_percent": {
+            "ns/op": -15.33437050135399,
+            "B/op": -9.711144667018889,
+            "allocs/op": 0.02452799335856959
+          },
+          "time_p_value": 0.002,
+          "time_significant_at_0_05": true
+        },
+        {
+          "benchmark": "BenchmarkRender/down/200",
+          "samples_per_revision": 6,
+          "cpu": 1,
+          "median": {
+            "ns/op": {
+              "before": 1552096324.5,
+              "after": 1391501477.0
+            },
+            "B/op": {
+              "before": 35477852.0,
+              "after": 32728984.0
+            },
+            "allocs/op": {
+              "before": 151147.0,
+              "after": 151158.0
+            }
+          },
+          "change_percent": {
+            "ns/op": -10.346963971565026,
+            "B/op": -7.748124097253695,
+            "allocs/op": 0.0072776833149212905
+          },
+          "time_p_value": 0.041,
+          "time_significant_at_0_05": true
+        }
+      ]
+    },
+    "routing": {
+      "cpu": 1,
+      "benchtime": "1x",
+      "completed": true,
+      "cases": [
+        {
+          "benchmark": "BenchmarkRoute/fan_in/25",
+          "samples_per_revision": 6,
+          "cpu": 1,
+          "median": {
+            "ns/op": {
+              "before": 27378100.0,
+              "after": 24352583.0
+            },
+            "states/op": {
+              "before": 140502.0,
+              "after": 140502.0
+            },
+            "B/op": {
+              "before": 2055568.0,
+              "after": 1794448.0
+            },
+            "allocs/op": {
+              "before": 812.0,
+              "after": 818.0
+            }
+          },
+          "change_percent": {
+            "ns/op": -11.050865472768379,
+            "states/op": 0.0,
+            "B/op": -12.703058230133957,
+            "allocs/op": 0.738916256157629
+          },
+          "time_p_value": 0.004,
+          "time_significant_at_0_05": true
+        },
+        {
+          "benchmark": "BenchmarkRoute/fan_in/100",
+          "samples_per_revision": 6,
+          "cpu": 1,
+          "median": {
+            "ns/op": {
+              "before": 4841225955.0,
+              "after": 3940849642.0
+            },
+            "states/op": {
+              "before": 23299900.0,
+              "after": 23299900.0
+            },
+            "B/op": {
+              "before": 16368736.0,
+              "after": 14740832.0
+            },
+            "allocs/op": {
+              "before": 5073.0,
+              "after": 5081.0
+            }
+          },
+          "change_percent": {
+            "ns/op": -18.598105549485755,
+            "states/op": 0.0,
+            "B/op": -9.945202855003588,
+            "allocs/op": 0.15769761482358202
+          },
+          "time_p_value": 0.002,
+          "time_significant_at_0_05": true
+        },
+        {
+          "benchmark": "BenchmarkRoute/network/200",
+          "samples_per_revision": 6,
+          "cpu": 1,
+          "median": {
+            "ns/op": {
+              "before": 1304466585.5,
+              "after": 1036875342.5
+            },
+            "states/op": {
+              "before": 7370992.0,
+              "after": 7370992.0
+            },
+            "B/op": {
+              "before": 19896680.0,
+              "after": 17585376.0
+            },
+            "allocs/op": {
+              "before": 13474.0,
+              "after": 13485.0
+            }
+          },
+          "change_percent": {
+            "ns/op": -20.51346090229155,
+            "states/op": 0.0,
+            "B/op": -11.616530999141562,
+            "allocs/op": 0.08163871159270197
+          },
+          "time_p_value": 0.015,
+          "time_significant_at_0_05": true
+        }
+      ]
+    },
+    "topology": {
+      "cpu": 1,
+      "benchtime": "100ms",
+      "completed": true,
+      "cases": [
+        {
+          "benchmark": "BenchmarkTopology/simple",
+          "samples_per_revision": 6,
+          "cpu": 1,
+          "median": {
+            "ns/op": {
+              "before": 159218.0,
+              "after": 148448.0
+            },
+            "B/op": {
+              "before": 275605.5,
+              "after": 243797.0
+            },
+            "allocs/op": {
+              "before": 807.0,
+              "after": 811.0
+            }
+          },
+          "change_percent": {
+            "ns/op": -6.764310567900611,
+            "B/op": -11.541315394649232,
+            "allocs/op": 0.4956629491945419
+          },
+          "time_p_value": 0.18,
+          "time_significant_at_0_05": false
+        },
+        {
+          "benchmark": "BenchmarkTopology/chain/25",
+          "samples_per_revision": 6,
+          "cpu": 1,
+          "median": {
+            "ns/op": {
+              "before": 1618357.5,
+              "after": 1802740.0
+            },
+            "B/op": {
+              "before": 1643259.0,
+              "after": 1441532.0
+            },
+            "allocs/op": {
+              "before": 5774.0,
+              "after": 5777.5
+            }
+          },
+          "change_percent": {
+            "ns/op": 11.393187228409051,
+            "B/op": -12.276031958443557,
+            "allocs/op": 0.06061655697955359
+          },
+          "time_p_value": 0.818,
+          "time_significant_at_0_05": false
+        },
+        {
+          "benchmark": "BenchmarkTopology/chain/100",
+          "samples_per_revision": 6,
+          "cpu": 1,
+          "median": {
+            "ns/op": {
+              "before": 16080398.0,
+              "after": 11254844.0
+            },
+            "B/op": {
+              "before": 6238513.0,
+              "after": 5485854.0
+            },
+            "allocs/op": {
+              "before": 21838.5,
+              "after": 21826.5
+            }
+          },
+          "change_percent": {
+            "ns/op": -30.008921420974776,
+            "B/op": -12.06471798648171,
+            "allocs/op": -0.05494882890307862
+          },
+          "time_p_value": 0.24,
+          "time_significant_at_0_05": false
+        },
+        {
+          "benchmark": "BenchmarkTopology/layered/100",
+          "samples_per_revision": 6,
+          "cpu": 1,
+          "median": {
+            "ns/op": {
+              "before": 113715037.5,
+              "after": 105981214.5
+            },
+            "B/op": {
+              "before": 11495072.0,
+              "after": 10697408.0
+            },
+            "allocs/op": {
+              "before": 54108.0,
+              "after": 54117.5
+            }
+          },
+          "change_percent": {
+            "ns/op": -6.801055665131361,
+            "B/op": -6.9391822861135655,
+            "allocs/op": 0.017557477637319963
+          },
+          "time_p_value": 0.699,
+          "time_significant_at_0_05": false
+        },
+        {
+          "benchmark": "BenchmarkTopology/fan_in/25",
+          "samples_per_revision": 6,
+          "cpu": 1,
+          "median": {
+            "ns/op": {
+              "before": 254464860.5,
+              "after": 251941307.0
+            },
+            "B/op": {
+              "before": 8739792.0,
+              "after": 7776600.0
+            },
+            "allocs/op": {
+              "before": 9890.5,
+              "after": 9911.0
+            }
+          },
+          "change_percent": {
+            "ns/op": -0.99171001255004,
+            "B/op": -11.020765711586733,
+            "allocs/op": 0.20726960214347834
+          },
+          "time_p_value": 1.0,
+          "time_significant_at_0_05": false
+        },
+        {
+          "benchmark": "BenchmarkTopology/fan_out/25",
+          "samples_per_revision": 6,
+          "cpu": 1,
+          "median": {
+            "ns/op": {
+              "before": 233346068.5,
+              "after": 183978577.5
+            },
+            "B/op": {
+              "before": 23636664.0,
+              "after": 20784600.0
+            },
+            "allocs/op": {
+              "before": 15232.0,
+              "after": 15308.0
+            }
+          },
+          "change_percent": {
+            "ns/op": -21.156341444852757,
+            "B/op": -12.066271280921882,
+            "allocs/op": 0.4989495798319421
+          },
+          "time_p_value": 0.041,
+          "time_significant_at_0_05": true
+        },
+        {
+          "benchmark": "BenchmarkTerminalWidth/0",
+          "samples_per_revision": 6,
+          "cpu": 1,
+          "median": {
+            "ns/op": {
+              "before": 66188965.5,
+              "after": 68927442.0
+            },
+            "B/op": {
+              "before": 4150616.0,
+              "after": 3577768.0
+            },
+            "allocs/op": {
+              "before": 3516.0,
+              "after": 3535.0
+            }
+          },
+          "change_percent": {
+            "ns/op": 4.137361083245827,
+            "B/op": -13.801517654246986,
+            "allocs/op": 0.5403868031854442
+          },
+          "time_p_value": 0.589,
+          "time_significant_at_0_05": false
+        },
+        {
+          "benchmark": "BenchmarkTerminalWidth/67",
+          "samples_per_revision": 6,
+          "cpu": 1,
+          "median": {
+            "ns/op": {
+              "before": 121188177.0,
+              "after": 125352796.0
+            },
+            "B/op": {
+              "before": 5963472.0,
+              "after": 5157080.0
+            },
+            "allocs/op": {
+              "before": 5869.0,
+              "after": 5903.0
+            }
+          },
+          "change_percent": {
+            "ns/op": 3.436489518280328,
+            "B/op": -13.52218975791284,
+            "allocs/op": 0.5793150451524953
+          },
+          "time_p_value": 0.24,
+          "time_significant_at_0_05": false
+        }
+      ]
+    },
+    "parallel": {
+      "cpu": 3,
+      "benchtime": "1x",
+      "completed": true,
+      "cases": [
+        {
+          "benchmark": "BenchmarkRender/free/200-3",
+          "samples_per_revision": 6,
+          "cpu": 3,
+          "median": {
+            "ns/op": {
+              "before": 2125981353.5,
+              "after": 2152320664.0
+            },
+            "B/op": {
+              "before": 64729320.0,
+              "after": 60216320.0
+            },
+            "allocs/op": {
+              "before": 117445.0,
+              "after": 117482.0
+            }
+          },
+          "change_percent": {
+            "ns/op": 1.2389248126112529,
+            "B/op": -6.972110938288867,
+            "allocs/op": 0.03150410830601302
+          },
+          "time_p_value": 0.589,
+          "time_significant_at_0_05": false
+        },
+        {
+          "benchmark": "BenchmarkRender/down/200-3",
+          "samples_per_revision": 6,
+          "cpu": 3,
+          "median": {
+            "ns/op": {
+              "before": 1462651362.5,
+              "after": 1215554928.0
+            },
+            "B/op": {
+              "before": 35480768.0,
+              "after": 32730696.0
+            },
+            "allocs/op": {
+              "before": 151164.5,
+              "after": 151168.0
+            }
+          },
+          "change_percent": {
+            "ns/op": -16.89373427155304,
+            "B/op": -7.750880702469576,
+            "allocs/op": 0.002315358434024084
+          },
+          "time_p_value": 0.002,
+          "time_significant_at_0_05": true
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,108 @@
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/internal/layout/route
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRoute/fan_in/25         	       1	  26879564 ns/op	    140502 states/op	 2055568 B/op	     812 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/internal/layout/route
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRoute/fan_in/25         	       1	  30607146 ns/op	    140502 states/op	 2055568 B/op	     812 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/internal/layout/route
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRoute/fan_in/25         	       1	  27739327 ns/op	    140502 states/op	 2055568 B/op	     812 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/internal/layout/route
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRoute/fan_in/25         	       1	  27016873 ns/op	    140502 states/op	 2055568 B/op	     812 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/internal/layout/route
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRoute/fan_in/25         	       1	  31948996 ns/op	    140502 states/op	 2055568 B/op	     812 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/internal/layout/route
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRoute/fan_in/25         	       1	  25966894 ns/op	    140502 states/op	 2055568 B/op	     812 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/internal/layout/route
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRoute/fan_in/100         	       1	4863647853 ns/op	  23299900 states/op	16368736 B/op	    5073 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/internal/layout/route
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRoute/fan_in/100         	       1	4818804057 ns/op	  23299900 states/op	16368736 B/op	    5073 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/internal/layout/route
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRoute/fan_in/100         	       1	4947176065 ns/op	  23299900 states/op	16368736 B/op	    5073 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/internal/layout/route
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRoute/fan_in/100         	       1	4470719687 ns/op	  23299900 states/op	16368736 B/op	    5073 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/internal/layout/route
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRoute/fan_in/100         	       1	4924070538 ns/op	  23299900 states/op	16368736 B/op	    5073 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/internal/layout/route
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRoute/fan_in/100         	       1	4760267981 ns/op	  23299900 states/op	16368736 B/op	    5073 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/internal/layout/route
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRoute/network/200         	       1	1286203971 ns/op	   7370992 states/op	19896688 B/op	   13474 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/internal/layout/route
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRoute/network/200         	       1	1305257281 ns/op	   7370992 states/op	19896672 B/op	   13474 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/internal/layout/route
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRoute/network/200         	       1	1303675890 ns/op	   7370992 states/op	19896688 B/op	   13474 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/internal/layout/route
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRoute/network/200         	       1	1493660507 ns/op	   7370992 states/op	19896672 B/op	   13474 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/internal/layout/route
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRoute/network/200         	       1	1410530378 ns/op	   7370992 states/op	19896672 B/op	   13474 allocs/op
+PASS
+goos: linux
+goarch: amd64
+pkg: github.com/jacoelho/lines/internal/layout/route
+cpu: INTEL(R) XEON(R) PLATINUM 8573C
+BenchmarkRoute/network/200         	       1	1194231928 ns/op	   7370992 states/op	19896688 B/op	   13474 allocs/op
+PASS

@@ -5,6 +5,7 @@
 //
 //	go run docs/performance/snapshot/main.go > snapshot.json
 //	go run docs/performance/snapshot/main.go -large > snapshot-large.json
+//	go run docs/performance/snapshot/main.go -expanded -large > snapshot-expanded.json
 //
 // Copy this file into an unmodified checkout to compare it with an optimized one.
 // Render errors, including refusals, are records rather than harness failures.
@@ -28,6 +29,10 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
+
+	"golang.org/x/image/font/gofont/gobold"
+	"golang.org/x/image/font/gofont/gomono"
 
 	"github.com/jacoelho/lines"
 	"github.com/jacoelho/lines/flowchart"
@@ -39,14 +44,21 @@ import (
 type settings struct {
 	root, filter, formats string
 	large, raw, list      bool
+	expanded              bool
 	timeout               time.Duration
 }
 
 type sample struct {
-	name    string
-	diagram lines.Diagram
-	widths  []int
-	err     error
+	name       string
+	diagram    lines.Diagram
+	widths     []int
+	layout     lines.Options
+	fonts      [][]byte
+	formats    []string
+	characters terminal.Characters
+	coloring   terminal.Coloring
+	textWidth  func(string) int
+	err        error
 }
 
 // SHA256 hashes deterministic JSON of the complete returned Image or Drawing.
@@ -75,6 +87,7 @@ func main() {
 	flag.StringVar(&o.filter, "filter", "", "include only case names containing this substring")
 	flag.StringVar(&o.formats, "formats", "svg,terminal", "comma-separated formats: svg,terminal")
 	flag.BoolVar(&o.large, "large", false, "also include network free/down 200, fan-in/out 100 and chain 100")
+	flag.BoolVar(&o.expanded, "expanded", false, "also include gallery, directions, shapes, nested containers, labelled bundles, fonts and terminal modes")
 	flag.BoolVar(&o.raw, "raw", false, "include the complete deterministic JSON result as well as its hashes")
 	flag.BoolVar(&o.list, "list", false, "list selected case names without rendering")
 	flag.DurationVar(&o.timeout, "timeout", 0, "optional time limit per render; 0 disables timing-dependent cancellation")
@@ -93,11 +106,14 @@ func run(ctx context.Context, o settings) error {
 	if err != nil {
 		return err
 	}
-	cases, err := fixtures(o.root)
+	cases, err := fixtures(o.root, o.expanded)
 	if err != nil {
 		return err
 	}
 	cases = append(cases, generated(o.large)...)
+	if o.expanded {
+		cases = append(cases, expandedCases()...)
+	}
 	cases = slices.DeleteFunc(cases, func(s sample) bool { return !strings.Contains(s.name, o.filter) })
 	slices.SortFunc(cases, func(a, b sample) int { return strings.Compare(a.name, b.name) })
 	if len(cases) == 0 {
@@ -114,6 +130,9 @@ func run(ctx context.Context, o settings) error {
 	var records []record
 	for _, s := range cases {
 		for _, format := range formats {
+			if len(s.formats) > 0 && !slices.Contains(s.formats, format) {
+				continue
+			}
 			widths := []int{0}
 			if format == "terminal" && len(s.widths) > 0 {
 				widths = s.widths
@@ -126,6 +145,9 @@ func run(ctx context.Context, o settings) error {
 				records = append(records, r)
 			}
 		}
+	}
+	if len(records) == 0 {
+		return errors.New("no selected cases support the requested formats")
 	}
 	slices.SortFunc(records, func(a, b record) int {
 		return cmp.Or(strings.Compare(a.Case, b.Case), strings.Compare(a.Format, b.Format), cmp.Compare(a.MaxWidth, b.MaxWidth))
@@ -145,9 +167,13 @@ func selectedFormats(text string) ([]string, error) {
 	return slices.Compact(formats), nil
 }
 
-func fixtures(root string) ([]sample, error) {
+func fixtures(root string, expanded bool) ([]sample, error) {
 	var cases []sample
-	for _, directory := range []string{"acceptance/drawing/testdata", "docs/images"} {
+	directories := []string{"acceptance/drawing/testdata", "docs/images"}
+	if expanded {
+		directories = append(directories, "docs/gallery")
+	}
+	for _, directory := range directories {
 		paths, err := filepath.Glob(filepath.Join(root, directory, "*.mmd"))
 		if err != nil {
 			return nil, err
@@ -179,10 +205,12 @@ func capture(ctx context.Context, s sample, format string, width int, o settings
 		defer cancel()
 	}
 	if format == "svg" {
-		image, err := svg.Render(ctx, s.diagram, svg.Options{})
+		image, err := svg.Render(ctx, s.diagram, svg.Options{Layout: s.layout, Fonts: s.fonts})
 		return fingerprint(r, image, image.Data, image.Size, image.Warnings, err, o.raw)
 	}
-	drawing, renderErr := terminal.Render(ctx, s.diagram, terminal.Options{Width: width})
+	drawing, renderErr := terminal.Render(ctx, s.diagram, terminal.Options{
+		Width: width, Layout: s.layout, Characters: s.characters, Coloring: s.coloring, TextWidth: s.textWidth,
+	})
 	output, err := canonical(drawing.Lines)
 	if err != nil {
 		return record{}, err
@@ -319,5 +347,183 @@ func widthTree() flowchart.Diagram {
 			d.Edges = append(d.Edges, flowchart.Edge{From: d.Nodes[(i-1)/3].ID, To: d.Nodes[i].ID})
 		}
 	}
+	return d
+}
+
+// expandedCases keeps the generated graphs small enough for complete-result
+// checks while varying the geometry and cost rules used by routing. One larger
+// rightward star exercises prolonged endpoint congestion; the original large
+// network and downward 100-node stars remain controlled separately by -large.
+func expandedCases() []sample {
+	var cases []sample
+	largeFan := star(100, true)
+	largeFan.Direction = lines.Right
+	cases = append(cases, sample{name: "expanded/fan_in/100/right", diagram: largeFan, formats: []string{"svg"}})
+	for _, direction := range []struct {
+		name string
+		flow lines.Direction
+	}{
+		{"free", lines.Free}, {"down", lines.Down}, {"up", lines.Up}, {"right", lines.Right}, {"left", lines.Left},
+	} {
+		cases = append(cases,
+			sample{name: "expanded/shapes/" + direction.name, diagram: shapedGraph(direction.flow)},
+			sample{name: "expanded/nested/" + direction.name, diagram: nestedGraph(direction.flow), widths: []int{0, 48}},
+		)
+		for seed := range uint64(3) {
+			cases = append(cases, sample{
+				name: fmt.Sprintf("expanded/random/%s/%d", direction.name, seed), diagram: randomGraph(seed, direction.flow),
+			})
+		}
+		if direction.flow != lines.Free {
+			d := star(33, true)
+			d.Direction = direction.flow
+			d.Nodes[0].Shape = flowchart.Diamond
+			for i := range d.Edges {
+				d.Edges[i].Head = flowchart.Head(i % 4)
+				if i%11 == 0 {
+					d.Edges[i].Label = fmt.Sprintf("group %d", i/11)
+				}
+			}
+			cases = append(cases, sample{name: "expanded/fan_in/33/" + direction.name, diagram: d})
+		}
+	}
+	for i, seeds := range [][]uint64{{1}, {2, 7}, {3, 1, 2, 2}} {
+		cases = append(cases, sample{
+			name: fmt.Sprintf("expanded/seeds/%d", i), diagram: shapedGraph(lines.Down), layout: lines.Options{Seeds: seeds},
+		})
+	}
+	for _, direction := range []struct {
+		name string
+		flow lines.Direction
+	}{{"down", lines.Down}, {"free", lines.Free}} {
+		cases = append(cases, sample{name: "expanded/bundles/" + direction.name, diagram: labelledBundles(direction.flow)})
+	}
+	cases = append(cases,
+		sample{name: "expanded/fonts/mono", diagram: unicodeGraph(), fonts: [][]byte{gomono.TTF}, formats: []string{"svg"}},
+		sample{name: "expanded/fonts/bold", diagram: unicodeGraph(), fonts: [][]byte{gobold.TTF}, formats: []string{"svg"}},
+		sample{name: "expanded/terminal/ascii", diagram: unicodeGraph(), formats: []string{"terminal"}, characters: terminal.ASCII, widths: []int{0, 32, 67}},
+		sample{name: "expanded/terminal/colored", diagram: unicodeGraph(), formats: []string{"terminal"}, coloring: terminal.Colored, widths: []int{0, 32, 67}},
+		sample{name: "expanded/terminal/custom_width", diagram: unicodeGraph(), formats: []string{"terminal"}, textWidth: utf8.RuneCountInString, widths: []int{0, 48}},
+		sample{name: "expanded/refusal/edge_limit", diagram: chain(6), layout: lines.Options{MaxEdges: 3}},
+	)
+	return cases
+}
+
+func shapedGraph(direction lines.Direction) flowchart.Diagram {
+	d := nodes(9)
+	d.Direction = direction
+	labels := []string{"Start", "Read the request", "Queued", "Worker", "Orders DB", "Retry", "Valid?", "Convert", "Archive"}
+	for i := range d.Nodes {
+		d.Nodes[i].Shape = flowchart.Shape(i)
+		d.Nodes[i].Label = labels[i]
+		if i%3 == 0 {
+			d.Nodes[i].Style = lines.Style{Fill: lines.RGB(230, 242, 255), Stroke: lines.RGB(45, 70, 100)}
+		}
+		if i > 0 {
+			e := flowchart.Edge{From: d.Nodes[i-1].ID, To: d.Nodes[i].ID, Head: flowchart.Head(i % 4), Tail: flowchart.Tail((i + 1) % 4), Line: flowchart.Line(i % 3)}
+			if i%3 == 0 {
+				e.Label = "continue"
+			}
+			d.Edges = append(d.Edges, e)
+		}
+	}
+	d.Edges = append(d.Edges,
+		flowchart.Edge{From: "n6", To: "n2", Label: "retry"},
+		flowchart.Edge{From: "n8", To: "n0"},
+		flowchart.Edge{From: "n1", To: "n5"},
+		flowchart.Edge{From: "n4", To: "n4"},
+	)
+	return d
+}
+
+func nestedGraph(direction lines.Direction) flowchart.Diagram {
+	return flowchart.Diagram{
+		Title: "Nested routes through container borders", Direction: direction,
+		Nodes: []flowchart.Node{{ID: "entry", Label: "Incoming requests", Shape: flowchart.Stadium}, {ID: "exit", Label: "Response", Shape: flowchart.Rounded}},
+		Containers: []flowchart.Container{{
+			ID: "cloud", Label: "Cloud services", Direction: lines.Right,
+			Nodes: []flowchart.Node{{ID: "gateway", Label: "Valid?", Shape: flowchart.Diamond}},
+			Containers: []flowchart.Container{{
+				ID: "data", Label: "Data systems", Direction: lines.Up,
+				Nodes: []flowchart.Node{{ID: "db", Label: "Orders DB", Shape: flowchart.Cylinder}, {ID: "cache", Label: "Cache", Shape: flowchart.Subroutine}},
+				Containers: []flowchart.Container{{
+					ID: "cold", Label: "Cold storage", Direction: lines.Left,
+					Nodes: []flowchart.Node{{ID: "backup", Label: "Backup", Shape: flowchart.Hexagon}},
+				}},
+			}},
+		}},
+		Edges: []flowchart.Edge{
+			{From: "entry", To: "cloud", Label: "open"},
+			{From: "entry", To: "data"},
+			{From: "cloud", To: "db"},
+			{From: "gateway", To: "db", Label: "load"},
+			{From: "db", To: "backup", Label: "copy"},
+			{From: "backup", To: "gateway"},
+			{From: "cache", To: "cloud", Label: "refresh"},
+			{From: "db", To: "exit"},
+			{From: "cold", To: "exit"},
+			{From: "entry", To: "entry", Label: "again"},
+		},
+	}
+}
+
+func labelledBundles(direction lines.Direction) flowchart.Diagram {
+	d := nodes(4)
+	d.Direction = direction
+	d.Nodes[0].Label, d.Nodes[1].Label = "Queue", "Worker"
+	d.Nodes[2].Label, d.Nodes[3].Label = "Log", "Result"
+	for i := range 6 {
+		d.Edges = append(d.Edges, flowchart.Edge{
+			From: "n0", To: "n1", Label: fmt.Sprintf("command %d", i),
+			Head: flowchart.Head(i % 4), Tail: flowchart.Tail((i + 1) % 4), Line: flowchart.Line(i % 3),
+		})
+	}
+	for i := range 3 {
+		d.Edges = append(d.Edges, flowchart.Edge{From: "n1", To: "n0", Label: fmt.Sprintf("reply %d", i)})
+	}
+	d.Edges = append(d.Edges,
+		flowchart.Edge{From: "n0", To: "n0", Label: "retry"},
+		flowchart.Edge{From: "n1", To: "n1", Label: "poll"},
+		flowchart.Edge{From: "n0", To: "n2", Label: "audit"},
+		flowchart.Edge{From: "n1", To: "n3", Label: "done"},
+		flowchart.Edge{From: "n2", To: "n3", Label: "merge"},
+	)
+	return d
+}
+
+func randomGraph(seed uint64, direction lines.Direction) flowchart.Diagram {
+	random := rand.New(rand.NewPCG(seed+11, 29))
+	d := nodes(7 + int(seed))
+	d.Direction = direction
+	for i := range d.Nodes {
+		d.Nodes[i].Shape = flowchart.Shape(random.IntN(9))
+		d.Nodes[i].Label = fmt.Sprintf("node %d", i)
+		if i > 0 {
+			d.Edges = append(d.Edges, flowchart.Edge{From: d.Nodes[i-1].ID, To: d.Nodes[i].ID})
+		}
+	}
+	for i := range len(d.Nodes) + 2 {
+		e := flowchart.Edge{From: d.Nodes[random.IntN(len(d.Nodes))].ID, To: d.Nodes[random.IntN(len(d.Nodes))].ID, Head: flowchart.Head(random.IntN(4))}
+		if i%4 == 0 {
+			e.Label = fmt.Sprintf("route %d", i)
+		}
+		d.Edges = append(d.Edges, e)
+	}
+	return d
+}
+
+func unicodeGraph() flowchart.Diagram {
+	d := nodes(6)
+	d.Title = "Requests, accents and wide characters"
+	d.Direction = lines.Free
+	labels := []string{"Olá, ação", "Ελληνικά", "Привет", "🚀 Deploy ✅", "module/path/with/a/long/name", "First line\nsecond line"}
+	for i := range d.Nodes {
+		d.Nodes[i].Label = labels[i]
+		if i > 0 {
+			d.Edges = append(d.Edges, flowchart.Edge{From: d.Nodes[(i-1)/2].ID, To: d.Nodes[i].ID})
+		}
+	}
+	d.Nodes[0].Style = lines.Style{Fill: lines.RGB(200, 225, 245), Text: lines.RGB(20, 40, 60)}
+	d.Edges = append(d.Edges, flowchart.Edge{From: "n4", To: "n2", Label: "café"})
 	return d
 }

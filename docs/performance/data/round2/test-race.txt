@@ -1,0 +1,38 @@
+ok  	github.com/jacoelho/lines	(cached)
+ok  	github.com/jacoelho/lines/acceptance/cancellation	1.587s
+ok  	github.com/jacoelho/lines/acceptance/class	2.699s
+ok  	github.com/jacoelho/lines/acceptance/containers	1.266s
+ok  	github.com/jacoelho/lines/acceptance/drawing	(cached)
+ok  	github.com/jacoelho/lines/acceptance/entity	2.597s
+ok  	github.com/jacoelho/lines/acceptance/flowchart	6.703s
+ok  	github.com/jacoelho/lines/acceptance/frames	3.330s
+ok  	github.com/jacoelho/lines/acceptance/free	2.087s
+ok  	github.com/jacoelho/lines/acceptance/layers	10.286s
+ok  	github.com/jacoelho/lines/acceptance/png	1.662s
+ok  	github.com/jacoelho/lines/acceptance/refusal	1.074s
+ok  	github.com/jacoelho/lines/acceptance/score	69.453s
+ok  	github.com/jacoelho/lines/acceptance/sequence	2.409s
+ok  	github.com/jacoelho/lines/acceptance/state	1.967s
+ok  	github.com/jacoelho/lines/acceptance/styles	1.427s
+ok  	github.com/jacoelho/lines/acceptance/svg	1.131s
+ok  	github.com/jacoelho/lines/acceptance/terminal	1.059s
+ok  	github.com/jacoelho/lines/acceptance/validation	2.488s
+ok  	github.com/jacoelho/lines/acceptance/width	9.408s
+ok  	github.com/jacoelho/lines/class	1.026s
+ok  	github.com/jacoelho/lines/entity	1.035s
+ok  	github.com/jacoelho/lines/flowchart	28.968s
+?   	github.com/jacoelho/lines/internal/figure	[no test files]
+ok  	github.com/jacoelho/lines/internal/layout	87.898s
+?   	github.com/jacoelho/lines/internal/layout/graph	[no test files]
+ok  	github.com/jacoelho/lines/internal/layout/place	(cached)
+ok  	github.com/jacoelho/lines/internal/layout/route	1.217s
+?   	github.com/jacoelho/lines/internal/layout/score	[no test files]
+ok  	github.com/jacoelho/lines/internal/outline	8.519s
+ok  	github.com/jacoelho/lines/internal/textwrap	(cached)
+ok  	github.com/jacoelho/lines/internal/typeface	(cached)
+ok  	github.com/jacoelho/lines/mermaid	1.038s
+ok  	github.com/jacoelho/lines/png	1.252s
+ok  	github.com/jacoelho/lines/sequence	1.023s
+ok  	github.com/jacoelho/lines/state	1.632s
+?   	github.com/jacoelho/lines/svg	[no test files]
+ok  	github.com/jacoelho/lines/terminal	1.926s

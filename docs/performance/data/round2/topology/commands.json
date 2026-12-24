@@ -1,0 +1,21 @@
+{
+  "binaries": {
+    "before": "/workspace/scratch/07d6925c9e28/pr1-flowchart.test",
+    "after": "/workspace/scratch/07d6925c9e28/final2-flowchart.test"
+  },
+  "cases": [
+    "BenchmarkTopology/simple",
+    "BenchmarkTopology/chain/25",
+    "BenchmarkTopology/chain/100",
+    "BenchmarkTopology/layered/100",
+    "BenchmarkTopology/fan_in/25",
+    "BenchmarkTopology/fan_out/25",
+    "BenchmarkTerminalWidth/0",
+    "BenchmarkTerminalWidth/67"
+  ],
+  "count": 6,
+  "cpu": 1,
+  "benchtime": "100ms",
+  "order": "one case per process; before/after order reverses every repetition",
+  "completed": true
+}

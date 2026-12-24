@@ -2,6 +2,8 @@
 
 Date: 24 December 2026. Baseline: [`2fa3c1f62549e42a9a350c9b7eec02039fb34036`](https://github.com/jacoelho/lines/tree/2fa3c1f62549e42a9a350c9b7eec02039fb34036).
 
+The [second optimisation round](ROUND2.md) builds on this patch with exact queue batching, distance-table reuse, equivalent haste triggers and smaller predecessor metadata. The measurements below remain the original experiment; the second report compares against the first patch and adds a broader equivalence corpus.
+
 ## What makes the library slow
 
 The dominant cost is orthogonal edge routing. The baseline CPU profile of the existing 200-node, 500-edge free and downward SVG benchmarks attributes **97.0% of sampled CPU time** to `router.draw` and its callees. A separate 100-node fan-in profile attributes **99.6%** to that search. These are CPU percentages from profiling runs, not the unprofiled timings reported below.
@@ -18,7 +20,7 @@ This is redundant search work, not a reason to reduce the number of seeds. Diffe
 
 ### Storage and traversal follow drawing area
 
-The router allocates one `square` and four `reached` states for every grid cell. On the supported 64-bit architectures these occupy 24 + 4 × 16 = **88 bytes per cell**, before paths, queue entries and other bookkeeping. The four-million-cell guard therefore permits about 352 MB of these arrays in one router. Three concurrent attempts can multiply that storage.
+At this experiment's baseline, the router allocates one `square` and four `reached` states for every grid cell. On the supported 64-bit architectures these occupy 24 + 4 × 16 = **88 bytes per cell**, before paths, queue entries and other bookkeeping. The four-million-cell guard therefore permits about 352 MB of these arrays in one router. Three concurrent attempts can multiply that storage. The second round reduces these arrays to 72 bytes per cell without changing the guard.
 
 The guide lines reduce where paths may bend, but the representation is still a rectangular occupancy grid. The search walks the intermediate cells to accumulate penalties. A long or mostly empty drawing can be expensive despite having relatively few nodes. The grid-size refusal is a deliberate resource limit, not an out-of-memory exception to suppress.
 

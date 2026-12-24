@@ -1,0 +1,16 @@
+{
+  "binaries": {
+    "before": "/workspace/scratch/07d6925c9e28/pr1-route.test",
+    "after": "/workspace/scratch/07d6925c9e28/final2-route.test"
+  },
+  "cases": [
+    "BenchmarkRoute/fan_in/25",
+    "BenchmarkRoute/fan_in/100",
+    "BenchmarkRoute/network/200"
+  ],
+  "count": 6,
+  "cpu": 1,
+  "benchtime": "1x",
+  "order": "one case per process; before/after order reverses every repetition",
+  "completed": true
+}
