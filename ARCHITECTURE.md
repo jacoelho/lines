@@ -32,8 +32,9 @@ lines/                      Diagram, Medium, Scene: the vocabulary shared by kin
 ├── png/                    scene to PNG
 ├── terminal/               scene to styled lines and node rectangles
 └── internal/
-    ├── figure/             boxes and edges of a graph kind to a scene, box contents, title, edge names
-    ├── textwrap/           line breaks for a width limit
+    ├── validate/           checks that every kind makes, IDs of edges without one
+    ├── lettering/          line breaks for a width limit, size of text, title
+    ├── figure/             boxes and edges of a graph kind to a scene, box contents
     ├── layout/             graph in, placed graph out: seeds, selection
     │   ├── graph/          sized nodes, containers, edges, and their positions
     │   ├── place/          structure discovery and node placement
@@ -46,15 +47,21 @@ lines/                      Diagram, Medium, Scene: the vocabulary shared by kin
 | Package | Owns | May import |
 | --- | --- | --- |
 | `lines` | The contract between kinds and outputs | Standard library |
-| `flowchart`, `class`, `state`, `entity` | What the diagram means, and how a node of that kind looks | `lines`, `internal/figure`, `internal/layout/graph` |
-| `sequence` | The same, with positions from order alone, without seeds or a score | `lines`, `internal/figure` for the title, text sizes and edge names, `internal/textwrap` |
-| `mermaid` | Grammar, positions in errors, the supported subset | The five kinds, `lines`, `golang.org/x/image/colornames` |
+| `flowchart`, `class`, `state`, `entity` | What the diagram means, and how a node of that kind looks | `lines`, `internal/figure`, `internal/layout/graph`, `internal/validate` |
+| `sequence` | The same, with positions from order alone, without seeds or a score | `lines`, `internal/lettering`, `internal/validate` |
+| `mermaid` | Grammar and notation of text, positions in errors, the supported subset | The five kinds, `lines`, `golang.org/x/image/colornames` |
 | `svg`, `png` | Encoding | `lines`, `internal/outline`, `internal/typeface`, `golang.org/x/image` |
 | `terminal` | Cell width of text, box-drawing characters, colour codes | `lines`, `golang.org/x/text/width` |
-| `internal/figure` | What the four graph kinds share: checks, box contents, wrapping to a width, scene building | `lines`, `internal/layout` and its `graph`, `internal/textwrap` |
-| `internal/layout` | Seeds, parallel attempts, choice of the winner, its improvement | Its subpackages |
+| `internal/figure` | What the four graph kinds share: known edge ends, box contents, fitting a width, scene building | `lines`, `internal/layout` and its `graph`, `internal/lettering`, `internal/validate` |
+| `internal/validate` | What all five kinds check, and the IDs of edges without one | `lines` |
+| `internal/lettering` | Line breaks, size of text in a medium, whether a medium is a terminal, the title of a scene | `lines` |
+| `internal/layout` | Seeds, parallel attempts, choice of the winner, its improvement | `lines`, its subpackages |
+| `internal/layout/graph` | The graph to lay out, and its geometry | `lines` |
+| `internal/layout/place`, `route`, `score` | One step of the layout each | `lines`, `internal/layout/graph` |
+| `internal/outline` | Curves of shapes and line ends, and the medium of images | `lines`, `internal/typeface`, `golang.org/x/image` |
+| `internal/typeface` | Fonts, emoji, width of text in images | `lines`, `golang.org/x/image` |
 
-`imports_test.go` enforces the table. Two consequences matter most: a kind never imports an output, and `terminal` never imports fonts or PNG code, which keeps a program that draws only to the terminal small. There is no convenience package that imports every output, because it would undo the second one.
+`imports_test.go` enforces the table. Three consequences matter most. A kind never imports an output. `terminal` never imports fonts or PNG code, which keeps a program that draws only to the terminal small; there is no convenience package that imports every output, because it would undo this. `sequence` never links the graph layout, because its order alone gives the positions.
 
 ## Main types
 

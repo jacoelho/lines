@@ -9,6 +9,7 @@ import (
 	"github.com/jacoelho/lines"
 	"github.com/jacoelho/lines/internal/figure"
 	"github.com/jacoelho/lines/internal/layout/graph"
+	"github.com/jacoelho/lines/internal/validate"
 )
 
 // Diagram is an entity-relationship diagram. IDs are unique over entities.
@@ -98,16 +99,16 @@ func (d Diagram) Arrange(ctx context.Context, m lines.Medium, o lines.Options) (
 		f.Add(figure.Box{ID: e.ID, Parent: graph.NoItem, Style: e.Style, Sections: content, Look: figure.Table})
 	}
 	for _, r := range d.Relations {
-		name := figure.EdgeName(r.ID, r.From, r.To)
-		stroke, err := figure.Lookup(strokes, r.Kind, name)
+		name := validate.EdgeName(r.ID, r.From, r.To)
+		stroke, err := validate.Lookup(strokes, r.Kind, name)
 		if err != nil {
 			return lines.Scene{}, err
 		}
-		from, err := figure.Lookup(signs, r.FromCardinality, name)
+		from, err := validate.Lookup(signs, r.FromCardinality, name)
 		if err != nil {
 			return lines.Scene{}, err
 		}
-		to, err := figure.Lookup(signs, r.ToCardinality, name)
+		to, err := validate.Lookup(signs, r.ToCardinality, name)
 		if err != nil {
 			return lines.Scene{}, err
 		}
@@ -139,7 +140,7 @@ func sections(e Entity) ([]figure.Section, error) {
 		if keyed {
 			names := make([]string, len(a.Keys))
 			for i, key := range a.Keys {
-				name, err := figure.Lookup(keyNames, key, e.ID)
+				name, err := validate.Lookup(keyNames, key, e.ID)
 				if err != nil {
 					return nil, err
 				}

@@ -27,7 +27,7 @@ import (
 	"github.com/d2lang/d2/lib/textmeasure"
 	"github.com/jacoelho/lines"
 	"github.com/jacoelho/lines/flowchart"
-	"github.com/jacoelho/lines/internal/figure"
+	"github.com/jacoelho/lines/internal/lettering"
 	"github.com/jacoelho/lines/internal/outline"
 	"github.com/jacoelho/lines/internal/typeface"
 	linespng "github.com/jacoelho/lines/png"
@@ -61,7 +61,7 @@ func mediumFor(f fixture, face *typeface.Typeface, c *capture) lines.Medium {
 		if text == "" {
 			return lines.Size{}
 		}
-		return figure.Measure(m, strings.Split(text, "\n"), role)
+		return lettering.Measure(m, strings.Split(text, "\n"), role)
 	}
 	for i := range c.Input.Nodes {
 		n := &c.Input.Nodes[i]

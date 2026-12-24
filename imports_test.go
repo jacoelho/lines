@@ -47,16 +47,16 @@ func standard(path string) bool {
 }
 
 func TestPackagesImportOnlyWhatTheArchitectureAllows(t *testing.T) {
-	kind := []string{"", "internal/figure", "internal/layout/graph"}
+	kind := []string{"", "internal/figure", "internal/layout/graph", "internal/validate"}
 	image := []string{"", "internal/outline", "internal/typeface", "golang.org/x/image/"}
 	allowed := map[string][]string{
 		"":          {},
 		"flowchart": kind, "class": kind, "state": kind, "entity": kind,
-		"sequence": {"", "internal/figure", "internal/textwrap"},
+		"sequence": {"", "internal/lettering", "internal/validate"},
 		"mermaid":  {"", "flowchart", "sequence", "class", "state", "entity", "golang.org/x/image/colornames"},
 		"svg":      image, "png": image,
 		"terminal":              {"", "golang.org/x/text/width"},
-		"internal/figure":       {"", "internal/layout", "internal/layout/graph", "internal/textwrap"},
+		"internal/figure":       {"", "internal/layout", "internal/layout/graph", "internal/lettering", "internal/validate"},
 		"internal/layout":       {"", "internal/layout/graph", "internal/layout/place", "internal/layout/route", "internal/layout/score"},
 		"internal/layout/graph": {""},
 		"internal/layout/place": {"", "internal/layout/graph"},
@@ -64,7 +64,8 @@ func TestPackagesImportOnlyWhatTheArchitectureAllows(t *testing.T) {
 		"internal/layout/score": {"", "internal/layout/graph"},
 		"internal/outline":      {"", "internal/typeface", "golang.org/x/image/"},
 		"internal/typeface":     {"", "golang.org/x/image/"},
-		"internal/textwrap":     {},
+		"internal/lettering":    {""},
+		"internal/validate":     {""},
 	}
 	for name, p := range packages(t) {
 		rule, known := allowed[name]

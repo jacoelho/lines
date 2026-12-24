@@ -9,7 +9,8 @@ import (
 	"github.com/jacoelho/lines"
 	"github.com/jacoelho/lines/internal/layout"
 	"github.com/jacoelho/lines/internal/layout/graph"
-	"github.com/jacoelho/lines/internal/textwrap"
+	"github.com/jacoelho/lines/internal/lettering"
+	"github.com/jacoelho/lines/internal/validate"
 )
 
 // arranger prepares a figure for one medium, with one limit for the width of labels.
@@ -45,7 +46,7 @@ func (f *Figure) Arrange(ctx context.Context, m lines.Medium, o lines.Options) (
 	if err := ctx.Err(); err != nil {
 		return lines.Scene{}, err
 	}
-	if err := CheckMedium(m); err != nil {
+	if err := validate.Medium(m); err != nil {
 		return lines.Scene{}, err
 	}
 	if m.Gap.Width < 2 || m.Gap.Height < 2 {
@@ -65,7 +66,7 @@ func (f *Figure) Arrange(ctx context.Context, m lines.Medium, o lines.Options) (
 	if m.MaxWidth <= 0 || naturalErr == nil && d.Size.Width <= m.MaxWidth {
 		return natural, naturalErr
 	}
-	limits := append([]int{0}, textwrap.Limits(a.labels(), a.width)...)
+	limits := append([]int{0}, lettering.Limits(a.labels(), a.width)...)
 	turns := []turning{asGiven, allDownward}
 	if f.runsDownward() {
 		turns = turns[:1]
@@ -113,24 +114,11 @@ func (a *arranger) labels() []string {
 	return all
 }
 
-func (a *arranger) wrap(text string) []string { return textwrap.Wrap(text, a.limit, a.width) }
+func (a *arranger) wrap(text string) []string { return lettering.Wrap(text, a.limit, a.width) }
 
 func (a *arranger) measure(text []string, role lines.TextRole) graph.Size {
-	return graph.Size(Measure(a.m, text, role))
+	return graph.Size(lettering.Measure(a.m, text, role))
 }
-
-// Measure returns the size of lines of text below each other.
-func Measure(m lines.Medium, text []string, role lines.TextRole) lines.Size {
-	var s lines.Size
-	for _, line := range text {
-		one := m.Measure(line, role)
-		s.Width, s.Height = max(s.Width, one.Width), s.Height+one.Height
-	}
-	return s
-}
-
-// InCells reports whether the medium is a terminal, where a line of text is one unit high.
-func InCells(m lines.Medium) bool { return m.Measure("x", lines.LabelText).Height <= 1 }
 
 // problem returns the graph with the sizes of its boxes and texts, and the texts of each edge.
 func (a *arranger) problem() (*graph.Problem, [][]lines.Text) {
@@ -146,7 +134,7 @@ func (a *arranger) problem() (*graph.Problem, [][]lines.Text) {
 			if a.m.Slants != nil {
 				it.Slants = func(s graph.Size, p graph.Point) bool { return a.m.Slants(b.Shape, lines.Size(s), lines.Point(p)) }
 			}
-			if InCells(a.m) {
+			if lettering.InCells(a.m) {
 				it.Rules = a.boxes[i].rules()
 			}
 		} else {
@@ -207,7 +195,7 @@ func (a *arranger) content(b Box) boxText {
 		pad = graph.Size{}
 	}
 	rowPad := 0
-	if b.Look == Table && !InCells(a.m) {
+	if b.Look == Table && !lettering.InCells(a.m) {
 		rowPad = pad.Height / 2
 	}
 	columns, gap := a.columns(b, pad)
@@ -249,9 +237,9 @@ func (a *arranger) content(b Box) boxText {
 	y := pad.Height
 	for i, section := range b.Sections {
 		if i > 0 {
-			y = t.divide(b.Look, y, pad.Height, InCells(a.m))
+			y = t.divide(b.Look, y, pad.Height, lettering.InCells(a.m))
 		}
-		if len(section) == 0 && InCells(a.m) {
+		if len(section) == 0 && lettering.InCells(a.m) {
 			y++
 		}
 		for k, r := range section {
@@ -286,7 +274,7 @@ func (a *arranger) content(b Box) boxText {
 	}
 	last := len(b.Sections) - 1
 	switch {
-	case InCells(a.m):
+	case lettering.InCells(a.m):
 		y += pad.Height
 	case last > 0 && b.Look == Table:
 	case last > 0 && len(b.Sections[last]) == 0:
@@ -295,7 +283,7 @@ func (a *arranger) content(b Box) boxText {
 		y += pad.Height
 	}
 	t.size = graph.Size{Width: inner + 2*pad.Width, Height: y}
-	if b.Kind == graph.Leaf && !InCells(a.m) && last == 0 {
+	if b.Kind == graph.Leaf && !lettering.InCells(a.m) && last == 0 {
 		grown := RoomFor(b.Shape, graph.Size{Width: inner, Height: y - 2*pad.Height}, pad)
 		t.shift((grown.Width-t.size.Width)/2, (grown.Height-t.size.Height)/2)
 		t.size = grown
@@ -429,7 +417,7 @@ func (a *arranger) scene(p *graph.Problem, d layout.Drawing, edgeTexts [][]lines
 		}
 		for _, y := range content.dividers {
 			right := r.X + r.Width
-			if InCells(a.m) {
+			if lettering.InCells(a.m) {
 				right--
 			}
 			s.Lines = append(s.Lines, lines.Line{Points: []lines.Point{{X: r.X, Y: r.Y + y}, {X: right, Y: r.Y + y}}, Style: b.Style})
@@ -452,7 +440,7 @@ func (a *arranger) scene(p *graph.Problem, d layout.Drawing, edgeTexts [][]lines
 		}
 	}
 	s.Warnings = d.Defects
-	AddTitle(&s, a.f.Title, a.m)
+	lettering.AddTitle(&s, a.f.Title, a.m)
 	return s
 }
 
@@ -493,39 +481,4 @@ func (a *arranger) groupDividers(d layout.Drawing, container graph.ItemIndex, gr
 		last = graph.ItemIndex(i)
 	}
 	return placed
-}
-
-// AddTitle puts a title above everything in the scene. In a medium with a width, a title that is wider than
-// both that and the scene is wrapped.
-func AddTitle(s *lines.Scene, title string, m lines.Medium) {
-	if title == "" {
-		return
-	}
-	limit := 0
-	if m.MaxWidth > 0 {
-		limit = max(m.MaxWidth, s.Size.Width)
-	}
-	written := textwrap.Wrap(title, limit, func(text string) int { return m.Measure(text, lines.TitleText).Width })
-	size := Measure(m, written, lines.TitleText)
-	down := size.Height + m.Gap.Height/2
-	right := max(0, (size.Width-s.Size.Width)/2)
-	for i := range s.Boxes {
-		s.Boxes[i].Rect.X += right
-		s.Boxes[i].Rect.Y += down
-	}
-	for i := range s.Lines {
-		for k := range s.Lines[i].Points {
-			s.Lines[i].Points[k].X += right
-			s.Lines[i].Points[k].Y += down
-		}
-	}
-	for i := range s.Texts {
-		s.Texts[i].Rect.X += right
-		s.Texts[i].Rect.Y += down
-	}
-	s.Size = lines.Size{Width: max(s.Size.Width, size.Width), Height: s.Size.Height + down}
-	s.Texts = append(s.Texts, lines.Text{
-		Lines: written, Role: lines.TitleText,
-		Rect: lines.Rect{X: (s.Size.Width - size.Width) / 2, Width: size.Width, Height: size.Height},
-	})
 }

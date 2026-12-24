@@ -49,17 +49,21 @@ func (e *Error) Error() string {
 	return fmt.Sprintf("line %d, column %d: %v: %q", e.Line, e.Column, e.Reason, e.Text)
 }
 
-type kindReader func(document) (lines.Diagram, error)
+// grammar is what one kind of diagram makes of a document.
+type grammar struct {
+	read    func(document) (lines.Diagram, error)
+	accepts func(setting) bool // settings of the kind alone, nil for none
+}
 
-var kinds = map[string]kindReader{
-	"flowchart":       readFlowchart,
-	"graph":           readFlowchart,
-	sequenceKind:      readSequence,
-	"classDiagram":    readClasses,
-	"classDiagram-v2": readClasses,
-	"stateDiagram":    readStates,
-	"stateDiagram-v2": readStates,
-	"erDiagram":       readEntities,
+var grammars = map[string]grammar{
+	"flowchart":       {read: readFlowchart},
+	"graph":           {read: readFlowchart},
+	"sequenceDiagram": {read: readSequence, accepts: acceptsSequenceSetting},
+	"classDiagram":    {read: readClasses},
+	"classDiagram-v2": {read: readClasses},
+	"stateDiagram":    {read: readStates},
+	"stateDiagram-v2": {read: readStates},
+	"erDiagram":       {read: readEntities},
 }
 
 // Parse reads one diagram. Its dynamic type is flowchart.Diagram, sequence.Diagram, class.Diagram,
@@ -73,10 +77,13 @@ func Parse(text string, o Options) (lines.Diagram, error) {
 	if err != nil {
 		return nil, err
 	}
+	kind, known := grammars[doc.kind]
+	if err := doc.configure(kind.accepts); err != nil {
+		return nil, err
+	}
 	doc.edges = edgesLeft(cmp.Or(o.MaxEdges, defaultMaxEdges))
-	read, known := kinds[doc.kind]
 	if !known {
 		return nil, src.fail(Unsupported, doc.afterKind.start, doc.kind)
 	}
-	return read(doc)
+	return kind.read(doc)
 }

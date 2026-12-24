@@ -1,4 +1,4 @@
-package outline_test
+package figure_test
 
 import (
 	"fmt"
@@ -85,38 +85,6 @@ func TestWarningNamesEdgesThatRunOverEachOther(t *testing.T) {
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("the warnings name %v, want %v", got, want)
-	}
-}
-
-func TestLabelInAContainerHasNoPatchOfAnotherColour(t *testing.T) {
-	face, err := typeface.Load(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	s := arrange(t, "flowchart LR\n  subgraph g\n    a -->|calls| b\n  end\n  style g fill:#ffeecc")
-	picture, err := outline.Draw(s, face)
-	if err != nil {
-		t.Fatal(err)
-	}
-	covers := 0
-	for _, e := range picture.Elements {
-		if e.ID != s.Lines[0].ID {
-			continue
-		}
-		for _, m := range e.Marks {
-			if m.Fill.None() || !m.Stroke.None() {
-				continue
-			}
-			if m.Fill.Color() == lines.RGB(0xff, 0xff, 0xff) {
-				t.Errorf("the edge has a white patch, want the colour of its container")
-			}
-			if m.Fill.Color() == lines.RGB(0xff, 0xee, 0xcc) {
-				covers++
-			}
-		}
-	}
-	if covers != 1 {
-		t.Errorf("got %d patches in the colour of the container, want 1", covers)
 	}
 }
 

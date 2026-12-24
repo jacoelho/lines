@@ -4,8 +4,6 @@ import (
 	"slices"
 	"strings"
 	"unicode"
-
-	"github.com/jacoelho/lines/sequence"
 )
 
 // document is a Mermaid source split into its settings and statements. Comments are left out.
@@ -15,8 +13,8 @@ type document struct {
 	kind      string
 	afterKind cursor
 	body      []cursor // by line, empty ones too, which count in the text of a note
+	settings  []setting
 	edges     edgesLeft
-	rows      sequence.Rows
 }
 
 type edgesLeft int
@@ -36,7 +34,6 @@ func readDocument(src source) (document, error) {
 	if strings.HasPrefix(string(src), byteOrderMark) {
 		at = offset(len(byteOrderMark))
 	}
-	doc := document{src: src, rows: sequence.TopAndBottom}
 	settings, at, err := readFrontMatter(src, at)
 	if err != nil {
 		return document{}, err
@@ -61,9 +58,9 @@ func readDocument(src source) (document, error) {
 	if len(lines) == 0 {
 		return document{}, src.fail(Syntax, offset(len(src)), "")
 	}
-	doc.afterKind, doc.body = lines[0], lines[1:]
+	doc := document{src: src, settings: settings, afterKind: lines[0], body: lines[1:]}
 	doc.kind = doc.afterKind.takeWhile(func(r rune) bool { return !unicode.IsSpace(r) && r != ';' })
-	return doc, doc.configure(settings)
+	return doc, nil
 }
 
 func lineFrom(src source, at offset) cursor {
@@ -84,18 +81,16 @@ type setting struct {
 	at    offset
 }
 
-func (d *document) configure(settings []setting) error {
-	for _, s := range settings {
-		switch path := strings.Join(s.path, "."); {
-		case path == "title":
+func (s setting) name() string { return strings.Join(s.path, ".") }
+
+// configure reads the settings that every kind has, and refuses others that the kind does not accept.
+func (d *document) configure(accepts func(setting) bool) error {
+	for _, s := range d.settings {
+		switch name := s.name(); {
+		case name == "title":
 			d.title = s.value
-		case path == "config" && s.value == "":
-		case path == "config.sequence" && s.value == "" && d.kind == sequenceKind:
-		case path == "config.sequence.mirrorActors" && s.value == "true" && d.kind == sequenceKind:
-			d.rows = sequence.TopAndBottom
-		case path == "config.sequence.mirrorActors" && s.value == "false" && d.kind == sequenceKind:
-			d.rows = sequence.TopOnly
-		default:
+		case name == "config" && s.value == "":
+		case accepts == nil || !accepts(s):
 			return d.src.fail(Unsupported, s.at, d.src.lineAround(s.at))
 		}
 	}

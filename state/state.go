@@ -10,6 +10,7 @@ import (
 	"github.com/jacoelho/lines"
 	"github.com/jacoelho/lines/internal/figure"
 	"github.com/jacoelho/lines/internal/layout/graph"
+	"github.com/jacoelho/lines/internal/validate"
 )
 
 // StartEnd names the start of a region as From of a transition, and its end as To.
@@ -117,7 +118,7 @@ func (f *builder) addRegion(parent graph.ItemIndex, r Region, name string) error
 	}
 	left, right := map[string][]Note{}, map[string][]Note{}
 	for _, n := range r.Notes {
-		if err := figure.Known(n.Side, n.State, RightOf, LeftOf); err != nil {
+		if err := validate.Known(n.Side, n.State, RightOf, LeftOf); err != nil {
 			return err
 		}
 		if n.Side == LeftOf {
@@ -179,7 +180,7 @@ func (f *builder) addNotes(parent graph.ItemIndex, notes []Note, before int) {
 }
 
 func (f *builder) addState(parent graph.ItemIndex, s State) error {
-	if err := figure.Known(s.Kind, s.ID, Simple, Choice, Fork, Join); err != nil {
+	if err := validate.Known(s.Kind, s.ID, Simple, Choice, Fork, Join); err != nil {
 		return err
 	}
 	box := figure.Box{ID: s.ID, Parent: parent, Style: s.Style, Shape: lines.Rounded}

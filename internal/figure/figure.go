@@ -3,12 +3,11 @@
 package figure
 
 import (
-	"cmp"
 	"fmt"
-	"slices"
 
 	"github.com/jacoelho/lines"
 	"github.com/jacoelho/lines/internal/layout/graph"
+	"github.com/jacoelho/lines/internal/validate"
 )
 
 // Figure is a diagram without the meaning of its kind.
@@ -98,34 +97,24 @@ type Text struct {
 	At   graph.Position
 }
 
-const defaultMaxEdges = 5000
-
 // Add appends a box and returns its index.
 func (f *Figure) Add(b Box) graph.ItemIndex {
 	f.Boxes = append(f.Boxes, b)
 	return graph.ItemIndex(len(f.Boxes) - 1)
 }
 
-// CheckLimit refuses more edges than the options allow.
-func CheckLimit(edges int, o lines.Options) error {
-	if limit := cmp.Or(o.MaxEdges, defaultMaxEdges); edges > limit {
-		return &lines.InvalidError{Reason: fmt.Sprintf("%d edges, and the limit is %d", edges, limit)}
-	}
-	return nil
-}
-
 // check validates the figure. It returns the index of each box by its ID, and a copy of the edges in which
 // an edge without an ID has a generated one.
 func (f *Figure) check(o lines.Options) (map[string]graph.ItemIndex, []Edge, error) {
-	if err := CheckLimit(len(f.Edges), o); err != nil {
+	if err := validate.EdgeLimit(len(f.Edges), o); err != nil {
 		return nil, nil, err
 	}
-	if err := Known(f.Direction, "", directions...); err != nil {
+	if err := validate.Known(f.Direction, "", directions...); err != nil {
 		return nil, nil, err
 	}
 	index := make(map[string]graph.ItemIndex, len(f.Boxes))
 	for i, b := range f.Boxes {
-		if err := Known(b.Direction, b.ID, directions...); err != nil {
+		if err := validate.Known(b.Direction, b.ID, directions...); err != nil {
 			return nil, nil, err
 		}
 		if b.Kind == graph.Group {
@@ -143,7 +132,7 @@ func (f *Figure) check(o lines.Options) (map[string]graph.ItemIndex, []Edge, err
 	for i, e := range f.Edges {
 		ids[i] = e.ID
 	}
-	ids, err := NameEdges(ids, func(i int) string { return EdgeName("", f.Edges[i].From, f.Edges[i].To) })
+	ids, err := validate.NameEdges(ids, func(i int) string { return validate.EdgeName("", f.Edges[i].From, f.Edges[i].To) })
 	if err != nil {
 		return nil, nil, err
 	}
@@ -161,62 +150,3 @@ func (f *Figure) check(o lines.Options) (map[string]graph.ItemIndex, []Edge, err
 }
 
 var directions = []lines.Direction{lines.Free, lines.Down, lines.Up, lines.Right, lines.Left}
-
-// Known refuses a value that is not among those of its type. The ID names the element that has it.
-func Known[T ~int](value T, id string, values ...T) error {
-	if !slices.Contains(values, value) {
-		return &lines.InvalidError{ID: id, Reason: fmt.Sprintf("%T has no value %d", value, int(value))}
-	}
-	return nil
-}
-
-// Lookup returns what stands for a value, and refuses one that is not among those of its type.
-func Lookup[T ~int, V any](of map[T]V, value T, id string) (V, error) {
-	found, ok := of[value]
-	if !ok {
-		return found, Known(value, id)
-	}
-	return found, nil
-}
-
-// EdgeName is what an edge is called in an error before it has a generated ID.
-func EdgeName(id, from, to string) string { return cmp.Or(id, from+"->"+to) }
-
-// CheckMedium refuses a medium that cannot measure text.
-func CheckMedium(m lines.Medium) error {
-	if m.Measure == nil {
-		return &lines.InvalidError{Reason: "the medium has no function that measures text"}
-	}
-	return nil
-}
-
-// NameEdges gives each empty ID the base name of its edge, with #2 and so on for the next ones.
-func NameEdges(ids []string, base func(i int) string) ([]string, error) {
-	used := make(map[string]struct{}, len(ids))
-	for _, id := range ids {
-		if id == "" {
-			continue
-		}
-		if _, twice := used[id]; twice {
-			return nil, &lines.InvalidError{ID: id, Reason: "ID is used for two edges"}
-		}
-		used[id] = struct{}{}
-	}
-	named := make([]string, len(ids))
-	count := map[string]int{}
-	for i, id := range ids {
-		for name := base(i); id == ""; {
-			count[name]++
-			next := name
-			if n := count[name]; n > 1 {
-				next = fmt.Sprintf("%s#%d", name, n)
-			}
-			if _, taken := used[next]; !taken {
-				id = next
-				used[id] = struct{}{}
-			}
-		}
-		named[i] = id
-	}
-	return named, nil
-}
