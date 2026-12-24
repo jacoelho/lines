@@ -45,7 +45,7 @@ func TestAxisCostsReuseAndReplaceTarget(t *testing.T) {
 	}
 }
 
-// This is the original direct formula, kept independent of the tabulated implementation.
+// rectangleEstimate computes the estimate directly from the rectangle, without the tables.
 func rectangleEstimate(x, y int, h heading, box [4]int, steps [2]cost, haste, entrance cost) cost {
 	x0, x1, y0, y1 := box[0], box[1], box[2], box[3]
 	if x0 <= x && x <= x1 && y0 <= y && y <= y1 {

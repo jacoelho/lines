@@ -24,7 +24,7 @@ type routeReuse struct {
 const maxReusedRoutes = 32
 
 type pendingRoute struct {
-	rects   []graph.Rect // owned key, before trim changes the drawing's coordinates
+	rects   []graph.Rect
 	done    chan struct{}
 	drawing Drawing // immutable after done closes; improvement clones before changing a drawing
 	err     error
@@ -34,6 +34,7 @@ func newRouteReuse(p *graph.Problem) *routeReuse {
 	return &routeReuse{p: p, flows: flows(p)}
 }
 
+// draw returns the drawing of a placement. It keeps rects, which the caller must not change afterwards.
 func (r *routeReuse) draw(ctx context.Context, rects []graph.Rect) (Drawing, error) {
 	if err := ctx.Err(); err != nil {
 		return Drawing{}, err
@@ -55,7 +56,7 @@ func (r *routeReuse) draw(ctx context.Context, rects []graph.Rect) (Drawing, err
 		r.mu.Unlock()
 		return r.fresh(ctx, rects)
 	}
-	pending := &pendingRoute{rects: slices.Clone(rects), done: make(chan struct{})}
+	pending := &pendingRoute{rects: rects, done: make(chan struct{})}
 	r.all = append(r.all, pending)
 	r.mu.Unlock()
 
@@ -69,5 +70,5 @@ func (r *routeReuse) fresh(ctx context.Context, rects []graph.Rect) (Drawing, er
 	if err != nil {
 		return Drawing{}, err
 	}
-	return trim(r.p, rects, routed), nil
+	return trim(r.p, slices.Clone(rects), routed), nil
 }

@@ -78,7 +78,7 @@ Flowcharts, class, state and entity diagrams reduce to one input, a `figure.Figu
 4. **Label** edges in the space that is left.
 5. **Score**: count defects (boxes that overlap, hidden text, edges through a foreign box), then compute one weighted sum of crossings, shared lines, bends, length and area. Edges that still run over each other in the chosen drawing are reported as a warning and do not affect the choice, except through the sum.
 
-Seeds that produce exactly the same rectangles share one routing result within the arrangement. Distinct placements still route independently. The reuse is bounded to 32 unique placements, keeps its keys before coordinate trimming, and publishes immutable drawings to waiting attempts. It does not reduce the number of seeds or change the selection policy.
+Seeds that produce exactly the same rectangles share one routing result within the arrangement. Distinct placements still route independently. The reuse is bounded to 32 unique placements and publishes immutable drawings to waiting attempts. It does not reduce the number of seeds or change the selection policy.
 
 Routing keeps the same search order while sorting equal-estimate queue batches once. Its rectangle heuristic reuses exact per-axis distance tables, and haste changes at the same counted-pop thresholds. Full-width distances are separate from packed predecessor/generation metadata, reducing fixed occupancy and search storage to 72 bytes per grid cell. Metadata is cleared before a generation is reused. The [second performance investigation](docs/performance/ROUND2.md) documents the bounds, measurements and output-equivalence checks.
 
