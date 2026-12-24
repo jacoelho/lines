@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "engine": "lines",
-  "measurement_sha256": "989779492bc1975b7afe3b5c0faae45530154799d6e36367aeb8d21a3203db63",
+  "measurement_sha256": "f20453f3c55215029fb7b827b3e2d44716418fc25e9a3b6bf47d12b8bf92afad",
   "hard_metrics": [
     "proper_crossings",
     "crossings_common_endpoint",
@@ -27,6 +27,7 @@
   ],
   "profile": {
     "go": "go1.27.5",
+    "goarch": "amd64",
     "gomaxprocs": 3,
     "node_font_size": 14,
     "edge_font_size": 12,
@@ -88,56 +89,6 @@
         "shared_route_pair_length": 0,
         "max_attachment_residual": 0.0,
         "max_painted_marker_tip_residual": 0.0
-      },
-      "rates": {
-        "attachment_outside_tolerance": {
-          "count": 0,
-          "denominator": 14,
-          "unit": "attachments",
-          "per_100": 0.0
-        },
-        "painted_marker_tip_outside_tolerance": {
-          "count": 0,
-          "denominator": 7,
-          "unit": "painted marker tips",
-          "per_100": 0.0
-        },
-        "node_ink_boxes_outside": {
-          "count": 0,
-          "denominator": 8,
-          "unit": "node text runs",
-          "per_100": 0.0
-        },
-        "marker_intrusions": {
-          "count": 0,
-          "denominator": 7,
-          "unit": "markers",
-          "per_100": 0.0
-        },
-        "marker_marker_overlap_pairs": {
-          "count": 0,
-          "denominator": 21,
-          "unit": "marker pairs",
-          "per_100": 0.0
-        },
-        "marker_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 56,
-          "unit": "marker-label pairs",
-          "per_100": 0.0
-        },
-        "proper_crossings": {
-          "count": 0,
-          "denominator": 21,
-          "unit": "edge pairs; crossing events per 100 pairs",
-          "per_100": 0.0
-        },
-        "label_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 28,
-          "unit": "label pairs",
-          "per_100": 0.0
-        }
       },
       "reference": {
         "tala": {
@@ -214,56 +165,6 @@
         "max_attachment_residual": 0.0,
         "max_painted_marker_tip_residual": 0.0
       },
-      "rates": {
-        "attachment_outside_tolerance": {
-          "count": 0,
-          "denominator": 8,
-          "unit": "attachments",
-          "per_100": 0.0
-        },
-        "painted_marker_tip_outside_tolerance": {
-          "count": 0,
-          "denominator": 4,
-          "unit": "painted marker tips",
-          "per_100": 0.0
-        },
-        "node_ink_boxes_outside": {
-          "count": 0,
-          "denominator": 4,
-          "unit": "node text runs",
-          "per_100": 0.0
-        },
-        "marker_intrusions": {
-          "count": 0,
-          "denominator": 4,
-          "unit": "markers",
-          "per_100": 0.0
-        },
-        "marker_marker_overlap_pairs": {
-          "count": 0,
-          "denominator": 6,
-          "unit": "marker pairs",
-          "per_100": 0.0
-        },
-        "marker_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 16,
-          "unit": "marker-label pairs",
-          "per_100": 0.0
-        },
-        "proper_crossings": {
-          "count": 0,
-          "denominator": 6,
-          "unit": "edge pairs; crossing events per 100 pairs",
-          "per_100": 0.0
-        },
-        "label_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 6,
-          "unit": "label pairs",
-          "per_100": 0.0
-        }
-      },
       "reference": {
         "tala": {
           "ratings": {
@@ -338,56 +239,6 @@
         "shared_route_pair_length": 0,
         "max_attachment_residual": 0.0,
         "max_painted_marker_tip_residual": 0.0
-      },
-      "rates": {
-        "attachment_outside_tolerance": {
-          "count": 0,
-          "denominator": 28,
-          "unit": "attachments",
-          "per_100": 0.0
-        },
-        "painted_marker_tip_outside_tolerance": {
-          "count": 0,
-          "denominator": 14,
-          "unit": "painted marker tips",
-          "per_100": 0.0
-        },
-        "node_ink_boxes_outside": {
-          "count": 0,
-          "denominator": 15,
-          "unit": "node text runs",
-          "per_100": 0.0
-        },
-        "marker_intrusions": {
-          "count": 0,
-          "denominator": 14,
-          "unit": "markers",
-          "per_100": 0.0
-        },
-        "marker_marker_overlap_pairs": {
-          "count": 0,
-          "denominator": 91,
-          "unit": "marker pairs",
-          "per_100": 0.0
-        },
-        "marker_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 210,
-          "unit": "marker-label pairs",
-          "per_100": 0.0
-        },
-        "proper_crossings": {
-          "count": 0,
-          "denominator": 91,
-          "unit": "edge pairs; crossing events per 100 pairs",
-          "per_100": 0.0
-        },
-        "label_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 105,
-          "unit": "label pairs",
-          "per_100": 0.0
-        }
       },
       "reference": {
         "tala": {
@@ -464,56 +315,6 @@
         "max_attachment_residual": 0.0,
         "max_painted_marker_tip_residual": 0.0
       },
-      "rates": {
-        "attachment_outside_tolerance": {
-          "count": 0,
-          "denominator": 16,
-          "unit": "attachments",
-          "per_100": 0.0
-        },
-        "painted_marker_tip_outside_tolerance": {
-          "count": 0,
-          "denominator": 8,
-          "unit": "painted marker tips",
-          "per_100": 0.0
-        },
-        "node_ink_boxes_outside": {
-          "count": 0,
-          "denominator": 9,
-          "unit": "node text runs",
-          "per_100": 0.0
-        },
-        "marker_intrusions": {
-          "count": 0,
-          "denominator": 8,
-          "unit": "markers",
-          "per_100": 0.0
-        },
-        "marker_marker_overlap_pairs": {
-          "count": 0,
-          "denominator": 28,
-          "unit": "marker pairs",
-          "per_100": 0.0
-        },
-        "marker_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 72,
-          "unit": "marker-label pairs",
-          "per_100": 0.0
-        },
-        "proper_crossings": {
-          "count": 0,
-          "denominator": 28,
-          "unit": "edge pairs; crossing events per 100 pairs",
-          "per_100": 0.0
-        },
-        "label_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 36,
-          "unit": "label pairs",
-          "per_100": 0.0
-        }
-      },
       "reference": {
         "tala": {
           "ratings": {
@@ -588,56 +389,6 @@
         "shared_route_pair_length": 0,
         "max_attachment_residual": 0.0,
         "max_painted_marker_tip_residual": 0.0
-      },
-      "rates": {
-        "attachment_outside_tolerance": {
-          "count": 0,
-          "denominator": 16,
-          "unit": "attachments",
-          "per_100": 0.0
-        },
-        "painted_marker_tip_outside_tolerance": {
-          "count": 0,
-          "denominator": 8,
-          "unit": "painted marker tips",
-          "per_100": 0.0
-        },
-        "node_ink_boxes_outside": {
-          "count": 0,
-          "denominator": 9,
-          "unit": "node text runs",
-          "per_100": 0.0
-        },
-        "marker_intrusions": {
-          "count": 0,
-          "denominator": 8,
-          "unit": "markers",
-          "per_100": 0.0
-        },
-        "marker_marker_overlap_pairs": {
-          "count": 0,
-          "denominator": 28,
-          "unit": "marker pairs",
-          "per_100": 0.0
-        },
-        "marker_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 72,
-          "unit": "marker-label pairs",
-          "per_100": 0.0
-        },
-        "proper_crossings": {
-          "count": 0,
-          "denominator": 28,
-          "unit": "edge pairs; crossing events per 100 pairs",
-          "per_100": 0.0
-        },
-        "label_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 36,
-          "unit": "label pairs",
-          "per_100": 0.0
-        }
       },
       "reference": {
         "tala": {
@@ -714,56 +465,6 @@
         "max_attachment_residual": 0.0,
         "max_painted_marker_tip_residual": 0.0
       },
-      "rates": {
-        "attachment_outside_tolerance": {
-          "count": 0,
-          "denominator": 32,
-          "unit": "attachments",
-          "per_100": 0.0
-        },
-        "painted_marker_tip_outside_tolerance": {
-          "count": 0,
-          "denominator": 16,
-          "unit": "painted marker tips",
-          "per_100": 0.0
-        },
-        "node_ink_boxes_outside": {
-          "count": 0,
-          "denominator": 12,
-          "unit": "node text runs",
-          "per_100": 0.0
-        },
-        "marker_intrusions": {
-          "count": 0,
-          "denominator": 16,
-          "unit": "markers",
-          "per_100": 0.0
-        },
-        "marker_marker_overlap_pairs": {
-          "count": 0,
-          "denominator": 120,
-          "unit": "marker pairs",
-          "per_100": 0.0
-        },
-        "marker_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 192,
-          "unit": "marker-label pairs",
-          "per_100": 0.0
-        },
-        "proper_crossings": {
-          "count": 5,
-          "denominator": 120,
-          "unit": "edge pairs; crossing events per 100 pairs",
-          "per_100": 4.166666666666667
-        },
-        "label_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 66,
-          "unit": "label pairs",
-          "per_100": 0.0
-        }
-      },
       "reference": {
         "tala": {
           "ratings": {
@@ -838,56 +539,6 @@
         "shared_route_pair_length": 0,
         "max_attachment_residual": 0.0,
         "max_painted_marker_tip_residual": 0.0
-      },
-      "rates": {
-        "attachment_outside_tolerance": {
-          "count": 0,
-          "denominator": 16,
-          "unit": "attachments",
-          "per_100": 0.0
-        },
-        "painted_marker_tip_outside_tolerance": {
-          "count": 0,
-          "denominator": 8,
-          "unit": "painted marker tips",
-          "per_100": 0.0
-        },
-        "node_ink_boxes_outside": {
-          "count": 0,
-          "denominator": 8,
-          "unit": "node text runs",
-          "per_100": 0.0
-        },
-        "marker_intrusions": {
-          "count": 0,
-          "denominator": 8,
-          "unit": "markers",
-          "per_100": 0.0
-        },
-        "marker_marker_overlap_pairs": {
-          "count": 0,
-          "denominator": 28,
-          "unit": "marker pairs",
-          "per_100": 0.0
-        },
-        "marker_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 64,
-          "unit": "marker-label pairs",
-          "per_100": 0.0
-        },
-        "proper_crossings": {
-          "count": 0,
-          "denominator": 28,
-          "unit": "edge pairs; crossing events per 100 pairs",
-          "per_100": 0.0
-        },
-        "label_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 28,
-          "unit": "label pairs",
-          "per_100": 0.0
-        }
       },
       "reference": {
         "tala": {
@@ -964,56 +615,6 @@
         "max_attachment_residual": 0.0,
         "max_painted_marker_tip_residual": 0.0
       },
-      "rates": {
-        "attachment_outside_tolerance": {
-          "count": 0,
-          "denominator": 16,
-          "unit": "attachments",
-          "per_100": 0.0
-        },
-        "painted_marker_tip_outside_tolerance": {
-          "count": 0,
-          "denominator": 8,
-          "unit": "painted marker tips",
-          "per_100": 0.0
-        },
-        "node_ink_boxes_outside": {
-          "count": 0,
-          "denominator": 4,
-          "unit": "node text runs",
-          "per_100": 0.0
-        },
-        "marker_intrusions": {
-          "count": 0,
-          "denominator": 8,
-          "unit": "markers",
-          "per_100": 0.0
-        },
-        "marker_marker_overlap_pairs": {
-          "count": 0,
-          "denominator": 28,
-          "unit": "marker pairs",
-          "per_100": 0.0
-        },
-        "marker_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 32,
-          "unit": "marker-label pairs",
-          "per_100": 0.0
-        },
-        "proper_crossings": {
-          "count": 0,
-          "denominator": 28,
-          "unit": "edge pairs; crossing events per 100 pairs",
-          "per_100": 0.0
-        },
-        "label_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 6,
-          "unit": "label pairs",
-          "per_100": 0.0
-        }
-      },
       "reference": {
         "tala": {
           "ratings": {
@@ -1088,56 +689,6 @@
         "shared_route_pair_length": 7.0,
         "max_attachment_residual": 0.0,
         "max_painted_marker_tip_residual": 0.0
-      },
-      "rates": {
-        "attachment_outside_tolerance": {
-          "count": 0,
-          "denominator": 100,
-          "unit": "attachments",
-          "per_100": 0.0
-        },
-        "painted_marker_tip_outside_tolerance": {
-          "count": 0,
-          "denominator": 50,
-          "unit": "painted marker tips",
-          "per_100": 0.0
-        },
-        "node_ink_boxes_outside": {
-          "count": 0,
-          "denominator": 20,
-          "unit": "node text runs",
-          "per_100": 0.0
-        },
-        "marker_intrusions": {
-          "count": 0,
-          "denominator": 50,
-          "unit": "markers",
-          "per_100": 0.0
-        },
-        "marker_marker_overlap_pairs": {
-          "count": 5,
-          "denominator": 1225,
-          "unit": "marker pairs",
-          "per_100": 0.40816326530612246
-        },
-        "marker_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 1000,
-          "unit": "marker-label pairs",
-          "per_100": 0.0
-        },
-        "proper_crossings": {
-          "count": 43,
-          "denominator": 1225,
-          "unit": "edge pairs; crossing events per 100 pairs",
-          "per_100": 3.510204081632653
-        },
-        "label_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 190,
-          "unit": "label pairs",
-          "per_100": 0.0
-        }
       },
       "reference": {
         "tala": {
@@ -1214,56 +765,6 @@
         "max_attachment_residual": 0.0,
         "max_painted_marker_tip_residual": 0.0
       },
-      "rates": {
-        "attachment_outside_tolerance": {
-          "count": 0,
-          "denominator": 100,
-          "unit": "attachments",
-          "per_100": 0.0
-        },
-        "painted_marker_tip_outside_tolerance": {
-          "count": 0,
-          "denominator": 50,
-          "unit": "painted marker tips",
-          "per_100": 0.0
-        },
-        "node_ink_boxes_outside": {
-          "count": 0,
-          "denominator": 20,
-          "unit": "node text runs",
-          "per_100": 0.0
-        },
-        "marker_intrusions": {
-          "count": 0,
-          "denominator": 50,
-          "unit": "markers",
-          "per_100": 0.0
-        },
-        "marker_marker_overlap_pairs": {
-          "count": 5,
-          "denominator": 1225,
-          "unit": "marker pairs",
-          "per_100": 0.40816326530612246
-        },
-        "marker_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 1000,
-          "unit": "marker-label pairs",
-          "per_100": 0.0
-        },
-        "proper_crossings": {
-          "count": 30,
-          "denominator": 1225,
-          "unit": "edge pairs; crossing events per 100 pairs",
-          "per_100": 2.4489795918367347
-        },
-        "label_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 190,
-          "unit": "label pairs",
-          "per_100": 0.0
-        }
-      },
       "reference": {
         "tala": {
           "ratings": {
@@ -1338,56 +839,6 @@
         "shared_route_pair_length": 0,
         "max_attachment_residual": 0.012657324021978233,
         "max_painted_marker_tip_residual": 0.012657324021978233
-      },
-      "rates": {
-        "attachment_outside_tolerance": {
-          "count": 0,
-          "denominator": 16,
-          "unit": "attachments",
-          "per_100": 0.0
-        },
-        "painted_marker_tip_outside_tolerance": {
-          "count": 0,
-          "denominator": 8,
-          "unit": "painted marker tips",
-          "per_100": 0.0
-        },
-        "node_ink_boxes_outside": {
-          "count": 0,
-          "denominator": 7,
-          "unit": "node text runs",
-          "per_100": 0.0
-        },
-        "marker_intrusions": {
-          "count": 0,
-          "denominator": 8,
-          "unit": "markers",
-          "per_100": 0.0
-        },
-        "marker_marker_overlap_pairs": {
-          "count": 0,
-          "denominator": 28,
-          "unit": "marker pairs",
-          "per_100": 0.0
-        },
-        "marker_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 120,
-          "unit": "marker-label pairs",
-          "per_100": 0.0
-        },
-        "proper_crossings": {
-          "count": 0,
-          "denominator": 28,
-          "unit": "edge pairs; crossing events per 100 pairs",
-          "per_100": 0.0
-        },
-        "label_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 105,
-          "unit": "label pairs",
-          "per_100": 0.0
-        }
       },
       "reference": {
         "tala": {
@@ -1464,56 +915,6 @@
         "max_attachment_residual": 0.0,
         "max_painted_marker_tip_residual": 0.0
       },
-      "rates": {
-        "attachment_outside_tolerance": {
-          "count": 0,
-          "denominator": 12,
-          "unit": "attachments",
-          "per_100": 0.0
-        },
-        "painted_marker_tip_outside_tolerance": {
-          "count": 0,
-          "denominator": 6,
-          "unit": "painted marker tips",
-          "per_100": 0.0
-        },
-        "node_ink_boxes_outside": {
-          "count": 0,
-          "denominator": 7,
-          "unit": "node text runs",
-          "per_100": 0.0
-        },
-        "marker_intrusions": {
-          "count": 0,
-          "denominator": 6,
-          "unit": "markers",
-          "per_100": 0.0
-        },
-        "marker_marker_overlap_pairs": {
-          "count": 0,
-          "denominator": 15,
-          "unit": "marker pairs",
-          "per_100": 0.0
-        },
-        "marker_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 78,
-          "unit": "marker-label pairs",
-          "per_100": 0.0
-        },
-        "proper_crossings": {
-          "count": 0,
-          "denominator": 15,
-          "unit": "edge pairs; crossing events per 100 pairs",
-          "per_100": 0.0
-        },
-        "label_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 78,
-          "unit": "label pairs",
-          "per_100": 0.0
-        }
-      },
       "reference": {
         "tala": {
           "ratings": {
@@ -1588,56 +989,6 @@
         "shared_route_pair_length": 0,
         "max_attachment_residual": 0.0,
         "max_painted_marker_tip_residual": 0.0
-      },
-      "rates": {
-        "attachment_outside_tolerance": {
-          "count": 0,
-          "denominator": 18,
-          "unit": "attachments",
-          "per_100": 0.0
-        },
-        "painted_marker_tip_outside_tolerance": {
-          "count": 0,
-          "denominator": 10,
-          "unit": "painted marker tips",
-          "per_100": 0.0
-        },
-        "node_ink_boxes_outside": {
-          "count": 0,
-          "denominator": 7,
-          "unit": "node text runs",
-          "per_100": 0.0
-        },
-        "marker_intrusions": {
-          "count": 0,
-          "denominator": 10,
-          "unit": "markers",
-          "per_100": 0.0
-        },
-        "marker_marker_overlap_pairs": {
-          "count": 0,
-          "denominator": 45,
-          "unit": "marker pairs",
-          "per_100": 0.0
-        },
-        "marker_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 160,
-          "unit": "marker-label pairs",
-          "per_100": 0.0
-        },
-        "proper_crossings": {
-          "count": 0,
-          "denominator": 36,
-          "unit": "edge pairs; crossing events per 100 pairs",
-          "per_100": 0.0
-        },
-        "label_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 120,
-          "unit": "label pairs",
-          "per_100": 0.0
-        }
       },
       "reference": {
         "tala": {
@@ -1714,56 +1065,6 @@
         "max_attachment_residual": 0.0,
         "max_painted_marker_tip_residual": 0.0
       },
-      "rates": {
-        "attachment_outside_tolerance": {
-          "count": 0,
-          "denominator": 12,
-          "unit": "attachments",
-          "per_100": 0.0
-        },
-        "painted_marker_tip_outside_tolerance": {
-          "count": 0,
-          "denominator": 6,
-          "unit": "painted marker tips",
-          "per_100": 0.0
-        },
-        "node_ink_boxes_outside": {
-          "count": 2,
-          "denominator": 26,
-          "unit": "node text runs",
-          "per_100": 7.6923076923076925
-        },
-        "marker_intrusions": {
-          "count": 0,
-          "denominator": 6,
-          "unit": "markers",
-          "per_100": 0.0
-        },
-        "marker_marker_overlap_pairs": {
-          "count": 0,
-          "denominator": 15,
-          "unit": "marker pairs",
-          "per_100": 0.0
-        },
-        "marker_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 30,
-          "unit": "marker-label pairs",
-          "per_100": 0.0
-        },
-        "proper_crossings": {
-          "count": 0,
-          "denominator": 15,
-          "unit": "edge pairs; crossing events per 100 pairs",
-          "per_100": 0.0
-        },
-        "label_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 10,
-          "unit": "label pairs",
-          "per_100": 0.0
-        }
-      },
       "reference": {
         "tala": {
           "ratings": {
@@ -1838,56 +1139,6 @@
         "shared_route_pair_length": 0,
         "max_attachment_residual": 0.024722410216233316,
         "max_painted_marker_tip_residual": 0.024722410216233316
-      },
-      "rates": {
-        "attachment_outside_tolerance": {
-          "count": 0,
-          "denominator": 16,
-          "unit": "attachments",
-          "per_100": 0.0
-        },
-        "painted_marker_tip_outside_tolerance": {
-          "count": 0,
-          "denominator": 8,
-          "unit": "painted marker tips",
-          "per_100": 0.0
-        },
-        "node_ink_boxes_outside": {
-          "count": 0,
-          "denominator": 7,
-          "unit": "node text runs",
-          "per_100": 0.0
-        },
-        "marker_intrusions": {
-          "count": 0,
-          "denominator": 8,
-          "unit": "markers",
-          "per_100": 0.0
-        },
-        "marker_marker_overlap_pairs": {
-          "count": 0,
-          "denominator": 28,
-          "unit": "marker pairs",
-          "per_100": 0.0
-        },
-        "marker_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 120,
-          "unit": "marker-label pairs",
-          "per_100": 0.0
-        },
-        "proper_crossings": {
-          "count": 0,
-          "denominator": 28,
-          "unit": "edge pairs; crossing events per 100 pairs",
-          "per_100": 0.0
-        },
-        "label_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 105,
-          "unit": "label pairs",
-          "per_100": 0.0
-        }
       },
       "reference": {
         "tala": {
@@ -1964,56 +1215,6 @@
         "max_attachment_residual": 0.0,
         "max_painted_marker_tip_residual": 0.0
       },
-      "rates": {
-        "attachment_outside_tolerance": {
-          "count": 0,
-          "denominator": 12,
-          "unit": "attachments",
-          "per_100": 0.0
-        },
-        "painted_marker_tip_outside_tolerance": {
-          "count": 0,
-          "denominator": 6,
-          "unit": "painted marker tips",
-          "per_100": 0.0
-        },
-        "node_ink_boxes_outside": {
-          "count": 0,
-          "denominator": 7,
-          "unit": "node text runs",
-          "per_100": 0.0
-        },
-        "marker_intrusions": {
-          "count": 0,
-          "denominator": 6,
-          "unit": "markers",
-          "per_100": 0.0
-        },
-        "marker_marker_overlap_pairs": {
-          "count": 0,
-          "denominator": 15,
-          "unit": "marker pairs",
-          "per_100": 0.0
-        },
-        "marker_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 78,
-          "unit": "marker-label pairs",
-          "per_100": 0.0
-        },
-        "proper_crossings": {
-          "count": 0,
-          "denominator": 15,
-          "unit": "edge pairs; crossing events per 100 pairs",
-          "per_100": 0.0
-        },
-        "label_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 78,
-          "unit": "label pairs",
-          "per_100": 0.0
-        }
-      },
       "reference": {
         "tala": {
           "ratings": {
@@ -2088,56 +1289,6 @@
         "shared_route_pair_length": 0,
         "max_attachment_residual": 1.4210854715202004e-14,
         "max_painted_marker_tip_residual": 1.4210854715202004e-14
-      },
-      "rates": {
-        "attachment_outside_tolerance": {
-          "count": 0,
-          "denominator": 18,
-          "unit": "attachments",
-          "per_100": 0.0
-        },
-        "painted_marker_tip_outside_tolerance": {
-          "count": 0,
-          "denominator": 10,
-          "unit": "painted marker tips",
-          "per_100": 0.0
-        },
-        "node_ink_boxes_outside": {
-          "count": 0,
-          "denominator": 7,
-          "unit": "node text runs",
-          "per_100": 0.0
-        },
-        "marker_intrusions": {
-          "count": 0,
-          "denominator": 10,
-          "unit": "markers",
-          "per_100": 0.0
-        },
-        "marker_marker_overlap_pairs": {
-          "count": 0,
-          "denominator": 45,
-          "unit": "marker pairs",
-          "per_100": 0.0
-        },
-        "marker_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 160,
-          "unit": "marker-label pairs",
-          "per_100": 0.0
-        },
-        "proper_crossings": {
-          "count": 0,
-          "denominator": 36,
-          "unit": "edge pairs; crossing events per 100 pairs",
-          "per_100": 0.0
-        },
-        "label_label_overlap_pairs": {
-          "count": 0,
-          "denominator": 120,
-          "unit": "label pairs",
-          "per_100": 0.0
-        }
       },
       "reference": {
         "tala": {

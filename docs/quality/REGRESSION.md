@@ -14,9 +14,9 @@ The accepted evidence is [baseline.json](baseline.json) and the PNGs in [golden/
 
 ## Run and inspect
 
-The local gate needs Go, Git, Make, and Python 3. The Python checker uses only the standard library. The Makefile selects **Go 1.27.5** and **GOMAXPROCS=3** for both capture tests and capture. Go may download that toolchain and the reference module's declared dependencies on the first run. TALA is not executed by this gate; its accepted reference ratings remain frozen.
+The local gate needs Go, Git, Make, and Python 3. The Python checker uses only the standard library. The Makefile selects **Go 1.27.5**, **GOARCH=amd64**, **GOAMD64=v1** and **GOMAXPROCS=3** for both capture tests and capture. On a Mac with an Apple processor, macOS runs the amd64 program through Rosetta 2, which must be installed. Other ARM systems need amd64 emulation. Go may download that toolchain and the reference module's declared dependencies on the first run. TALA is not executed by this gate; its accepted reference ratings remain frozen.
 
-The supported CI environment is Ubuntu 24.04 on an x64 GitHub-hosted runner. The native Lines renderer uses its Go font directly, so the gate does not require browser rendering or installed system fonts. Preserve the pinned toolchain when reproducing a PNG difference.
+The supported CI environment is Ubuntu 24.04 on an x64 GitHub-hosted runner. The native Lines renderer uses its Go font directly, so the gate does not require browser rendering or installed system fonts. PNG bytes and some captured coordinates differ between processor types because of floating-point rounding, so accepted evidence holds only for amd64. Preserve the pinned toolchain when reproducing a PNG difference.
 
 | Command | Purpose |
 | --- | --- |
@@ -24,7 +24,7 @@ The supported CI environment is Ubuntu 24.04 on an x64 GitHub-hosted runner. The
 | `make quality-capture` | Produce fresh Lines records and native images without accepting or comparing them. |
 | `make quality-check` | Run the tests, capture every case, then apply the regression gate. |
 
-`GO` and `PYTHON` can select executable paths, for example `make quality-check PYTHON=python3`. The Go version and concurrency remain fixed by the quality recipes.
+`GO` and `PYTHON` can select executable paths, for example `make quality-check PYTHON=python3`. The Go version, processor type and concurrency remain fixed by the quality recipes.
 
 Generated results stay in the ignored `docs/quality/current/` directory:
 
@@ -119,7 +119,14 @@ python3 docs/quality/regression.py review \
 
 The proposal contains `current/proposed/baseline.json` and `current/proposed/golden/`. After reviewing it, copy those into `docs/quality/baseline.json` and `docs/quality/golden/`, then run `make quality-check` again. Alternatively, after completing the review, the same command can write directly to `--output docs/quality/baseline.json`. Neither command runs in CI.
 
-Do not inflate a rating to get a pass. If a legitimate design tradeoff reduces a category or increases an enforced count, it requires an explicit policy decision outside the ordinary non-regression update. Likewise, changed fixtures, a new metric implementation, or a toolchain upgrade require a documented baseline migration. The checker fingerprints its measurement implementation so edited measurement code cannot silently reinterpret the accepted limits. The `initialise` subcommand is only for importing an already reviewed corpus into a new baseline and refuses to overwrite one.
+Do not inflate a rating to get a pass. If a legitimate design tradeoff reduces a category or increases an enforced count, it requires an explicit policy decision outside the ordinary non-regression update. Changed fixtures also require such a decision, because the comparison with the previous baseline rejects them.
+
+## Change the measurement code or the Go version
+
+The baseline records a fingerprint of `measure.py` and the Go version, so neither can change without a visible edit to the baseline. The accepted limits and ratings of the previous baseline still apply after either change.
+
+- **Measurement code:** the check fails and prints the new fingerprint. After reviewing the code change, set `measurement_sha256` in `baseline.json` to that value. A change that makes the code count fewer defects weakens the check without failing it, so review it as a policy change. The recorded counts then stay higher than the measured ones until someone lowers them by hand, with a new review reason and a history entry. A change that counts more defects on an accepted drawing fails, and needs an explicit policy decision.
+- **Go version:** change the version in the Makefile, in `quality.yml` and under `profile` in `baseline.json`. If drawings change, follow the review process above.
 
 ## CI and merge protection
 

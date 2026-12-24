@@ -7,6 +7,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/jacoelho/lines"
+	"github.com/jacoelho/lines/internal/figure"
+	"github.com/jacoelho/lines/internal/layout/graph"
 )
 
 func basic(name, direction string, n int) fixture {
@@ -175,35 +177,24 @@ func measure(text string, role lines.TextRole) lines.Size {
 	return lines.Size{Width: 80, Height: 40}
 }
 
-func textDimensions(text string, role lines.TextRole) (width, height int) {
-	if text == "" {
-		return 0, 0
-	}
-	for _, line := range strings.Split(text, "\n") {
-		s := measure(line, role)
-		width, height = max(width, s.Width), height+s.Height
-	}
-	return width, height
+// initialSize is the size of a leaf before either layout can stretch it. Supplying
+// it to D2 gives both engines the same initial rectangles, including shapes.
+func initialSize(shape string, text, pad lines.Size) (float64, float64) {
+	s := figure.RoomFor(outlineShape(shape), graph.Size(text), graph.Size(pad))
+	return float64(s.Width), float64(s.Height)
 }
 
-// These are lines' roomFor dimensions for the shared 80×40 text and 10-unit
-// padding, before either layout can stretch a node. Supplying them to D2 gives
-// both engines identical initial leaf bounding rectangles, including shapes.
-func initialSize(shape string, textWidth, textHeight, padX, padY int) (float64, float64) {
-	w, h := textWidth+2*padX, textHeight+2*padY
-	switch shape {
+func outlineShape(name string) lines.Shape {
+	switch name {
 	case "diamond":
-		w, h = textWidth*3/2+2*padX, textHeight*2+2*padY
+		return lines.Diamond
 	case "circle":
-		side := 1
-		for side*side < textWidth*textWidth+textHeight*textHeight {
-			side++
-		}
-		w, h = side+padX, side+padX
+		return lines.Circle
 	case "hexagon":
-		w += h / 2
+		return lines.Hexagon
+	default:
+		return lines.Rectangle
 	}
-	return float64(w), float64(h)
 }
 
 func direction(s string) lines.Direction {

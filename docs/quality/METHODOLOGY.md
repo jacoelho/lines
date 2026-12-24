@@ -2,7 +2,7 @@
 
 This evaluation compares Lines and TALA for connection clarity, text association and structural communication. TALA is a strong design reference subject to the same checks, not ground truth.
 
-The current work is an assistant-led audit using captured geometry, native output and provisional reviewer judgments. No participant or blinded human study has occurred. Human task performance remains separate; findings belong in the accompanying assessment.
+The current work is an assistant-led audit using captured geometry, native output and provisional reviewer judgments. No participant or blinded human study has occurred. Human task performance remains separate.
 
 ## What the research supports
 

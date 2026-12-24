@@ -63,7 +63,7 @@ func main() {
 			fmt.Fprintf(os.Stderr, "Capturing %s / %s\n", f.Name, engine)
 			c := newCapture(f, engine, build)
 			ctx, cancel := context.WithTimeout(context.Background(), *timeout)
-			native, err := captureSafely(ctx, f, engine, &c)
+			files, err := captureSafely(ctx, f, engine, &c)
 			cancel()
 			if err == nil {
 				err = validateCapture(f, c)
@@ -85,17 +85,14 @@ func main() {
 			}
 			if *dir != "" {
 				stem := engine + "__" + f.Name
-				if err == nil && native != nil {
+				if err == nil {
 					c.Metadata.NativeArtifact = "native/" + stem + ".json"
-					files := native.(nativeFiles)
 					if err := writeJSON(filepath.Join(*dir, c.Metadata.NativeArtifact), files.Data); err != nil {
 						fail(err)
 					}
-					for ext, data := range files.Images {
-						c.Metadata.NativeImage = "native/" + stem + "." + ext
-						if err := os.WriteFile(filepath.Join(*dir, c.Metadata.NativeImage), data, 0644); err != nil {
-							fail(err)
-						}
+					c.Metadata.NativeImage = "native/" + stem + "." + files.Extension
+					if err := os.WriteFile(filepath.Join(*dir, c.Metadata.NativeImage), files.Image, 0644); err != nil {
+						fail(err)
 					}
 				}
 				if err := writeJSON(filepath.Join(*dir, "records", stem+".json"), c); err != nil {
@@ -126,7 +123,7 @@ func main() {
 	}
 }
 
-func captureSafely(ctx context.Context, f fixture, engine string, c *capture) (native any, err error) {
+func captureSafely(ctx context.Context, f fixture, engine string, c *capture) (files nativeFiles, err error) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			c.ErrorStage = "panic"

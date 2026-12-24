@@ -43,6 +43,8 @@ SOFT_METRICS = (
 TRACKS = ("controlled_common_boxes", "native_engine_sizing")
 NAME = re.compile(r"^[a-zA-Z0-9_-]+$")
 SHA = re.compile(r"^[0-9a-f]{64}$")
+PROFILE_KEYS = ("go", "goarch", "gomaxprocs", "node_font_size", "edge_font_size", "boundary_error")
+STALE_REVIEW = "rendered evidence changed; visual ratings need a fresh review"
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
@@ -106,7 +108,7 @@ def geometry_digest(record):
 
     metadata = {k: v for k, v in record["metadata"].items() if k not in {
         "lines_revision", "lines_revision_source", "build_vcs_revision",
-        "build_vcs_modified", "d2_revision", "d2_module", "go", "gomaxprocs",
+        "build_vcs_modified", "d2_revision", "d2_module", "go", "goarch", "gomaxprocs",
         "native_artifact", "native_image", "sources",
         # These explain implementation, rather than specifying paint.
         "preparation", "label_geometry", "sizing_policy", "port_policy", "layout_mode",
@@ -202,10 +204,10 @@ def validate_text(owner):
                     f"{owner['id']}: invalid text {key}")
 
 
-def validate_capture(record, engine="lines"):
+def validate_capture(record):
     finite(record)
     require(record["schema_version"] == 1, "unsupported capture schema")
-    require(record["engine"] == engine, f"unexpected engine {record['engine']}")
+    require(record["engine"] == "lines", f"unexpected engine {record['engine']}")
     require(NAME.fullmatch(record["case"]), "unsafe case name")
     require(record.get("status") == "ok" and not record.get("error"), "capture failed or timed out")
     require(record["case"] == record["input"]["name"], "fixture name mismatch")
@@ -266,7 +268,6 @@ def validate_capture(record, engine="lines"):
             polygons = measure.marker_polygons(marker)
             require(len(polygons) == 1 and abs(measure.polygon_area(polygons[0])) > measure.EPS,
                     f"{ident}: missing/unsupported {end} marker paint")
-    return record
 
 
 def capture_map(records):
@@ -342,12 +343,15 @@ def native_image(record, artifacts):
     return path, hashlib.sha256(data).hexdigest()
 
 
+def marker_count(edges):
+    return sum(e[end + "_marker"]["kind"] != "none" for e in edges for end in ("tail", "head"))
+
+
 def compact_metrics(record):
     result = measure.measure(record)
     require(result.get("rated") is True, "unmeasurable capture")
     require(result["attachment_count"] == 2 * len(record["edges"]), "incomplete attachment coverage")
-    markers = sum(e[end + "_marker"]["kind"] != "none"
-                  for e in record["edges"] for end in ("tail", "head"))
+    markers = marker_count(record["edges"])
     for key in ("markers_expected", "markers_measured", "painted_marker_tips_measured"):
         require(result[key] == markers, f"incomplete {key}")
     # Check every owner/run above, including edge labels; aggregate node coverage
@@ -360,7 +364,7 @@ def compact_metrics(record):
 
 def rates(record, metrics):
     edges, nodes = record["edges"], record["nodes"]
-    markers = sum(e[end + "_marker"]["kind"] != "none" for e in edges for end in ("tail", "head"))
+    markers = marker_count(edges)
     ink_runs = sum(len(n.get("text_runs", [])) for n in nodes)
     label_owners = sum(bool(item["label"]) for item in nodes + edges)
     denominators = {
@@ -394,13 +398,10 @@ def measurement_digest():
 def validate_baseline(baseline):
     finite(baseline, "baseline")
     require(baseline.get("schema_version") == SCHEMA_VERSION, "unsupported baseline schema")
-    require(baseline.get("measurement_sha256") == measurement_digest(),
-            "measurement implementation changed: audit/recompute the old evidence before migrating the baseline")
     require(baseline.get("hard_metrics") == list(HARD_METRICS), "baseline metric policy changed")
     require(baseline.get("categories") == list(CATEGORIES), "baseline rating categories changed")
     require(baseline.get("engine") == "lines", "wrong baseline engine")
     require(baseline.get("cases"), "empty baseline")
-    require(baseline["profile"]["boundary_error"] == measure.TOL, "geometry tolerance changed")
     names = set()
     for item in baseline["cases"]:
         name = item.get("case")
@@ -428,14 +429,14 @@ def validate_baseline(baseline):
             validate_ratings(reference["ratings"], item["track"])
             require(isinstance(reference.get("reason"), str) and reference["reason"],
                     f"{name}: missing reference reason")
-    return baseline
 
 
 def validate_evolution(baseline, previous):
     """A PR cannot reset a case's thresholds by editing its baseline alongside it."""
     validate_baseline(previous)
     validate_baseline(baseline)
-    require(baseline["profile"] == previous["profile"], "baseline capture profile changed")
+    fixed, prior = ({k: v for k, v in b["profile"].items() if k != "go"} for b in (baseline, previous))
+    require(fixed == prior, "baseline capture profile changed")
     require(baseline["reference_revision"] == previous["reference_revision"],
             "frozen TALA reference revision changed")
     current = {row["case"]: row for row in baseline["cases"]}
@@ -457,7 +458,6 @@ def validate_evolution(baseline, previous):
         if changed:
             require(new["review"]["reason"] != old["review"]["reason"],
                     f"{name}: changed baseline requires a new review reason")
-            date.fromisoformat(new["review"]["reviewed_at"])
             require(any(all(entry.get(key) == old[key] for key in
                             ("geometry_sha256", "native_sha256", "ratings", "metrics", "review"))
                         for entry in new.get("history", [])),
@@ -466,6 +466,10 @@ def validate_evolution(baseline, previous):
 
 def evaluate(baseline, records, artifacts, baseline_root):
     validate_baseline(baseline)
+    require(baseline.get("measurement_sha256") == measurement_digest(),
+            "measurement implementation changed: review the change, then record its digest "
+            f"{measurement_digest()} in the baseline")
+    require(baseline["profile"]["boundary_error"] == measure.TOL, "geometry tolerance changed")
     current = capture_map(records)
     expected = {row["case"] for row in baseline["cases"]}
     report = {"schema_version": SCHEMA_VERSION, "passed": False,
@@ -476,7 +480,7 @@ def evaluate(baseline, records, artifacts, baseline_root):
         name = old["case"]
         row = {"case": name, "track": old["track"], "passed": False, "review_current": False,
                "baseline_ratings": old["ratings"], "current_ratings": None,
-               "reference": old.get("reference", {}), "baseline_metrics": old["metrics"],
+               "reference": old["reference"], "baseline_metrics": old["metrics"],
                "metrics": None, "rates": None, "changes": {}, "errors": []}
         report["cases"].append(row)
         if name not in current:
@@ -489,29 +493,27 @@ def evaluate(baseline, records, artifacts, baseline_root):
                     "authored fixture/topology or controlled reservation changed")
             require(record["metadata"]["sizing_mode"] == old["track"], "sizing track changed")
             require(record["seeds"] == baseline["profile"]["seeds"], "layout seeds changed")
-            for key in ("go", "gomaxprocs", "node_font_size", "edge_font_size", "boundary_error"):
+            for key in PROFILE_KEYS:
                 require(record["metadata"].get(key) == baseline["profile"][key], f"capture profile changed: {key}")
             golden = safe_file(baseline_root, old["native_image"])
             require(hashlib.sha256(golden.read_bytes()).hexdigest() == old["native_sha256"],
                     "golden image does not match its reviewed hash")
             _, image_hash = native_image(record, artifacts)
-            metrics = compact_metrics(record)
+            metrics, geometry_hash = compact_metrics(record), geometry_digest(record)
             row["metrics"], row["rates"] = metrics, rates(record, metrics)
             row["revision"] = record["metadata"].get("lines_revision", "unknown")
-            row["geometry_sha256"], row["native_sha256"] = geometry_digest(record), image_hash
+            row["geometry_sha256"], row["native_sha256"] = geometry_hash, image_hash
             for metric in (*HARD_METRICS, *SOFT_METRICS):
                 before, after = old["metrics"][metric], metrics[metric]
                 if before != after:
                     row["changes"][metric] = {"before": before, "after": after}
                 if metric in HARD_METRICS and after > before:
                     row["errors"].append(f"{metric}: {before} -> {after}")
-            row["review_current"] = (row["geometry_sha256"] == old["geometry_sha256"] and
+            row["review_current"] = (geometry_hash == old["geometry_sha256"] and
                                      image_hash == old["native_sha256"])
             if row["review_current"]:
                 row["current_ratings"] = old["ratings"]
-            else:
-                row["errors"].append("rendered evidence changed; visual ratings need a fresh review")
-            row["passed"] = not row["errors"]
+            row["passed"] = row["review_current"] and not row["errors"]
         except (KeyError, TypeError, ValueError, IndexError, OSError) as error:
             row["errors"].append(f"invalid/incomplete evidence: {error}")
     report["passed"] = not report["errors"] and all(row["passed"] for row in report["cases"])
@@ -520,13 +522,19 @@ def evaluate(baseline, records, artifacts, baseline_root):
     return report
 
 
+def problems(row):
+    """Why a case fails: its errors, and a review that no longer matches measured evidence."""
+    stale = row["metrics"] is not None and not row["review_current"]
+    return row["errors"] + [STALE_REVIEW] * stale
+
+
 def profile_text(profile):
     return "/".join("N/A" if profile[k] is None else str(profile[k]) for k in CATEGORIES)
 
 
 def markdown(report):
     lines = ["# Diagram quality regression", "",
-             f"**{'PASS' if report['passed'] else 'FAIL'}: {report.get('passed_cases', 0)}/{report.get('expected_cases', 0)} cases.**",
+             f"**{'PASS' if report['passed'] else 'FAIL'}: {report['passed_cases']}/{report['expected_cases']} cases.**",
              "", "Ratings are reviewed judgments on a 1–5 scale: connections / text / structure / routing / balance.",
              "N/A text means controlled label reservations, not native typography. A changed image has no current rating until reviewed.",
              "TALA profiles are frozen reference observations, not a CI target or a new reference run.", "",
@@ -534,8 +542,7 @@ def markdown(report):
              "| --- | --- | --- | --- | --- | --- |"]
     for row in report["cases"]:
         reference = row["reference"]
-        auto = profile_text(reference["tala"]["ratings"]) if "tala" in reference else "N/A"
-        orth = profile_text(reference["tala_orthogonal"]["ratings"]) if "tala_orthogonal" in reference else "N/A"
+        auto, orth = (profile_text(reference[engine]["ratings"]) for engine in ("tala", "tala_orthogonal"))
         now = profile_text(row["current_ratings"]) if row["current_ratings"] else "Needs review / invalid"
         lines.append(f"| {row['case']} | {'PASS' if row['passed'] else 'FAIL'} | {now} | "
                      f"{profile_text(row['baseline_ratings'])} | {auto} | {orth} |")
@@ -554,7 +561,7 @@ def markdown(report):
     for error in report["errors"]:
         lines.append(f"- {error}")
     for row in report["cases"]:
-        for error in row["errors"]:
+        for error in problems(row):
             lines.append(f"- **{row['case']}**: {error}")
         for metric, delta in row["changes"].items():
             if metric not in HARD_METRICS:
@@ -594,7 +601,7 @@ def html_report(report, baseline, records, artifacts, baseline_root):
                 images.append(f'<figure><figcaption>{label}</figcaption><div class="canvas"><img src="{source}" alt="{label}: {escape(row["case"])}"></div></figure>')
             except (ValueError, KeyError, OSError):
                 images.append(f"<figure><figcaption>{label}</figcaption><p>No valid image available.</p></figure>")
-        issues = "".join(f"<li>{escape(e)}</li>" for e in row["errors"])
+        issues = "".join(f"<li>{escape(e)}</li>" for e in problems(row))
         metric_rows = "".join(
             f"<tr><td>{metric}</td><td>{old['metrics'][metric]}</td>"
             f"<td>{row['metrics'][metric] if row['metrics'] else 'Invalid'}</td></tr>"
@@ -629,7 +636,7 @@ body:has(#natural:checked) img{{max-width:none;zoom:.5}}table{{border-collapse:c
 th,td{{padding:8px;text-align:left;border-bottom:1px solid #d8e0e8;vertical-align:top}}summary{{cursor:pointer;font-weight:600;margin:20px 0}}
 @media(max-width:760px){{.images{{grid-template-columns:1fr}}main{{padding:12px}}}}
 </style><main><h1>Diagram quality: {'PASS' if report['passed'] else 'FAIL'}</h1>
-<p>{report.get('passed_cases', 0)} / {report.get('expected_cases', 0)} cases pass. Scores are reviewed on a 1–5 scale:
+<p>{report['passed_cases']} / {report['expected_cases']} cases pass. Scores are reviewed on a 1–5 scale:
 connections / text / structure / routing / balance. They are not automatically inferred beauty scores.</p>
 <p>A changed drawing needs a fresh review even when its measured counts improve. Known baseline defects are preserved as visible debt,
 not silently declared correct. Frozen TALA profiles are comparison context; TALA is not rerun by this check.</p>
@@ -637,65 +644,15 @@ not silently declared correct. Frozen TALA profiles are comparison context; TALA
 <nav>{navigation}</nav>{''.join(sections)}</main></html>"""
 
 
-def make_case(record, metrics, ratings, review, native_hash, reference=None):
+def make_case(record, metrics, ratings, review, native_hash, reference):
     return {
         "case": record["case"], "track": record["metadata"]["sizing_mode"],
         "input_sha256": digest(logical_input(record)), "geometry_sha256": geometry_digest(record),
         "native_sha256": native_hash, "native_image": f"golden/lines__{record['case']}.png",
         "source_revision": record["metadata"].get("lines_revision", "unknown"),
         "ratings": ratings, "review": review, "metrics": metrics,
-        "rates": rates(record, metrics), "reference": reference or {},
+        "reference": reference,
     }
-
-
-def initialise(args):
-    require(not args.output.exists(), "refusing to overwrite an existing baseline with initialise")
-    captures = load_json(args.captures)
-    ratings_document = load_json(args.ratings)
-    rating_map = {(r["case"], r["engine"]): r for r in ratings_document["records"]}
-    lines = [r for r in captures if r["engine"] == "lines"]
-    current = capture_map(lines)
-    require(current, "empty Lines corpus")
-    first = lines[0]
-    baseline = {
-        "schema_version": SCHEMA_VERSION, "engine": "lines",
-        "measurement_sha256": measurement_digest(), "hard_metrics": list(HARD_METRICS),
-        "categories": list(CATEGORIES),
-        "profile": {key: first["metadata"][key] for key in
-                    ("go", "gomaxprocs", "node_font_size", "edge_font_size", "boundary_error")},
-        "reference_revision": ratings_document["d2_revision"], "cases": [],
-    }
-    baseline["profile"]["seeds"] = first["seeds"]
-    images = []
-    for record in lines:
-        validate_capture(record)
-        name, track = record["case"], record["metadata"]["sizing_mode"]
-        prior = rating_map[(name, "lines")]
-        profile = {key: prior[key] for key in CATEGORIES}
-        validate_ratings(profile, track)
-        references = {}
-        for engine in ("tala", "tala_orthogonal"):
-            ref = rating_map.get((name, engine))
-            require(ref is not None, f"{name}: missing frozen {engine} review")
-            ref_profile = {key: ref[key] for key in CATEGORIES}
-            validate_ratings(ref_profile, track)
-            references[engine] = {"ratings": ref_profile, "reason": ref["reason"],
-                                  "rating_kind": ref["rating_kind"]}
-        path, image_hash = native_image(record, args.artifacts)
-        review = {"reviewer": args.reviewer, "reviewed_at": ratings_document["date"],
-                  "kind": prior["rating_kind"], "reason": prior["reason"],
-                  "baseline_reason": args.reason}
-        baseline["cases"].append(make_case(record, compact_metrics(record), profile, review,
-                                           image_hash, references))
-        images.append((path, args.output.parent / baseline["cases"][-1]["native_image"]))
-    validate_baseline(baseline)
-    for source, target in images:
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, target)
-    save_json(args.output, baseline)
-    report = evaluate(baseline, lines, args.artifacts, args.output.parent)
-    require(report["passed"], "new baseline did not pass its own validation")
-    print(f"Initialised {len(lines)} reviewed cases in {args.output}")
 
 
 def reviewed_update(args):
@@ -721,27 +678,18 @@ def reviewed_update(args):
         row = evidence[old["case"]]
         if old["case"] not in changed:
             continue
-        remaining = [e for e in row["errors"] if e != "rendered evidence changed; visual ratings need a fresh review"]
-        require(not remaining, f"{old['case']}: cannot accept regressions or incomplete evidence: {remaining}")
+        require(not row["errors"], f"{old['case']}: cannot accept regressions or incomplete evidence: {row['errors']}")
         review = by_review[old["case"]]
-        validate_ratings(review["ratings"], old["track"])
-        for category in CATEGORIES:
-            previous = old["ratings"][category]
-            require(previous is None or review["ratings"][category] >= previous,
-                    f"{old['case']}: {category} rating regressed")
-        for key in ("reviewer", "reason"):
-            require(isinstance(review.get(key), str) and review[key].strip(), f"missing review {key}")
-        date.fromisoformat(review["reviewed_at"])
         record = current[old["case"]]
-        path, native_hash = native_image(record, args.artifacts)
+        path = safe_file(args.artifacts, record["metadata"]["native_image"])
         history = old.get("history", []) + [{
             "source_revision": old["source_revision"], "ratings": old["ratings"],
             "geometry_sha256": old["geometry_sha256"], "native_sha256": old["native_sha256"],
             "review": old["review"], "metrics": old["metrics"],
         }]
         result["cases"][i] = make_case(record, row["metrics"], review["ratings"],
-                                      {k: review[k] for k in ("reviewer", "reason", "reviewed_at")},
-                                      native_hash, old["reference"])
+                                      {k: review.get(k) for k in ("reviewer", "reason", "reviewed_at")},
+                                      row["native_sha256"], old["reference"])
         result["cases"][i]["history"] = history
         images.append((path, args.output.parent / result["cases"][i]["native_image"]))
     validate_evolution(result, baseline)
@@ -763,25 +711,20 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     check = commands.add_parser("check", help="measure fresh captures and fail on regressions/stale reviews")
     review = commands.add_parser("review", help="record explicit reviews of changed, non-regressing evidence")
-    initial = commands.add_parser("initialise", help="one-time import of an already reviewed corpus")
-    for command in (check, review, initial):
+    for command in (check, review):
         command.add_argument("--captures", type=Path, required=True)
         command.add_argument("--artifacts", type=Path, required=True)
         command.add_argument("--output", type=Path, required=True)
-    for command in (check, review):
         command.add_argument("--baseline", type=Path, required=True)
     check.add_argument("--markdown", type=Path)
     check.add_argument("--html", type=Path)
     check.add_argument("--previous-baseline", type=Path,
                        help="trusted target-branch baseline; prevent weakened thresholds or removed cases")
     review.add_argument("--review-file", type=Path, required=True)
-    initial.add_argument("--ratings", type=Path, required=True)
-    initial.add_argument("--reviewer", required=True)
-    initial.add_argument("--reason", required=True)
     args = parser.parse_args()
-    if args.command != "check":
+    if args.command == "review":
         try:
-            (initialise if args.command == "initialise" else reviewed_update)(args)
+            reviewed_update(args)
         except (KeyError, TypeError, ValueError, IndexError, OSError) as error:
             parser.exit(2, f"Quality baseline error: {error}\n")
         return

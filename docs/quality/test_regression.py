@@ -18,6 +18,7 @@ from types import SimpleNamespace
 import unittest
 import zlib
 
+import measure
 import regression
 
 
@@ -119,7 +120,7 @@ def capture(name, native=True):
                   "nodes": inputs, "edges": input_edges, "notes": []},
         "metadata": {
             "lines_revision": "synthetic-before", "d2_revision": "frozen-reference",
-            "go": "go-test", "gomaxprocs": 1, "node_font_size": 14, "edge_font_size": 12,
+            "go": "go-test", "goarch": "arch-test", "gomaxprocs": 1, "node_font_size": 14, "edge_font_size": 12,
             "boundary_error": 0.2,
             "sizing_mode": "native_engine_sizing" if native else "controlled_common_boxes",
             "text_metric_mode": "native" if native else "controlled",
@@ -186,11 +187,9 @@ class RegressionTests(unittest.TestCase):
             "measurement_sha256": regression.measurement_digest(),
             "hard_metrics": list(regression.HARD_METRICS),
             "categories": list(regression.CATEGORIES), "reference_revision": "frozen-reference",
-            "profile": {k: first["metadata"][k] for k in
-                        ("go", "gomaxprocs", "node_font_size", "edge_font_size", "boundary_error")},
+            "profile": {key: first["metadata"][key] for key in regression.PROFILE_KEYS} | {"seeds": first["seeds"]},
             "cases": [],
         }
-        baseline["profile"]["seeds"] = list(first["seeds"])
         for record in records:
             regression.validate_capture(record)
             image = self.artifacts / record["metadata"]["native_image"]
@@ -223,7 +222,7 @@ class RegressionTests(unittest.TestCase):
         self.assertFalse(report["passed"])
         row = next(r for r in report["cases"] if r["case"] == case)
         self.assertFalse(row["passed"])
-        self.assertIn(message, "\n".join(row["errors"]))
+        self.assertIn(message, "\n".join(regression.problems(row)))
         return row
 
     def update_args(self, records, reviews=None):
@@ -257,8 +256,27 @@ class RegressionTests(unittest.TestCase):
             self.assertEqual(row["rates"]["attachment_outside_tolerance"]["denominator"], 4)
 
     def test_analytical_measurement_contracts(self):
-        with contextlib.redirect_stdout(io.StringIO()):
-            regression.measure.self_test()
+        square = [(0, 0), (10, 0), (10, 10), (0, 10), (0, 0)]
+        self.assertTrue(measure.inside((5, 5), square))
+        self.assertFalse(measure.inside((12, 5), square))
+        self.assertTrue(measure.inside((0, 5), square))
+        self.assertFalse(measure.inside((0, 5), square, strict=True))
+        self.assertTrue(measure.route_hits_polygon([(-5, 5), (15, 5)], square))
+        self.assertFalse(measure.route_hits_polygon([(-5, 0), (15, 0)], square))
+        self.assertFalse(measure.route_hits_polygon([(-5, -1), (15, -1)], square))
+        self.assertEqual(measure.route_meetings([(-5, 0), (5, 0)], [(0, -5), (0, 5)])[0], [(0., 0.)])
+        self.assertEqual(len(measure.route_meetings([(-5, 0), (0, 0), (5, 0)], [(0, -5), (0, 5)])[0]), 1)
+        self.assertFalse(measure.route_meetings([(-5, 0), (0, 0)], [(0, 0), (0, 5)])[0])
+        self.assertFalse(measure.route_meetings([(-5, 0), (0, 0), (-5, 5)], [(0, -5), (0, 5)])[0])
+        self.assertEqual(measure.overlap_length((0, 0), (10, 0), (5, 0), (20, 0)), 5)
+        self.assertEqual(measure.overlap_length((0, 0), (10, 0), (5, 1), (20, 1)), 0)
+        curve = measure.flatten_cubic((0, 0), (0, 10), (10, 10), (10, 0))
+        self.assertEqual((curve[0], curve[-1]), ((0, 0), (10, 0)))
+        self.assertAlmostEqual(max(p[1] for p in curve), 7.5, delta=measure.TOL)
+        self.assertGreater(len(curve), 4)
+        self.assertTrue(measure.polygons_overlap(square, [(9, 3), (15, 3), (15, 6), (9, 6), (9, 3)]))
+        self.assertFalse(measure.polygons_overlap(square, [(10, 3), (15, 3), (15, 6), (10, 6), (10, 3)]))
+        self.assertTrue(measure.polygons_overlap(square, square))
 
     def test_revision_and_artifact_path_changes_do_not_stale_review(self):
         records = copy.deepcopy(self.records)
@@ -320,6 +338,11 @@ class RegressionTests(unittest.TestCase):
                 else:
                     records[1]["metadata"][key] += 1
                 self.assert_case_failure(self.evaluate(records), "changed")
+
+    def test_capture_of_another_processor_type_is_rejected(self):
+        records = copy.deepcopy(self.records)
+        records[1]["metadata"]["goarch"] = "other-arch"
+        self.assert_case_failure(self.evaluate(records), "capture profile changed: goarch")
 
     def test_missing_attachment_cannot_reduce_coverage_denominator(self):
         records = copy.deepcopy(self.records)
@@ -501,9 +524,22 @@ class RegressionTests(unittest.TestCase):
         reviews = regression.load_json(args.review_file)
         reviews[0]["ratings"]["connections"] = 3
         regression.save_json(args.review_file, reviews)
-        with self.assertRaisesRegex(ValueError, "connections rating regressed"):
+        with self.assertRaisesRegex(ValueError, "baseline lowers connections rating"):
             regression.reviewed_update(args)
         self.assertFalse(args.output.exists())
+
+    def test_review_rejects_incomplete_provenance(self):
+        records = copy.deepcopy(self.records)
+        expand_native_node(records[1])
+        for key in ("reviewer", "reviewed_at", "reason"):
+            with self.subTest(key=key):
+                args = self.update_args(records)
+                reviews = regression.load_json(args.review_file)
+                del reviews[0][key]
+                regression.save_json(args.review_file, reviews)
+                with self.assertRaisesRegex(ValueError, f"missing review {key}"):
+                    regression.reviewed_update(args)
+                self.assertFalse(args.output.exists())
 
     def test_review_rejects_new_defects_even_with_higher_ratings(self):
         records = copy.deepcopy(self.records)
@@ -560,6 +596,21 @@ class RegressionTests(unittest.TestCase):
                 mutate(changed)
                 with self.assertRaisesRegex(ValueError, message):
                     regression.validate_evolution(changed, self.baseline)
+
+    def test_measurement_or_toolchain_change_keeps_the_previous_limits(self):
+        previous = copy.deepcopy(self.baseline)
+        previous["measurement_sha256"] = "0" * 64
+        previous["profile"]["go"] = "go1.0.0"
+        regression.validate_evolution(self.baseline, previous)
+        proposed = copy.deepcopy(self.baseline)
+        proposed["cases"][0]["metrics"]["proper_crossings"] += 1
+        with self.assertRaisesRegex(ValueError, "weakens proper_crossings"):
+            regression.validate_evolution(proposed, previous)
+
+    def test_baseline_of_other_measurement_code_is_rejected(self):
+        self.baseline["measurement_sha256"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "measurement implementation changed"):
+            regression.evaluate(self.baseline, self.records, self.artifacts, self.baseline_root)
 
     def test_previous_baseline_requires_exact_prior_evidence_history(self):
         records = copy.deepcopy(self.records)

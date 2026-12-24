@@ -27,14 +27,16 @@ import (
 	"github.com/d2lang/d2/lib/textmeasure"
 	"github.com/jacoelho/lines"
 	"github.com/jacoelho/lines/flowchart"
+	"github.com/jacoelho/lines/internal/figure"
 	"github.com/jacoelho/lines/internal/outline"
 	"github.com/jacoelho/lines/internal/typeface"
 	linespng "github.com/jacoelho/lines/png"
 )
 
 type nativeFiles struct {
-	Data   any
-	Images map[string][]byte
+	Data      any
+	Image     []byte
+	Extension string
 }
 
 func mediumFor(f fixture, face *typeface.Typeface, c *capture) lines.Medium {
@@ -47,7 +49,7 @@ func mediumFor(f fixture, face *typeface.Typeface, c *capture) lines.Medium {
 		c.Metadata.TextMetricMode = "native_outline_medium_go_font"
 		c.Metadata.EdgeTextMetric = "outline.Medium Go-font width and role line height"
 		if c.Engine == "lines" {
-			c.Metadata.SizingPolicy = "Native Lines outline.Medium text metrics and roomFor shape fitting, 16x10 padding and 24x24 gap"
+			c.Metadata.SizingPolicy = "Native Lines outline.Medium text metrics and RoomFor shape fitting, 16x10 padding and 24x24 gap"
 			c.Metadata.PortPolicy = "Native outline.Medium text measurement, Slants, MarkerSize, Padding and Gap"
 		}
 	}
@@ -55,25 +57,22 @@ func mediumFor(f fixture, face *typeface.Typeface, c *capture) lines.Medium {
 	c.Metadata.LinesGap = [2]int{m.Gap.Width, m.Gap.Height}
 	c.Input.Nodes = slices.Clone(f.Nodes)
 	c.Input.Edges = slices.Clone(f.Edges)
-	measureBlock := func(text string, role lines.TextRole) (int, int) {
-		w, h := 0, 0
+	block := func(text string, role lines.TextRole) lines.Size {
 		if text == "" {
-			return 0, 0
+			return lines.Size{}
 		}
-		for _, line := range strings.Split(text, "\n") {
-			one := m.Measure(line, role)
-			w, h = max(w, one.Width), h+one.Height
-		}
-		return w, h
+		return figure.Measure(m, strings.Split(text, "\n"), role)
 	}
 	for i := range c.Input.Nodes {
 		n := &c.Input.Nodes[i]
-		n.LabelWidth, n.LabelHeight = measureBlock(n.Label, lines.LabelText)
-		n.InitialWidth, n.InitialHeight = initialSize(n.Shape, n.LabelWidth, n.LabelHeight, m.Padding.Width, m.Padding.Height)
+		text := block(n.Label, lines.LabelText)
+		n.LabelWidth, n.LabelHeight = text.Width, text.Height
+		n.InitialWidth, n.InitialHeight = initialSize(n.Shape, text, m.Padding)
 	}
 	for i := range c.Input.Edges {
 		e := &c.Input.Edges[i]
-		e.LabelWidth, e.LabelHeight = measureBlock(e.Label, lines.EdgeText)
+		text := block(e.Label, lines.EdgeText)
+		e.LabelWidth, e.LabelHeight = text.Width, text.Height
 	}
 	return m
 }
@@ -131,22 +130,22 @@ func (d fixedScene) Arrange(context.Context, lines.Medium, lines.Options) (lines
 	return d.scene, nil
 }
 
-func captureLines(ctx context.Context, f fixture, c *capture) (any, error) {
+func captureLines(ctx context.Context, f fixture, c *capture) (nativeFiles, error) {
 	c.ErrorStage = "prepare"
 	face, err := typeface.Load(nil)
 	if err != nil {
-		return nil, err
+		return nativeFiles{}, err
 	}
 	m := mediumFor(f, face, c)
 	c.ErrorStage = "layout"
 	scene, err := flowInput(f).Arrange(ctx, m, lines.Options{Seeds: c.Seeds})
 	if err != nil {
-		return nil, err
+		return nativeFiles{}, err
 	}
 	c.ErrorStage = "native_geometry"
 	picture, err := outline.Draw(scene, face)
 	if err != nil {
-		return nil, err
+		return nativeFiles{}, err
 	}
 	byID := make(map[string]outline.Element)
 	for _, e := range picture.Elements {
@@ -171,12 +170,12 @@ func captureLines(ctx context.Context, f fixture, c *capture) (any, error) {
 	for _, input := range f.Nodes {
 		b, ok := boxes[input.ID]
 		if !ok {
-			return nil, fmt.Errorf("lines omitted node %s", input.ID)
+			return nativeFiles{}, fmt.Errorf("lines omitted node %s", input.ID)
 		}
 		element := byID[input.ID]
 		marks := linesMarks(element.Marks)
 		if len(marks) == 0 {
-			return nil, fmt.Errorf("lines omitted native outline of %s", input.ID)
+			return nativeFiles{}, fmt.Errorf("lines omitted native outline of %s", input.ID)
 		}
 		outer := marks[0].Path
 		if marks[0].Rect != nil {
@@ -193,7 +192,7 @@ func captureLines(ctx context.Context, f fixture, c *capture) (any, error) {
 		}
 		n.TextRuns, err = linesTextRuns(element.Texts, face)
 		if err != nil {
-			return nil, err
+			return nativeFiles{}, err
 		}
 		c.Nodes = append(c.Nodes, n)
 	}
@@ -204,12 +203,12 @@ func captureLines(ctx context.Context, f fixture, c *capture) (any, error) {
 	for _, input := range f.Edges {
 		l, ok := links[input.ID]
 		if !ok {
-			return nil, fmt.Errorf("lines omitted edge %s", input.ID)
+			return nativeFiles{}, fmt.Errorf("lines omitted edge %s", input.ID)
 		}
 		element := byID[input.ID]
 		marks := linesMarks(element.Marks)
 		if len(marks) == 0 || len(marks[0].Path) == 0 {
-			return nil, fmt.Errorf("lines omitted native shaft of %s", input.ID)
+			return nativeFiles{}, fmt.Errorf("lines omitted native shaft of %s", input.ID)
 		}
 		e := edge{ID: input.ID, From: input.From, To: input.To, Label: input.Label, RenderPath: marks[0].Path, StrokeWidth: marks[0].StrokeWidth, NativeMarks: marks, LabelBoxes: texts[input.ID]}
 		for _, p := range l.Points {
@@ -234,7 +233,7 @@ func captureLines(ctx context.Context, f fixture, c *capture) (any, error) {
 		}
 		e.TextRuns, err = linesTextRuns(element.Texts, face)
 		if err != nil {
-			return nil, err
+			return nativeFiles{}, err
 		}
 		c.Edges = append(c.Edges, e)
 	}
@@ -243,14 +242,12 @@ func captureLines(ctx context.Context, f fixture, c *capture) (any, error) {
 		kind := defects[w.Defect]
 		c.Warnings = append(c.Warnings, warning{Kind: kind, Elements: slices.Clone(w.IDs), Message: kind})
 	}
-	files := nativeFiles{Data: map[string]any{"scene": scene, "picture": picture}, Images: make(map[string][]byte)}
 	image, err := linespng.Render(ctx, fixedScene{scene}, linespng.Options{Scale: 2})
 	if err != nil {
-		return nil, fmt.Errorf("native PNG: %w", err)
+		return nativeFiles{}, fmt.Errorf("native PNG: %w", err)
 	}
-	files.Images["png"] = image.Data
 	c.ErrorStage = ""
-	return files, nil
+	return nativeFiles{Data: map[string]any{"scene": scene, "picture": picture}, Image: image.Data, Extension: "png"}, nil
 }
 
 func linesMarks(in []outline.Mark) []mark {
@@ -285,40 +282,50 @@ func linesTextRuns(in []outline.Line, face *typeface.Typeface) ([]textRun, error
 		if line.Weight == typeface.Bold {
 			t.FontWeight = "bold"
 		}
-		pen := t.X
-		var corners []point
 		// Match the requested native PNG at scale 2, including font hinting.
-		for _, run := range face.Runs(line.Text) {
-			fontFace, err := face.Face(run, 2*line.Size, line.Weight)
-			if err != nil {
-				return nil, err
-			}
-			ink, advance := font.BoundString(fontFace, run.Text)
-			corners = append(corners,
-				point{pen + float64(ink.Min.X)/128, t.Baseline + float64(ink.Min.Y)/128},
-				point{pen + float64(ink.Max.X)/128, t.Baseline + float64(ink.Max.Y)/128})
-			pen += float64(advance) / 128
+		ink, _, err := textInk(face, line.Text, line.Size, 2, line.Weight, point{t.X, t.Baseline})
+		if err != nil {
+			return nil, err
 		}
-		t.InkBox = bounds(corners)
+		t.InkBox = ink
 		out = append(out, t)
 	}
 	return out, nil
+}
+
+// textInk returns the bounds of the painted glyphs and the pen position after them. It measures at scale times
+// the font size, with the 64 units per pixel of the font package.
+func textInk(face *typeface.Typeface, text string, size, scale int, weight typeface.Weight, start point) (*rect, float64, error) {
+	units, pen := float64(scale*64), start.X
+	var corners []point
+	for _, run := range face.Runs(text) {
+		fontFace, err := face.Face(run, scale*size, weight)
+		if err != nil {
+			return nil, 0, err
+		}
+		ink, advance := font.BoundString(fontFace, run.Text)
+		corners = append(corners,
+			point{pen + float64(ink.Min.X)/units, start.Y + float64(ink.Min.Y)/units},
+			point{pen + float64(ink.Max.X)/units, start.Y + float64(ink.Max.Y)/units})
+		pen += float64(advance) / units
+	}
+	return bounds(corners), pen, nil
 }
 
 var goFamily = sync.OnceValues(func() (*d2fonts.FontFamily, error) {
 	return d2fonts.AddFontFamily("QualityGo", goregular.TTF, goitalic.TTF, gobold.TTF, gobold.TTF)
 })
 
-func captureTALA(ctx context.Context, f fixture, engine string, c *capture) (any, error) {
+func captureTALA(ctx context.Context, f fixture, engine string, c *capture) (nativeFiles, error) {
 	c.ErrorStage = "prepare"
 	face, err := typeface.Load(nil)
 	if err != nil {
-		return nil, err
+		return nativeFiles{}, err
 	}
 	mediumFor(f, face, c)
 	family, err := goFamily()
 	if err != nil {
-		return nil, err
+		return nativeFiles{}, err
 	}
 	g := d2graph.NewGraph()
 	if f.Direction != "free" {
@@ -372,14 +379,14 @@ func captureTALA(ctx context.Context, f fixture, engine string, c *capture) (any
 		// Match d2lib's ordinary prepareGraph phase, keeping this track's
 		// shared logical inputs and font but allowing native D2 shape sizing.
 		if err := g.ApplyTheme(d2themescatalog.NeutralDefault.ID); err != nil {
-			return nil, err
+			return nativeFiles{}, err
 		}
 		ruler, err := textmeasure.NewRuler()
 		if err != nil {
-			return nil, err
+			return nativeFiles{}, err
 		}
 		if err := g.SetDimensions(nil, ruler, family, nil); err != nil {
-			return nil, fmt.Errorf("native D2 dimensions: %w", err)
+			return nativeFiles{}, fmt.Errorf("native D2 dimensions: %w", err)
 		}
 		for i := range c.Input.Nodes {
 			n := &c.Input.Nodes[i]
@@ -402,15 +409,15 @@ func captureTALA(ctx context.Context, f fixture, engine string, c *capture) (any
 	opts.Seeds, opts.MaxConcurrency = []int64{1, 2, 3}, min(3, runtime.GOMAXPROCS(0))
 	c.ErrorStage = "layout"
 	if err := d2talalayout.Layout(ctx, g, &opts); err != nil {
-		return nil, err
+		return nativeFiles{}, err
 	}
 	c.ErrorStage = "native_geometry"
 	target, err := d2exporter.Export(ctx, g, family, nil)
 	if err != nil {
-		return nil, err
+		return nativeFiles{}, err
 	}
 	if err := d2target.ValidateRenderTarget(target); err != nil {
-		return nil, err
+		return nativeFiles{}, err
 	}
 	shapes := make(map[string]d2target.Shape)
 	for _, s := range target.Shapes {
@@ -424,7 +431,7 @@ func captureTALA(ctx context.Context, f fixture, engine string, c *capture) (any
 		o := objects[input.ID]
 		s, ok := shapes[o.AbsID()]
 		if !ok {
-			return nil, fmt.Errorf("D2 export omitted node %s", input.ID)
+			return nativeFiles{}, fmt.Errorf("D2 export omitted node %s", input.ID)
 		}
 		outer := d2Outline(&s)
 		n := node{
@@ -445,7 +452,7 @@ func captureTALA(ctx context.Context, f fixture, engine string, c *capture) (any
 			n.LabelBoxes = append(n.LabelBoxes, textBox{Text: s.Label, Kind: kind, PlacementKind: s.LabelPosition, Box: *n.LabelBox})
 			n.TextRuns, err = d2TextRuns(s.Text, *n.LabelBox, face)
 			if err != nil {
-				return nil, fmt.Errorf("node %s text: %w", input.ID, err)
+				return nativeFiles{}, fmt.Errorf("node %s text: %w", input.ID, err)
 			}
 		}
 		c.Nodes = append(c.Nodes, n)
@@ -454,7 +461,7 @@ func captureTALA(ctx context.Context, f fixture, engine string, c *capture) (any
 		wire := edges[input.ID]
 		rendered, ok := connections[wire.AbsID()]
 		if !ok {
-			return nil, fmt.Errorf("D2 export omitted edge %s", input.ID)
+			return nativeFiles{}, fmt.Errorf("D2 export omitted edge %s", input.ID)
 		}
 		e := edge{
 			ID: input.ID, From: input.From, To: input.To, Label: input.Label, IsCurve: wire.IsCurve,
@@ -474,11 +481,11 @@ func captureTALA(ctx context.Context, f fixture, engine string, c *capture) (any
 		}
 		e.TailMarker, err = d2Marker(rendered.SrcArrow, e.RenderPath, false, rendered.StrokeWidth, e.TailAttachment)
 		if err != nil {
-			return nil, fmt.Errorf("edge %s tail marker: %w", input.ID, err)
+			return nativeFiles{}, fmt.Errorf("edge %s tail marker: %w", input.ID, err)
 		}
 		e.HeadMarker, err = d2Marker(rendered.DstArrow, e.RenderPath, true, rendered.StrokeWidth, e.HeadAttachment)
 		if err != nil {
-			return nil, fmt.Errorf("edge %s head marker: %w", input.ID, err)
+			return nativeFiles{}, fmt.Errorf("edge %s head marker: %w", input.ID, err)
 		}
 		if rendered.Label != "" {
 			if topLeft := rendered.GetLabelTopLeft(); topLeft != nil {
@@ -488,20 +495,18 @@ func captureTALA(ctx context.Context, f fixture, engine string, c *capture) (any
 				nativeTextBox.X, nativeTextBox.Y = math.Round(nativeTextBox.X), math.Round(nativeTextBox.Y)
 				e.TextRuns, err = d2TextRuns(rendered.Text, nativeTextBox, face)
 				if err != nil {
-					return nil, fmt.Errorf("edge %s text: %w", input.ID, err)
+					return nativeFiles{}, fmt.Errorf("edge %s text: %w", input.ID, err)
 				}
 			}
 		}
 		c.Edges = append(c.Edges, e)
 	}
-	files := nativeFiles{Data: map[string]any{"graph": g, "target": target}, Images: make(map[string][]byte)}
 	svg, err := d2svg.RenderContext(ctx, target, nil)
 	if err != nil {
-		return nil, fmt.Errorf("native SVG: %w", err)
+		return nativeFiles{}, fmt.Errorf("native SVG: %w", err)
 	}
-	files.Images["svg"] = svg
 	c.ErrorStage = ""
-	return files, nil
+	return nativeFiles{Data: map[string]any{"graph": g, "target": target}, Image: svg, Extension: "svg"}, nil
 }
 
 func geoPoints(in []*geo.Point) []point {
@@ -533,19 +538,12 @@ func d2Marker(kind d2target.Arrowhead, path []command, target bool, stroke float
 		refX, local = w-1.5*stroke, []point{{0, 0}, {w, h / 2}, {0, h}}
 	}
 	vertices := make([]point, len(local))
-	var polygon []command
 	for i, p := range local {
 		x, y := p.X-refX, p.Y-refY
 		vertices[i] = point{origin.X + math.Cos(angle)*x - math.Sin(angle)*y, origin.Y + math.Sin(angle)*x + math.Cos(angle)*y}
-		verb := "L"
-		if i == 0 {
-			verb = "M"
-		}
-		polygon = append(polygon, command{Verb: verb, Points: []point{vertices[i]}})
 	}
-	polygon = append(polygon, command{Verb: "Z"})
 	m.Tip, m.Width, m.Height = vertices[1], w, h
-	m.Bounds, m.Marks = bounds(vertices), []mark{{Path: polygon, Filled: true}}
+	m.Bounds, m.Marks = bounds(vertices), []mark{{Path: closedPath(vertices), Filled: true}}
 	return m, nil
 }
 
@@ -582,8 +580,6 @@ func d2TextRuns(text d2target.Text, box rect, face *typeface.Typeface) ([]textRu
 	if text.Bold {
 		weight, weightName = typeface.Bold, "bold"
 	}
-	const fontScale = 64
-	const units = float64(fontScale * 64)
 	var out []textRun
 	lines := strings.Split(text.Label, "\n")
 	for i, line := range lines {
@@ -592,19 +588,12 @@ func d2TextRuns(text d2target.Text, box rect, face *typeface.Typeface) ([]textRu
 		}
 		anchor := box.X + box.Width/2
 		t := textRun{Text: line, Baseline: box.Y + float64(text.FontSize) + float64(i)*box.Height/float64(len(lines)), FontSize: text.FontSize, FontFamily: "QualityGo", FontWeight: weightName, FontStyle: "normal", Anchor: "middle", AnchorX: anchor}
-		pen := 0.0
-		var corners []point
-		for _, run := range face.Runs(line) {
-			fontFace, err := face.Face(run, fontScale*text.FontSize, weight)
-			if err != nil {
-				return nil, err
-			}
-			ink, advance := font.BoundString(fontFace, run.Text)
-			corners = append(corners, point{pen + float64(ink.Min.X)/units, float64(ink.Min.Y) / units}, point{pen + float64(ink.Max.X)/units, float64(ink.Max.Y) / units})
-			pen += float64(advance) / units
+		ink, width, err := textInk(face, line, text.FontSize, 64, weight, point{})
+		if err != nil {
+			return nil, err
 		}
-		t.Width, t.X = pen, anchor-pen/2
-		t.InkBox = bounds(corners)
+		t.Width, t.X = width, anchor-width/2
+		t.InkBox = ink
 		if t.InkBox != nil {
 			t.InkBox.X, t.InkBox.Y = t.InkBox.X+t.X, t.InkBox.Y+t.Baseline
 		}
@@ -646,31 +635,23 @@ func d2Outline(s *d2target.Shape) []command {
 func sampledEllipse(b rect) []command {
 	radius := max(b.Width, b.Height) / 2
 	segments := max(16, int(math.Ceil(math.Pi/math.Acos(max(-1, 1-boundaryError/max(1, radius))))))
-	var out []command
+	vertices := make([]point, segments)
 	for i := range segments {
 		a := float64(i) / float64(segments) * 2 * math.Pi
-		verb := "L"
-		if i == 0 {
-			verb = "M"
-		}
-		out = append(out, command{Verb: verb, Points: []point{{b.X + b.Width/2 + b.Width/2*math.Cos(a), b.Y + b.Height/2 + b.Height/2*math.Sin(a)}}})
+		vertices[i] = point{b.X + b.Width/2 + b.Width/2*math.Cos(a), b.Y + b.Height/2 + b.Height/2*math.Sin(a)}
 	}
-	return append(out, command{Verb: "Z"})
+	return closedPath(vertices)
 }
 
 func sampledRoundedRect(b rect, radius float64) []command {
 	segments := max(2, int(math.Ceil((math.Pi/2)/(2*math.Acos(max(-1, 1-boundaryError/max(1, radius)))))))
 	centres := []point{{b.X + b.Width - radius, b.Y + radius}, {b.X + b.Width - radius, b.Y + b.Height - radius}, {b.X + radius, b.Y + b.Height - radius}, {b.X + radius, b.Y + radius}}
-	var out []command
+	var vertices []point
 	for corner, centre := range centres {
 		for i := 0; i <= segments; i++ {
 			a := float64(corner-1)*math.Pi/2 + float64(i)/float64(segments)*math.Pi/2
-			verb := "L"
-			if len(out) == 0 {
-				verb = "M"
-			}
-			out = append(out, command{Verb: verb, Points: []point{{centre.X + radius*math.Cos(a), centre.Y + radius*math.Sin(a)}}})
+			vertices = append(vertices, point{centre.X + radius*math.Cos(a), centre.Y + radius*math.Sin(a)})
 		}
 	}
-	return append(out, command{Verb: "Z"})
+	return closedPath(vertices)
 }

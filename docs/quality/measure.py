@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Geometry diagnostics for matched layout captures; these are not beauty scores.
 
 Curves are adaptively flattened to 0.2 drawing units. Counts refer to geometry,
@@ -6,11 +5,7 @@ not perceived crossings after renderer masks, and label rectangles are reserved
 text extents unless the capture explicitly identifies measured glyph ink.
 """
 
-import argparse
-import csv
-import json
 import math
-from pathlib import Path
 import statistics
 
 
@@ -493,67 +488,3 @@ def measure(record):
                     "marker_label_overlaps": marker_labels, "marker_marker_overlaps": marker_pairs},
     })
     return output
-
-
-def self_test():
-    square = [(0, 0), (10, 0), (10, 10), (0, 10), (0, 0)]
-    assert inside((5, 5), square) and not inside((12, 5), square)
-    assert inside((0, 5), square) and not inside((0, 5), square, strict=True)
-    assert route_hits_polygon([(-5, 5), (15, 5)], square)
-    assert not route_hits_polygon([(-5, 0), (15, 0)], square)
-    assert not route_hits_polygon([(-5, -1), (15, -1)], square)
-    assert route_meetings([(-5, 0), (5, 0)], [(0, -5), (0, 5)])[0] == [(0., 0.)]
-    assert len(route_meetings([(-5, 0), (0, 0), (5, 0)], [(0, -5), (0, 5)])[0]) == 1
-    assert not route_meetings([(-5, 0), (0, 0)], [(0, 0), (0, 5)])[0]
-    assert not route_meetings([(-5, 0), (0, 0), (-5, 5)], [(0, -5), (0, 5)])[0]
-    assert overlap_length((0, 0), (10, 0), (5, 0), (20, 0)) == 5
-    assert overlap_length((0, 0), (10, 0), (5, 1), (20, 1)) == 0
-    curve = flatten_cubic((0, 0), (0, 10), (10, 10), (10, 0))
-    assert curve[0] == (0, 0) and curve[-1] == (10, 0)
-    assert abs(max(p[1] for p in curve) - 7.5) < TOL
-    assert len(curve) > 4
-    assert polygons_overlap(square, [(9, 3), (15, 3), (15, 6), (9, 6), (9, 3)])
-    assert not polygons_overlap(square, [(10, 3), (15, 3), (15, 6), (10, 6), (10, 3)])
-    assert polygons_overlap(square, square)
-    print("PASS: analytical crossing, contact, overlap, boundary, occlusion and cubic checks")
-
-
-def main():
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("capture", type=Path, nargs="?")
-    p.add_argument("--output", type=Path, default=Path("docs/quality/data/metrics.json"))
-    p.add_argument("--self-test", action="store_true")
-    args = p.parse_args()
-    if args.self_test:
-        self_test()
-    if not args.capture:
-        if not args.self_test:
-            p.error("capture is required unless --self-test is used")
-        return
-    records = json.loads(args.capture.read_text())
-    if isinstance(records, dict):
-        records = records["records"]
-    results = [measure(r) for r in records]
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps({"tolerance": TOL, "notes": [
-        "No composite beauty score is inferred from these metrics.",
-        "Curves use adaptive geometric subdivision, not their control polygons.",
-        "Arrow attachment points are separate from trimmed shaft endpoints.",
-        "Label rectangles are conservative geometry, not proof of painted-glyph overlap.",
-        "Bounding-box overlap is reported separately from actual shape occlusion.",
-        "Content bounds include reserved label boxes, measured ink, markers and strokes; node_route bounds do not.",
-        "Missing marker or node-ink coverage produces null, not a clean zero.",
-        "Marker diagnostics cover filled triangles in this corpus; vertex intrusion is not a complete polygon-intersection proof.",
-        "Arrow bodies approaching an ancestor container from inside are legitimate and exempt from owner-interior intrusion warnings.",
-    ], "records": results}, indent=2) + "\n")
-    keys = list(dict.fromkeys(k for r in results for k in r if k != "details"))
-    with args.output.with_suffix(".csv").open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=keys, extrasaction="ignore", lineterminator="\n")
-        w.writeheader()
-        for r in results:
-            w.writerow(r)
-    print(f"Measured {len(results)} records into {args.output}")
-
-
-if __name__ == "__main__":
-    main()

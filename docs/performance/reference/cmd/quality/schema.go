@@ -163,6 +163,7 @@ type metadata struct {
 	D2Revision     string   `json:"d2_revision"`
 	D2Module       string   `json:"d2_module"`
 	Go             string   `json:"go"`
+	GoArch         string   `json:"goarch"`
 	GoMaxProcs     int      `json:"gomaxprocs"`
 	NodeTextSize   []int    `json:"node_text_size,omitempty"`
 	NodePadding    *[2]int  `json:"node_padding,omitempty"`
@@ -208,9 +209,9 @@ func newCapture(f fixture, engine string, build provenance) capture {
 			LinesRevision: build.linesRevision, RevisionSource: build.revisionSource,
 			BuildRevision: build.buildVCSRevision, BuildModified: build.buildVCSModified,
 			D2Revision: d2Revision, D2Module: d2Module,
-			Go: runtime.Version(), GoMaxProcs: runtime.GOMAXPROCS(0),
+			Go: runtime.Version(), GoArch: runtime.GOARCH, GoMaxProcs: runtime.GOMAXPROCS(0),
 			NodeTextSize: []int{80, 40}, NodePadding: &[2]int{10, 10}, LinesGap: [2]int{40, 40}, TextMetricMode: "controlled_fixed_node_metrics",
-			SizingMode: "controlled_common_boxes", SizingPolicy: "Matched initial leaf boxes from Lines roomFor; fixed 80x40 node-label reservations and 7-per-rune x16 edge-label reservations",
+			SizingMode: "controlled_common_boxes", SizingPolicy: "Matched initial leaf boxes from Lines RoomFor; fixed 80x40 node-label reservations and 7-per-rune x16 edge-label reservations",
 			NodeFontSize: 14, EdgeFontSize: 12, EdgeTextMetric: "7 units per rune; 16 units per line",
 			BoundaryError: boundaryError,
 			LabelGeometry: "label_box is the allocated text rectangle; text_runs preserve native baselines, font identity, advances, anchors and outline ink bounds. Lines bounds use the native PNG scale 2; TALA bounds use the embedded Go font at 1/4096-unit precision, not device raster bounds",
@@ -270,13 +271,17 @@ func linesRect(r lines.Rect) rect {
 }
 
 func rectPath(b rect) []command {
-	return []command{
-		{Verb: "M", Points: []point{{b.X, b.Y}}},
-		{Verb: "L", Points: []point{{b.X + b.Width, b.Y}}},
-		{Verb: "L", Points: []point{{b.X + b.Width, b.Y + b.Height}}},
-		{Verb: "L", Points: []point{{b.X, b.Y + b.Height}}},
-		{Verb: "Z"},
+	return closedPath([]point{{b.X, b.Y}, {b.X + b.Width, b.Y}, {b.X + b.Width, b.Y + b.Height}, {b.X, b.Y + b.Height}})
+}
+
+func closedPath(vertices []point) []command {
+	out := make([]command, 0, len(vertices)+1)
+	verb := "M"
+	for _, p := range vertices {
+		out = append(out, command{Verb: verb, Points: []point{p}})
+		verb = "L"
 	}
+	return append(out, command{Verb: "Z"})
 }
 
 // Curves are flattened by control-polygon distance from the chord. The convex

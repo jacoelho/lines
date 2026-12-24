@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"reflect"
 	"runtime/debug"
 	"strings"
@@ -93,6 +94,19 @@ func TestResolveProvenance(t *testing.T) {
 				t.Fatalf("revision %q has %d versioned Lines source links", tc.revision, linesSources)
 			}
 		})
+	}
+}
+
+func TestCapturesNameTheD2VersionOfTheModule(t *testing.T) {
+	mod, err := os.ReadFile("../../go.mod")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(mod), "github.com/d2lang/d2 "+d2Module+"\n") {
+		t.Errorf("go.mod does not require D2 %s", d2Module)
+	}
+	if !strings.HasSuffix(d2Module, "-"+d2Revision[:12]) {
+		t.Errorf("D2 version %s is not revision %s", d2Module, d2Revision)
 	}
 }
 

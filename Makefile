@@ -4,9 +4,12 @@ BIN := $(CURDIR)/bin
 GOLANGCI_LINT_VERSION := v2.16.0
 QUALITY_CURRENT := $(CURDIR)/docs/quality/current
 QUALITY_PREVIOUS_BASELINE ?=
+# The accepted images hold for one toolchain, processor and concurrency. ARM and later amd64 levels may fuse
+# multiply-add, which rounds some coordinates differently.
+QUALITY_GO = GOARCH=amd64 GOAMD64=v1 GOTOOLCHAIN=go1.27.5 GOMAXPROCS=3 $(GO) -C docs/performance/reference
 export GOBIN := $(BIN)
 
-.PHONY: check fmt-check lint test quality-test quality-capture quality-check
+.PHONY: check fmt-check lint test quality-test quality-clean quality-capture quality-check
 
 check: fmt-check lint test
 
@@ -24,21 +27,20 @@ test:
 	$(GO) test -race ./...
 
 # Keep the visual regression gate separate from the ordinary development checks.
-# These settings must match the reviewed baseline and quality.yml.
 quality-test:
 	$(PYTHON) -m unittest discover -s docs/quality -p 'test_*.py'
-	GOTOOLCHAIN=go1.27.5 GOMAXPROCS=3 $(GO) -C docs/performance/reference test -mod=readonly ./cmd/quality
+	$(QUALITY_GO) test -mod=readonly ./cmd/quality
 
-quality-capture:
+quality-clean:
 	@mkdir -p "$(QUALITY_CURRENT)"
 	@rm -f "$(QUALITY_CURRENT)/captures.json" "$(QUALITY_CURRENT)/regression.json" "$(QUALITY_CURRENT)/summary.md" "$(QUALITY_CURRENT)/review.html"
-	GOTOOLCHAIN=go1.27.5 GOMAXPROCS=3 $(GO) -C docs/performance/reference run -mod=readonly ./cmd/quality \
+
+quality-capture: quality-clean
+	$(QUALITY_GO) run -mod=readonly ./cmd/quality \
 		-engines lines -lines-revision "$$(git rev-parse --verify HEAD)" \
 		-output "$(QUALITY_CURRENT)/captures.json" -artifacts "$(QUALITY_CURRENT)" -timeout 30s
 
-quality-check:
-	@mkdir -p "$(QUALITY_CURRENT)"
-	@rm -f "$(QUALITY_CURRENT)/captures.json" "$(QUALITY_CURRENT)/regression.json" "$(QUALITY_CURRENT)/summary.md" "$(QUALITY_CURRENT)/review.html"
+quality-check: quality-clean
 	$(MAKE) --no-print-directory quality-test
 	@capture_status=0; \
 	$(MAKE) --no-print-directory quality-capture || capture_status=$$?; \
