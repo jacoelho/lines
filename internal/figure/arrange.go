@@ -296,7 +296,7 @@ func (a *arranger) content(b Box) boxText {
 	}
 	t.size = graph.Size{Width: inner + 2*pad.Width, Height: y}
 	if b.Kind == graph.Leaf && !InCells(a.m) && last == 0 {
-		grown := roomFor(b.Shape, graph.Size{Width: inner, Height: y - 2*pad.Height}, pad)
+		grown := RoomFor(b.Shape, graph.Size{Width: inner, Height: y - 2*pad.Height}, pad)
 		t.shift((grown.Width-t.size.Width)/2, (grown.Height-t.size.Height)/2)
 		t.size = grown
 	}
@@ -358,8 +358,8 @@ func (t *boxText) shift(dx, dy int) {
 	}
 }
 
-// roomFor returns a size at which the outline of a shape encloses a text with some padding.
-func roomFor(shape lines.Shape, text, pad graph.Size) graph.Size {
+// RoomFor returns a size at which the outline of a shape encloses a text with some padding.
+func RoomFor(shape lines.Shape, text, pad graph.Size) graph.Size {
 	s := graph.Size{Width: text.Width + 2*pad.Width, Height: text.Height + 2*pad.Height}
 	switch shape {
 	case lines.Diamond:

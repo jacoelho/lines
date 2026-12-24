@@ -1,0 +1,81 @@
+name: quality
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Only a run on the same pull request replaces another. A push is compared only with the commit before it,
+  # and a manual run compares the baseline with itself, so neither may cancel the run of a push.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          # PNG bytes are part of the baseline; keep its toolchain fixed.
+          go-version: '1.27.5'
+          cache-dependency-path: |
+            go.sum
+            docs/performance/reference/go.sum
+
+      - name: Load previous reviewed baseline
+        id: previous
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+        shell: bash
+        run: |
+          mkdir -p docs/quality/current
+          if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then
+            echo 'Initial baseline: this event has no previous commit to compare.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [[ ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo 'Invalid previous-baseline commit.' >&2
+            exit 1
+          fi
+          git cat-file -e "$BASE_SHA^{commit}"
+          if git cat-file -e "$BASE_SHA:docs/quality/baseline.json" 2>/dev/null; then
+            git show "$BASE_SHA:docs/quality/baseline.json" > docs/quality/current/previous-baseline.json
+            echo 'path=docs/quality/current/previous-baseline.json' >> "$GITHUB_OUTPUT"
+          else
+            echo 'Initial baseline: the previous commit has no reviewed quality baseline. Review this baseline as part of the pull request.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Check diagram quality
+        env:
+          QUALITY_PREVIOUS_BASELINE: ${{ steps.previous.outputs.path }}
+        run: make quality-check
+
+      - name: Publish quality summary
+        if: always()
+        shell: bash
+        run: |
+          if [ -f docs/quality/current/summary.md ]; then
+            cat docs/quality/current/summary.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'The quality gate stopped before producing a comparison. See the failed step in the job log.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload quality evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: diagram-quality-${{ github.run_id }}-${{ github.run_attempt }}
+          path: docs/quality/current/
+          if-no-files-found: warn
+          retention-days: 14

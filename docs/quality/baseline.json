@@ -1,0 +1,1319 @@
+{
+  "schema_version": 1,
+  "engine": "lines",
+  "measurement_sha256": "f20453f3c55215029fb7b827b3e2d44716418fc25e9a3b6bf47d12b8bf92afad",
+  "hard_metrics": [
+    "proper_crossings",
+    "crossings_common_endpoint",
+    "node_box_overlap_pairs",
+    "edge_foreign_leaf_hits",
+    "attachment_outside_tolerance",
+    "node_label_boxes_outside",
+    "label_label_overlap_pairs",
+    "label_foreign_edge_hits",
+    "label_foreign_node_hits",
+    "node_ink_boxes_outside",
+    "painted_marker_tip_outside_tolerance",
+    "marker_intrusions",
+    "marker_marker_overlap_pairs",
+    "marker_label_overlap_pairs"
+  ],
+  "categories": [
+    "connections",
+    "text",
+    "structure",
+    "routing",
+    "balance"
+  ],
+  "profile": {
+    "go": "go1.27.5",
+    "goarch": "amd64",
+    "gomaxprocs": 3,
+    "node_font_size": 14,
+    "edge_font_size": 12,
+    "boundary_error": 0.2,
+    "seeds": [
+      1,
+      2,
+      3
+    ]
+  },
+  "reference_revision": "14c73e93c1f779d9fdecbc7b920b4415ff1256de",
+  "cases": [
+    {
+      "case": "chain_8",
+      "track": "controlled_common_boxes",
+      "input_sha256": "069cc24f2f53ebb2878ae11ae239ddb75b2e03cc39b678518e4cde80ab32eae0",
+      "geometry_sha256": "1864fea6ea6a02226a0b2948aa0a31b8ff38f503b5c6bcccf6ca32d673e62d46",
+      "native_sha256": "5314df8aea5cdd89ff0ed614c7aa31def1f4fb201c7f6cf3e6b4fc3b64e040ff",
+      "native_image": "golden/lines__chain_8.png",
+      "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+      "ratings": {
+        "connections": 5,
+        "text": null,
+        "structure": 5,
+        "routing": 5,
+        "balance": 5
+      },
+      "review": {
+        "reviewer": "ChatGPT",
+        "reviewed_at": "2026-12-24",
+        "kind": "provisional_assistant_review",
+        "reason": "Straight aligned sequence; distinct contacts and regular spacing.",
+        "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+      },
+      "metrics": {
+        "proper_crossings": 0,
+        "crossings_common_endpoint": 0,
+        "node_box_overlap_pairs": 0,
+        "edge_foreign_leaf_hits": 0,
+        "attachment_outside_tolerance": 0,
+        "node_label_boxes_outside": 0,
+        "label_label_overlap_pairs": 0,
+        "label_foreign_edge_hits": 0,
+        "label_foreign_node_hits": 0,
+        "node_ink_boxes_outside": 0,
+        "painted_marker_tip_outside_tolerance": 0,
+        "marker_intrusions": 0,
+        "marker_marker_overlap_pairs": 0,
+        "marker_label_overlap_pairs": 0,
+        "polyline_bends": 0,
+        "median_stretch": 1.0,
+        "content_width": 101.5,
+        "content_height": 761.5,
+        "content_area": 77292.25,
+        "aligned_leaf_fraction": 1.0,
+        "duplicate_attachment_pairs": 0,
+        "shared_route_pairs": 0,
+        "unrelated_shared_route_pairs": 0,
+        "shared_route_pair_length": 0,
+        "max_attachment_residual": 0.0,
+        "max_painted_marker_tip_residual": 0.0
+      },
+      "reference": {
+        "tala": {
+          "ratings": {
+            "connections": 5,
+            "text": null,
+            "structure": 5,
+            "routing": 5,
+            "balance": 5
+          },
+          "reason": "Straight aligned sequence; distinct contacts and regular spacing.",
+          "rating_kind": "provisional_assistant_review"
+        },
+        "tala_orthogonal": {
+          "ratings": {
+            "connections": 5,
+            "text": null,
+            "structure": 5,
+            "routing": 5,
+            "balance": 5
+          },
+          "reason": "Straight aligned sequence; distinct contacts and regular spacing.",
+          "rating_kind": "provisional_assistant_review"
+        }
+      }
+    },
+    {
+      "case": "diamond_4",
+      "track": "controlled_common_boxes",
+      "input_sha256": "9e7dea1afb107a44d4ebb01ce41ef1f70d016745d5ff338c97cc490d2704d862",
+      "geometry_sha256": "ac4fbc1135945fffb50a613b8c058bc3ffc394807e1157559dce42301621ea08",
+      "native_sha256": "87af6930bd956e0fe7eea9d6428082feac34bf689c33dfbb70978d105bc34960",
+      "native_image": "golden/lines__diamond_4.png",
+      "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+      "ratings": {
+        "connections": 5,
+        "text": null,
+        "structure": 4,
+        "routing": 4,
+        "balance": 3
+      },
+      "review": {
+        "reviewer": "ChatGPT",
+        "reviewed_at": "2026-12-24",
+        "kind": "provisional_assistant_review",
+        "reason": "Clear separate arrivals, but fork and join are asymmetric.",
+        "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+      },
+      "metrics": {
+        "proper_crossings": 0,
+        "crossings_common_endpoint": 0,
+        "node_box_overlap_pairs": 0,
+        "edge_foreign_leaf_hits": 0,
+        "attachment_outside_tolerance": 0,
+        "node_label_boxes_outside": 0,
+        "label_label_overlap_pairs": 0,
+        "label_foreign_edge_hits": 0,
+        "label_foreign_node_hits": 0,
+        "node_ink_boxes_outside": 0,
+        "painted_marker_tip_outside_tolerance": 0,
+        "marker_intrusions": 0,
+        "marker_marker_overlap_pairs": 0,
+        "marker_label_overlap_pairs": 0,
+        "polyline_bends": 2,
+        "median_stretch": 1.1833534298748187,
+        "content_width": 241.5,
+        "content_height": 261.5,
+        "content_area": 63152.25,
+        "aligned_leaf_fraction": 1.0,
+        "duplicate_attachment_pairs": 0,
+        "shared_route_pairs": 0,
+        "unrelated_shared_route_pairs": 0,
+        "shared_route_pair_length": 0,
+        "max_attachment_residual": 0.0,
+        "max_painted_marker_tip_residual": 0.0
+      },
+      "reference": {
+        "tala": {
+          "ratings": {
+            "connections": 5,
+            "text": null,
+            "structure": 5,
+            "routing": 5,
+            "balance": 5
+          },
+          "reason": "Centered fork and join with straight distinct arrivals.",
+          "rating_kind": "provisional_assistant_review"
+        },
+        "tala_orthogonal": {
+          "ratings": {
+            "connections": 4,
+            "text": null,
+            "structure": 4,
+            "routing": 4,
+            "balance": 3
+          },
+          "reason": "Shared departure and merged arrival; off-center trunks weaken balance.",
+          "rating_kind": "provisional_assistant_review"
+        }
+      }
+    },
+    {
+      "case": "tree_15",
+      "track": "controlled_common_boxes",
+      "input_sha256": "53384a2d80373123bf0d58015653c400f8d80fb9476a759f5531b1642a509c2a",
+      "geometry_sha256": "580494271ffd03f55a493a43a30910182fb988d15cd6a0d1091c12952863b4fa",
+      "native_sha256": "71da76a03b408daa43e252d6ae754d5a11777f45d4976ffa48b30081c5d0e9d1",
+      "native_image": "golden/lines__tree_15.png",
+      "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+      "ratings": {
+        "connections": 5,
+        "text": null,
+        "structure": 4,
+        "routing": 4,
+        "balance": 3
+      },
+      "review": {
+        "reviewer": "ChatGPT",
+        "reviewed_at": "2026-12-24",
+        "kind": "provisional_assistant_review",
+        "reason": "Clear hierarchy, but parents are not consistently centered over their children.",
+        "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+      },
+      "metrics": {
+        "proper_crossings": 0,
+        "crossings_common_endpoint": 0,
+        "node_box_overlap_pairs": 0,
+        "edge_foreign_leaf_hits": 0,
+        "attachment_outside_tolerance": 0,
+        "node_label_boxes_outside": 0,
+        "label_label_overlap_pairs": 0,
+        "label_foreign_edge_hits": 0,
+        "label_foreign_node_hits": 0,
+        "node_ink_boxes_outside": 0,
+        "painted_marker_tip_outside_tolerance": 0,
+        "marker_intrusions": 0,
+        "marker_marker_overlap_pairs": 0,
+        "marker_label_overlap_pairs": 0,
+        "polyline_bends": 5,
+        "median_stretch": 1.0,
+        "content_width": 1081.5,
+        "content_height": 361.5,
+        "content_area": 390962.25,
+        "aligned_leaf_fraction": 1.0,
+        "duplicate_attachment_pairs": 0,
+        "shared_route_pairs": 0,
+        "unrelated_shared_route_pairs": 0,
+        "shared_route_pair_length": 0,
+        "max_attachment_residual": 0.0,
+        "max_painted_marker_tip_residual": 0.0
+      },
+      "reference": {
+        "tala": {
+          "ratings": {
+            "connections": 5,
+            "text": null,
+            "structure": 5,
+            "routing": 5,
+            "balance": 5
+          },
+          "reason": "Balanced hierarchy and legible shared source trunks.",
+          "rating_kind": "provisional_assistant_review"
+        },
+        "tala_orthogonal": {
+          "ratings": {
+            "connections": 5,
+            "text": null,
+            "structure": 5,
+            "routing": 5,
+            "balance": 5
+          },
+          "reason": "Balanced hierarchy and legible shared source trunks.",
+          "rating_kind": "provisional_assistant_review"
+        }
+      }
+    },
+    {
+      "case": "fan_in_9",
+      "track": "controlled_common_boxes",
+      "input_sha256": "1d860e4f148116863c9d550da19799a1651f3c45506e28a7c54c67e27e67eee0",
+      "geometry_sha256": "84e1fe227a64b6a063191edb2236b067c98b61e2a2aaf802729b0fb420ed902c",
+      "native_sha256": "0b508fc15f7907edfb93bd86528bb752d1e2025a749cbb010efbed61d4edb2f9",
+      "native_image": "golden/lines__fan_in_9.png",
+      "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+      "ratings": {
+        "connections": 5,
+        "text": null,
+        "structure": 4,
+        "routing": 3,
+        "balance": 3
+      },
+      "review": {
+        "reviewer": "ChatGPT",
+        "reviewed_at": "2026-12-24",
+        "kind": "provisional_assistant_review",
+        "reason": "Distinct arrivals, but wrapping one route over the source row and using several sink sides weakens continuity.",
+        "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+      },
+      "metrics": {
+        "proper_crossings": 0,
+        "crossings_common_endpoint": 0,
+        "node_box_overlap_pairs": 0,
+        "edge_foreign_leaf_hits": 0,
+        "attachment_outside_tolerance": 0,
+        "node_label_boxes_outside": 0,
+        "label_label_overlap_pairs": 0,
+        "label_foreign_edge_hits": 0,
+        "label_foreign_node_hits": 0,
+        "node_ink_boxes_outside": 0,
+        "painted_marker_tip_outside_tolerance": 0,
+        "marker_intrusions": 0,
+        "marker_marker_overlap_pairs": 0,
+        "marker_label_overlap_pairs": 0,
+        "polyline_bends": 11,
+        "median_stretch": 1.3331810364565218,
+        "content_width": 1081.5,
+        "content_height": 231.5,
+        "content_area": 250367.25,
+        "aligned_leaf_fraction": 1.0,
+        "duplicate_attachment_pairs": 0,
+        "shared_route_pairs": 0,
+        "unrelated_shared_route_pairs": 0,
+        "shared_route_pair_length": 0,
+        "max_attachment_residual": 0.0,
+        "max_painted_marker_tip_residual": 0.0
+      },
+      "reference": {
+        "tala": {
+          "ratings": {
+            "connections": 5,
+            "text": null,
+            "structure": 5,
+            "routing": 4,
+            "balance": 4
+          },
+          "reason": "Wider sink supports ordered, distinct arrivals and a centered composition.",
+          "rating_kind": "provisional_assistant_review"
+        },
+        "tala_orthogonal": {
+          "ratings": {
+            "connections": 4,
+            "text": null,
+            "structure": 5,
+            "routing": 4,
+            "balance": 5
+          },
+          "reason": "Readable shared incoming trunk; separate arrivals cannot be counted at the destination port.",
+          "rating_kind": "provisional_assistant_review"
+        }
+      }
+    },
+    {
+      "case": "fan_out_9",
+      "track": "controlled_common_boxes",
+      "input_sha256": "f1e678132d7af52b338f3af53c86c6c0bbb928c7ae5576f775caadf14c3ecc8c",
+      "geometry_sha256": "ce04c0f3d1576bd79a8eaf674881d5ffa71443eaf46689f1d6e1ce912dcb0424",
+      "native_sha256": "de472189d74750d76e0b6f8a8777432c635a28189e9c99953c29615685a90767",
+      "native_image": "golden/lines__fan_out_9.png",
+      "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+      "ratings": {
+        "connections": 5,
+        "text": null,
+        "structure": 4,
+        "routing": 3,
+        "balance": 3
+      },
+      "review": {
+        "reviewer": "ChatGPT",
+        "reviewed_at": "2026-12-24",
+        "kind": "provisional_assistant_review",
+        "reason": "Distinct children, but asymmetric source-side exits and outer detours.",
+        "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+      },
+      "metrics": {
+        "proper_crossings": 0,
+        "crossings_common_endpoint": 0,
+        "node_box_overlap_pairs": 0,
+        "edge_foreign_leaf_hits": 0,
+        "attachment_outside_tolerance": 0,
+        "node_label_boxes_outside": 0,
+        "label_label_overlap_pairs": 0,
+        "label_foreign_edge_hits": 0,
+        "label_foreign_node_hits": 0,
+        "node_ink_boxes_outside": 0,
+        "painted_marker_tip_outside_tolerance": 0,
+        "marker_intrusions": 0,
+        "marker_marker_overlap_pairs": 0,
+        "marker_label_overlap_pairs": 0,
+        "polyline_bends": 8,
+        "median_stretch": 1.27454280669954,
+        "content_width": 1081.5,
+        "content_height": 201.5,
+        "content_area": 217922.25,
+        "aligned_leaf_fraction": 1.0,
+        "duplicate_attachment_pairs": 0,
+        "shared_route_pairs": 0,
+        "unrelated_shared_route_pairs": 0,
+        "shared_route_pair_length": 0,
+        "max_attachment_residual": 0.0,
+        "max_painted_marker_tip_residual": 0.0
+      },
+      "reference": {
+        "tala": {
+          "ratings": {
+            "connections": 5,
+            "text": null,
+            "structure": 5,
+            "routing": 4,
+            "balance": 4
+          },
+          "reason": "Ordered departures with a wider parent and clear child row.",
+          "rating_kind": "provisional_assistant_review"
+        },
+        "tala_orthogonal": {
+          "ratings": {
+            "connections": 5,
+            "text": null,
+            "structure": 5,
+            "routing": 5,
+            "balance": 5
+          },
+          "reason": "Shared source trunk communicates a simple fan-out clearly.",
+          "rating_kind": "provisional_assistant_review"
+        }
+      }
+    },
+    {
+      "case": "layered_12",
+      "track": "controlled_common_boxes",
+      "input_sha256": "73c8cee91dc6283ede4355225dd80b985b8fbd5c01cd9e6ac96365a9243be74f",
+      "geometry_sha256": "75f9e82d26481dc4d2239ad56df4db4e0948f69cae91e9399dbdd05204c46c47",
+      "native_sha256": "f9b23e90e354bc640581b74e1aafff02a926eade0329b40ffd2577c5fa9feb93",
+      "native_image": "golden/lines__layered_12.png",
+      "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+      "ratings": {
+        "connections": 4,
+        "text": null,
+        "structure": 5,
+        "routing": 3,
+        "balance": 4
+      },
+      "review": {
+        "reviewer": "ChatGPT",
+        "reviewed_at": "2026-12-24",
+        "kind": "provisional_assistant_review",
+        "reason": "Strong three-row hierarchy; five crossings and a long outer return make tracing less easy.",
+        "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+      },
+      "metrics": {
+        "proper_crossings": 5,
+        "crossings_common_endpoint": 0,
+        "node_box_overlap_pairs": 0,
+        "edge_foreign_leaf_hits": 0,
+        "attachment_outside_tolerance": 0,
+        "node_label_boxes_outside": 0,
+        "label_label_overlap_pairs": 0,
+        "label_foreign_edge_hits": 0,
+        "label_foreign_node_hits": 0,
+        "node_ink_boxes_outside": 0,
+        "painted_marker_tip_outside_tolerance": 0,
+        "marker_intrusions": 0,
+        "marker_marker_overlap_pairs": 0,
+        "marker_label_overlap_pairs": 0,
+        "polyline_bends": 25,
+        "median_stretch": 1.2534029670755182,
+        "content_width": 541.5,
+        "content_height": 301.5,
+        "content_area": 163262.25,
+        "aligned_leaf_fraction": 1.0,
+        "duplicate_attachment_pairs": 0,
+        "shared_route_pairs": 0,
+        "unrelated_shared_route_pairs": 0,
+        "shared_route_pair_length": 0,
+        "max_attachment_residual": 0.0,
+        "max_painted_marker_tip_residual": 0.0
+      },
+      "reference": {
+        "tala": {
+          "ratings": {
+            "connections": 4,
+            "text": null,
+            "structure": 4,
+            "routing": 3,
+            "balance": 3
+          },
+          "reason": "Layer hierarchy remains visible; six crossings and weaving paths add search.",
+          "rating_kind": "provisional_assistant_review"
+        },
+        "tala_orthogonal": {
+          "ratings": {
+            "connections": 5,
+            "text": null,
+            "structure": 2,
+            "routing": 4,
+            "balance": 2
+          },
+          "reason": "No proper crossings, but mixed vertical directions and uneven placement obscure the requested layers.",
+          "rating_kind": "provisional_assistant_review"
+        }
+      }
+    },
+    {
+      "case": "cycle_8_free",
+      "track": "controlled_common_boxes",
+      "input_sha256": "a9cb7b52867ae01a91e7abd5ec1d186949a14f055459985ac7bfbdc6d6eec41d",
+      "geometry_sha256": "39123897ee4e49ba3d778bcc8953c2997fdda6c6188176ff1f1a23dd215db9b0",
+      "native_sha256": "75528b1a7e0998b329826e1773fff9f12d1c900b534c6485db69bf7fe5285bbb",
+      "native_image": "golden/lines__cycle_8_free.png",
+      "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+      "ratings": {
+        "connections": 5,
+        "text": null,
+        "structure": 5,
+        "routing": 5,
+        "balance": 5
+      },
+      "review": {
+        "reviewer": "ChatGPT",
+        "reviewed_at": "2026-12-24",
+        "kind": "provisional_assistant_review",
+        "reason": "Clear rectangular cycle; contacts and route direction are distinguishable.",
+        "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+      },
+      "metrics": {
+        "proper_crossings": 0,
+        "crossings_common_endpoint": 0,
+        "node_box_overlap_pairs": 0,
+        "edge_foreign_leaf_hits": 0,
+        "attachment_outside_tolerance": 0,
+        "node_label_boxes_outside": 0,
+        "label_label_overlap_pairs": 0,
+        "label_foreign_edge_hits": 0,
+        "label_foreign_node_hits": 0,
+        "node_ink_boxes_outside": 0,
+        "painted_marker_tip_outside_tolerance": 0,
+        "marker_intrusions": 0,
+        "marker_marker_overlap_pairs": 0,
+        "marker_label_overlap_pairs": 0,
+        "polyline_bends": 0,
+        "median_stretch": 1.0,
+        "content_width": 521.5,
+        "content_height": 161.5,
+        "content_area": 84222.25,
+        "aligned_leaf_fraction": 1.0,
+        "duplicate_attachment_pairs": 0,
+        "shared_route_pairs": 0,
+        "unrelated_shared_route_pairs": 0,
+        "shared_route_pair_length": 0,
+        "max_attachment_residual": 0.0,
+        "max_painted_marker_tip_residual": 0.0
+      },
+      "reference": {
+        "tala": {
+          "ratings": {
+            "connections": 5,
+            "text": null,
+            "structure": 5,
+            "routing": 5,
+            "balance": 5
+          },
+          "reason": "Clear rectangular cycle; contacts and route direction are distinguishable.",
+          "rating_kind": "provisional_assistant_review"
+        },
+        "tala_orthogonal": {
+          "ratings": {
+            "connections": 5,
+            "text": null,
+            "structure": 5,
+            "routing": 5,
+            "balance": 5
+          },
+          "reason": "Clear rectangular cycle; contacts and route direction are distinguishable.",
+          "rating_kind": "provisional_assistant_review"
+        }
+      }
+    },
+    {
+      "case": "parallel_loop",
+      "track": "controlled_common_boxes",
+      "input_sha256": "87cad2e5515e2ef770bd98827b94e861b407d53a8c365015675c4dbee12a8296",
+      "geometry_sha256": "a01c3981eeb999a885c0ea09a5c4e9a4722c8f945b676c426278cc9e4ef8f54f",
+      "native_sha256": "e12c6796674c2406350f69ede9efe8813886c77517dd4fcbe2ce4799134edb93",
+      "native_image": "golden/lines__parallel_loop.png",
+      "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+      "ratings": {
+        "connections": 4,
+        "text": null,
+        "structure": 5,
+        "routing": 4,
+        "balance": 4
+      },
+      "review": {
+        "reviewer": "ChatGPT",
+        "reviewed_at": "2026-12-24",
+        "kind": "provisional_assistant_review",
+        "reason": "All relationships retained; closely packed reverse/parallel arrows are distinguishable; compact composition.",
+        "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+      },
+      "metrics": {
+        "proper_crossings": 0,
+        "crossings_common_endpoint": 0,
+        "node_box_overlap_pairs": 0,
+        "edge_foreign_leaf_hits": 0,
+        "attachment_outside_tolerance": 0,
+        "node_label_boxes_outside": 0,
+        "label_label_overlap_pairs": 0,
+        "label_foreign_edge_hits": 0,
+        "label_foreign_node_hits": 0,
+        "node_ink_boxes_outside": 0,
+        "painted_marker_tip_outside_tolerance": 0,
+        "marker_intrusions": 0,
+        "marker_marker_overlap_pairs": 0,
+        "marker_label_overlap_pairs": 0,
+        "polyline_bends": 4,
+        "median_stretch": 1.0,
+        "content_width": 231.5,
+        "content_height": 361.5,
+        "content_area": 83687.25,
+        "aligned_leaf_fraction": 0.75,
+        "duplicate_attachment_pairs": 0,
+        "shared_route_pairs": 0,
+        "unrelated_shared_route_pairs": 0,
+        "shared_route_pair_length": 0,
+        "max_attachment_residual": 0.0,
+        "max_painted_marker_tip_residual": 0.0
+      },
+      "reference": {
+        "tala": {
+          "ratings": {
+            "connections": 5,
+            "text": null,
+            "structure": 5,
+            "routing": 4,
+            "balance": 4
+          },
+          "reason": "Clear parallel arrows and outside reverse route; moderate endpoint widening.",
+          "rating_kind": "provisional_assistant_review"
+        },
+        "tala_orthogonal": {
+          "ratings": {
+            "connections": 5,
+            "text": null,
+            "structure": 3,
+            "routing": 4,
+            "balance": 2
+          },
+          "reason": "Distinct routes, but very large endpoint boxes and mixed progression weaken balance.",
+          "rating_kind": "provisional_assistant_review"
+        }
+      }
+    },
+    {
+      "case": "network_20_down",
+      "track": "controlled_common_boxes",
+      "input_sha256": "6192bc18490ffa0e6d92fa6405f011695ae98d6edac7b8a6244d987a7ab83447",
+      "geometry_sha256": "1af36de8deb3d4beba917a85f7e3ea986daf9cb5f70843e0b39b8a4076d32027",
+      "native_sha256": "d950e4ebb5f215c9cfa28582c98e45314238cdd09ff9c1a8b06532e64c1128ab",
+      "native_image": "golden/lines__network_20_down.png",
+      "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+      "ratings": {
+        "connections": 2,
+        "text": null,
+        "structure": 3,
+        "routing": 2,
+        "balance": 2
+      },
+      "review": {
+        "reviewer": "ChatGPT",
+        "reviewed_at": "2026-12-24",
+        "kind": "provisional_assistant_review",
+        "reason": "Crowded sink, repeated arrivals and extensive sibling-edge crossings/detours.",
+        "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+      },
+      "metrics": {
+        "proper_crossings": 43,
+        "crossings_common_endpoint": 39,
+        "node_box_overlap_pairs": 0,
+        "edge_foreign_leaf_hits": 0,
+        "attachment_outside_tolerance": 0,
+        "node_label_boxes_outside": 0,
+        "label_label_overlap_pairs": 0,
+        "label_foreign_edge_hits": 0,
+        "label_foreign_node_hits": 0,
+        "node_ink_boxes_outside": 0,
+        "painted_marker_tip_outside_tolerance": 0,
+        "marker_intrusions": 0,
+        "marker_marker_overlap_pairs": 5,
+        "marker_label_overlap_pairs": 0,
+        "polyline_bends": 82,
+        "median_stretch": 1.2990420829031264,
+        "content_width": 1271.5,
+        "content_height": 761.5,
+        "content_area": 968247.25,
+        "aligned_leaf_fraction": 0.95,
+        "duplicate_attachment_pairs": 7,
+        "shared_route_pairs": 7,
+        "unrelated_shared_route_pairs": 0,
+        "shared_route_pair_length": 7.0,
+        "max_attachment_residual": 0.0,
+        "max_painted_marker_tip_residual": 0.0
+      },
+      "reference": {
+        "tala": {
+          "ratings": {
+            "connections": 1,
+            "text": null,
+            "structure": 4,
+            "routing": 2,
+            "balance": 3
+          },
+          "reason": "Broad layering is clear, but incoming arrowheads merge into an unreadable band; native marker intrusions.",
+          "rating_kind": "provisional_assistant_review"
+        },
+        "tala_orthogonal": {
+          "ratings": {
+            "connections": 3,
+            "text": null,
+            "structure": 3,
+            "routing": 3,
+            "balance": 2
+          },
+          "reason": "Larger sink improves separation, but some arrivals still coincide and large empty boxes dominate.",
+          "rating_kind": "provisional_assistant_review"
+        }
+      }
+    },
+    {
+      "case": "network_20_free",
+      "track": "controlled_common_boxes",
+      "input_sha256": "97f2ff8bc522fddec29584fc9c0fd5db1a6bbc9fa88f9830e7ccfaabd78f0c92",
+      "geometry_sha256": "fa489581d0cc3089567953cf66595bdf29af394a738d95f62fabe0c7355189d6",
+      "native_sha256": "5f1e571999ea3cbc06ec3abd76bf8c60fa3b71bd0de482908bc704bfe238375b",
+      "native_image": "golden/lines__network_20_free.png",
+      "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+      "ratings": {
+        "connections": 2,
+        "text": null,
+        "structure": 4,
+        "routing": 2,
+        "balance": 4
+      },
+      "review": {
+        "reviewer": "ChatGPT",
+        "reviewed_at": "2026-12-24",
+        "kind": "provisional_assistant_review",
+        "reason": "Compact grid reveals the central sink, but short turns and crossings make individual arrivals difficult to trace.",
+        "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+      },
+      "metrics": {
+        "proper_crossings": 30,
+        "crossings_common_endpoint": 30,
+        "node_box_overlap_pairs": 0,
+        "edge_foreign_leaf_hits": 0,
+        "attachment_outside_tolerance": 0,
+        "node_label_boxes_outside": 0,
+        "label_label_overlap_pairs": 0,
+        "label_foreign_edge_hits": 0,
+        "label_foreign_node_hits": 0,
+        "node_ink_boxes_outside": 0,
+        "painted_marker_tip_outside_tolerance": 0,
+        "marker_intrusions": 0,
+        "marker_marker_overlap_pairs": 5,
+        "marker_label_overlap_pairs": 0,
+        "polyline_bends": 44,
+        "median_stretch": 1.0,
+        "content_width": 721.5,
+        "content_height": 461.5,
+        "content_area": 332972.25,
+        "aligned_leaf_fraction": 1.0,
+        "duplicate_attachment_pairs": 7,
+        "shared_route_pairs": 7,
+        "unrelated_shared_route_pairs": 0,
+        "shared_route_pair_length": 7.0,
+        "max_attachment_residual": 0.0,
+        "max_painted_marker_tip_residual": 0.0
+      },
+      "reference": {
+        "tala": {
+          "ratings": {
+            "connections": 3,
+            "text": null,
+            "structure": 3,
+            "routing": 3,
+            "balance": 2
+          },
+          "reason": "More port space through substantially larger nodes; remaining shared arrivals and uneven spacing.",
+          "rating_kind": "provisional_assistant_review"
+        },
+        "tala_orthogonal": {
+          "ratings": {
+            "connections": 3,
+            "text": null,
+            "structure": 3,
+            "routing": 3,
+            "balance": 2
+          },
+          "reason": "Same captured geometry as automatic mode for this case.",
+          "rating_kind": "provisional_assistant_review"
+        }
+      }
+    },
+    {
+      "case": "labelled_workflow",
+      "track": "controlled_common_boxes",
+      "input_sha256": "fcd1d16c6239f424835fa77b79e5aa843e6a8d039ae74d7a3658292f9ba1b906",
+      "geometry_sha256": "8f00e0e83fd132409692f432fda90dbe64c2dc3d5bd440201e2fc1fc6c5c6dd1",
+      "native_sha256": "e0557cdc9ccbe7481239b7b666733bc7baaba38edd454600ac6d0e1f62b476bf",
+      "native_image": "golden/lines__labelled_workflow.png",
+      "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+      "ratings": {
+        "connections": 4,
+        "text": null,
+        "structure": 4,
+        "routing": 4,
+        "balance": 3
+      },
+      "review": {
+        "reviewer": "ChatGPT",
+        "reviewed_at": "2026-12-24",
+        "kind": "provisional_assistant_review",
+        "reason": "Readable branches and retry; asymmetric alignment and long narrow composition.",
+        "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+      },
+      "metrics": {
+        "proper_crossings": 0,
+        "crossings_common_endpoint": 0,
+        "node_box_overlap_pairs": 0,
+        "edge_foreign_leaf_hits": 0,
+        "attachment_outside_tolerance": 0,
+        "node_label_boxes_outside": 0,
+        "label_label_overlap_pairs": 0,
+        "label_foreign_edge_hits": 0,
+        "label_foreign_node_hits": 0,
+        "node_ink_boxes_outside": 0,
+        "painted_marker_tip_outside_tolerance": 0,
+        "marker_intrusions": 0,
+        "marker_marker_overlap_pairs": 0,
+        "marker_label_overlap_pairs": 0,
+        "polyline_bends": 5,
+        "median_stretch": 1.0138505146235408,
+        "content_width": 241.5,
+        "content_height": 1001.5,
+        "content_area": 241862.25,
+        "aligned_leaf_fraction": 0.8571428571428571,
+        "duplicate_attachment_pairs": 0,
+        "shared_route_pairs": 0,
+        "unrelated_shared_route_pairs": 0,
+        "shared_route_pair_length": 0,
+        "max_attachment_residual": 0.012657324021978233,
+        "max_painted_marker_tip_residual": 0.012657324021978233
+      },
+      "reference": {
+        "tala": {
+          "ratings": {
+            "connections": 4,
+            "text": null,
+            "structure": 5,
+            "routing": 4,
+            "balance": 4
+          },
+          "reason": "Clear main axis and branches; native text fit is not rated under controlled reservations.",
+          "rating_kind": "provisional_assistant_review"
+        },
+        "tala_orthogonal": {
+          "ratings": {
+            "connections": 4,
+            "text": null,
+            "structure": 4,
+            "routing": 4,
+            "balance": 3
+          },
+          "reason": "Clear routes, but branch heights and spacing are uneven.",
+          "rating_kind": "provisional_assistant_review"
+        }
+      }
+    },
+    {
+      "case": "nested_architecture",
+      "track": "controlled_common_boxes",
+      "input_sha256": "be9caa0c29f06a3b90f70dd6d52e7260fa02b3b566959e053e031db854b25e0e",
+      "geometry_sha256": "8d2e3206d95d00c4e5c1c1cf12e8ccae1f73faa4810c8460a37445cfa2aa3cb0",
+      "native_sha256": "0237863a09eff5986f053d10a4f59bb54843e7c530bb64c200081f6ad2765526",
+      "native_image": "golden/lines__nested_architecture.png",
+      "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+      "ratings": {
+        "connections": 4,
+        "text": null,
+        "structure": 4,
+        "routing": 4,
+        "balance": 3
+      },
+      "review": {
+        "reviewer": "ChatGPT",
+        "reviewed_at": "2026-12-24",
+        "kind": "provisional_assistant_review",
+        "reason": "Clear containment and docked status edge; oversized Gateway weakens balance.",
+        "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+      },
+      "metrics": {
+        "proper_crossings": 0,
+        "crossings_common_endpoint": 0,
+        "node_box_overlap_pairs": 0,
+        "edge_foreign_leaf_hits": 0,
+        "attachment_outside_tolerance": 0,
+        "node_label_boxes_outside": 0,
+        "label_label_overlap_pairs": 0,
+        "label_foreign_edge_hits": 0,
+        "label_foreign_node_hits": 0,
+        "node_ink_boxes_outside": 0,
+        "painted_marker_tip_outside_tolerance": 0,
+        "marker_intrusions": 0,
+        "marker_marker_overlap_pairs": 0,
+        "marker_label_overlap_pairs": 0,
+        "polyline_bends": 1,
+        "median_stretch": 1.0,
+        "content_width": 861.25,
+        "content_height": 421.0,
+        "content_area": 362586.25,
+        "aligned_leaf_fraction": 0.4,
+        "duplicate_attachment_pairs": 0,
+        "shared_route_pairs": 0,
+        "unrelated_shared_route_pairs": 0,
+        "shared_route_pair_length": 0,
+        "max_attachment_residual": 0.0,
+        "max_painted_marker_tip_residual": 0.0
+      },
+      "reference": {
+        "tala": {
+          "ratings": {
+            "connections": 4,
+            "text": null,
+            "structure": 4,
+            "routing": 4,
+            "balance": 3
+          },
+          "reason": "Clear nested groups and status boundary contact; generous unused container space.",
+          "rating_kind": "provisional_assistant_review"
+        },
+        "tala_orthogonal": {
+          "ratings": {
+            "connections": 4,
+            "text": null,
+            "structure": 4,
+            "routing": 4,
+            "balance": 3
+          },
+          "reason": "Clear containment and status boundary contact; request detour and unused space weaken balance.",
+          "rating_kind": "provisional_assistant_review"
+        }
+      }
+    },
+    {
+      "case": "mixed_shapes_ports",
+      "track": "controlled_common_boxes",
+      "input_sha256": "7ed75ba83f94032679642adac912bb8602e7474c4e2443bf5420708001cadfcf",
+      "geometry_sha256": "14f37188cb8b4aa7fa0745d2ad091df7c910581770c3d966d775c6871bd63217",
+      "native_sha256": "755f14aa35ef944b06bad26c079d0cc475f9fc7a43aeaa634c066baafe2292d8",
+      "native_image": "golden/lines__mixed_shapes_ports.png",
+      "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+      "ratings": {
+        "connections": 4,
+        "text": null,
+        "structure": 4,
+        "routing": 4,
+        "balance": 3
+      },
+      "review": {
+        "reviewer": "ChatGPT",
+        "reviewed_at": "2026-12-24",
+        "kind": "provisional_assistant_review",
+        "reason": "Separate decision arrivals and clear routes; wide composition and stretched Inspect.",
+        "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+      },
+      "metrics": {
+        "proper_crossings": 0,
+        "crossings_common_endpoint": 0,
+        "node_box_overlap_pairs": 0,
+        "edge_foreign_leaf_hits": 0,
+        "attachment_outside_tolerance": 0,
+        "node_label_boxes_outside": 0,
+        "label_label_overlap_pairs": 0,
+        "label_foreign_edge_hits": 0,
+        "label_foreign_node_hits": 0,
+        "node_ink_boxes_outside": 0,
+        "painted_marker_tip_outside_tolerance": 0,
+        "marker_intrusions": 0,
+        "marker_marker_overlap_pairs": 0,
+        "marker_label_overlap_pairs": 0,
+        "polyline_bends": 5,
+        "median_stretch": 1.0,
+        "content_width": 1301.5,
+        "content_height": 211.5,
+        "content_area": 275267.25,
+        "aligned_leaf_fraction": 0.8571428571428571,
+        "duplicate_attachment_pairs": 0,
+        "shared_route_pairs": 0,
+        "unrelated_shared_route_pairs": 0,
+        "shared_route_pair_length": 0,
+        "max_attachment_residual": 0.0,
+        "max_painted_marker_tip_residual": 0.0
+      },
+      "reference": {
+        "tala": {
+          "ratings": {
+            "connections": 3,
+            "text": null,
+            "structure": 4,
+            "routing": 3,
+            "balance": 4
+          },
+          "reason": "Test and retry share the last segment and arrowhead; narrower composition than Lines.",
+          "rating_kind": "provisional_assistant_review"
+        },
+        "tala_orthogonal": {
+          "ratings": {
+            "connections": 3,
+            "text": null,
+            "structure": 4,
+            "routing": 3,
+            "balance": 4
+          },
+          "reason": "Same captured geometry as automatic mode for this case.",
+          "rating_kind": "provisional_assistant_review"
+        }
+      }
+    },
+    {
+      "case": "shape_text_stress",
+      "track": "native_engine_sizing",
+      "input_sha256": "5eeb3fe9d2ebde52ba438271cc0d11801adb12e1a72c9aafecb5c095a76f86a9",
+      "geometry_sha256": "b52331ef6faa49aedb669a29a2ce6f66ffaa52e46b065372dc753e157c31b8e4",
+      "native_sha256": "84da1786d70f9bcaaf057b1e0496a2b18266f5cc3516434a4f95150bf54baf2a",
+      "native_image": "golden/lines__shape_text_stress.png",
+      "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+      "ratings": {
+        "connections": 4,
+        "text": 2,
+        "structure": 4,
+        "routing": 4,
+        "balance": 3
+      },
+      "review": {
+        "reviewer": "ChatGPT",
+        "reviewed_at": "2026-12-24",
+        "kind": "provisional_assistant_review",
+        "reason": "First and last text lines visibly cross the diamond border; circle/hexagon fit; distinct fork/join.",
+        "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+      },
+      "metrics": {
+        "proper_crossings": 0,
+        "crossings_common_endpoint": 0,
+        "node_box_overlap_pairs": 0,
+        "edge_foreign_leaf_hits": 0,
+        "attachment_outside_tolerance": 0,
+        "node_label_boxes_outside": 1,
+        "label_label_overlap_pairs": 0,
+        "label_foreign_edge_hits": 0,
+        "label_foreign_node_hits": 0,
+        "node_ink_boxes_outside": 2,
+        "painted_marker_tip_outside_tolerance": 0,
+        "marker_intrusions": 0,
+        "marker_marker_overlap_pairs": 0,
+        "marker_label_overlap_pairs": 0,
+        "polyline_bends": 5,
+        "median_stretch": 1.1297220271272757,
+        "content_width": 1021.5,
+        "content_height": 493.5,
+        "content_area": 504110.25,
+        "aligned_leaf_fraction": 1.0,
+        "duplicate_attachment_pairs": 0,
+        "shared_route_pairs": 0,
+        "unrelated_shared_route_pairs": 0,
+        "shared_route_pair_length": 0,
+        "max_attachment_residual": 0.0,
+        "max_painted_marker_tip_residual": 0.0
+      },
+      "reference": {
+        "tala": {
+          "ratings": {
+            "connections": 5,
+            "text": 5,
+            "structure": 5,
+            "routing": 4,
+            "balance": 4
+          },
+          "reason": "All native text is contained; clear three-way fork/join with generous shape clearance.",
+          "rating_kind": "provisional_assistant_review"
+        },
+        "tala_orthogonal": {
+          "ratings": {
+            "connections": 4,
+            "text": 5,
+            "structure": 2,
+            "routing": 3,
+            "balance": 2
+          },
+          "reason": "Text fits, but Request sits among branches and the diamond completion route detours around the perimeter.",
+          "rating_kind": "provisional_assistant_review"
+        }
+      }
+    },
+    {
+      "case": "labelled_workflow_native",
+      "track": "native_engine_sizing",
+      "input_sha256": "0d10d7920512a907450fc039f286a7b9ea50029ce43b12d42fde9917ee9b368f",
+      "geometry_sha256": "54630475733ae05b8fca90148b597e7f136abeb91d1f51408a96a1a68171155b",
+      "native_sha256": "676fb5194adc46063a2a69ea606b4016ebc30377185ed038132e95858135e356",
+      "native_image": "golden/lines__labelled_workflow_native.png",
+      "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+      "ratings": {
+        "connections": 4,
+        "text": 5,
+        "structure": 4,
+        "routing": 4,
+        "balance": 3
+      },
+      "review": {
+        "reviewer": "ChatGPT",
+        "reviewed_at": "2026-12-24",
+        "kind": "provisional_assistant_review",
+        "reason": "Contained, centered text and clear arrows; initial axis and final merge are asymmetric.",
+        "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+      },
+      "metrics": {
+        "proper_crossings": 0,
+        "crossings_common_endpoint": 0,
+        "node_box_overlap_pairs": 0,
+        "edge_foreign_leaf_hits": 0,
+        "attachment_outside_tolerance": 0,
+        "node_label_boxes_outside": 0,
+        "label_label_overlap_pairs": 0,
+        "label_foreign_edge_hits": 0,
+        "label_foreign_node_hits": 0,
+        "node_ink_boxes_outside": 0,
+        "painted_marker_tip_outside_tolerance": 0,
+        "marker_intrusions": 0,
+        "marker_marker_overlap_pairs": 0,
+        "marker_label_overlap_pairs": 0,
+        "polyline_bends": 4,
+        "median_stretch": 1.0067681370136041,
+        "content_width": 193.5,
+        "content_height": 697.5,
+        "content_area": 134966.25,
+        "aligned_leaf_fraction": 0.8571428571428571,
+        "duplicate_attachment_pairs": 0,
+        "shared_route_pairs": 0,
+        "unrelated_shared_route_pairs": 0,
+        "shared_route_pair_length": 0,
+        "max_attachment_residual": 0.024722410216233316,
+        "max_painted_marker_tip_residual": 0.024722410216233316
+      },
+      "reference": {
+        "tala": {
+          "ratings": {
+            "connections": 5,
+            "text": 5,
+            "structure": 5,
+            "routing": 4,
+            "balance": 4
+          },
+          "reason": "Aligned Start/Receive/Valid axis; clear labels, branches and distinct arrivals at Done.",
+          "rating_kind": "provisional_assistant_review"
+        },
+        "tala_orthogonal": {
+          "ratings": {
+            "connections": 5,
+            "text": 5,
+            "structure": 4,
+            "routing": 4,
+            "balance": 3
+          },
+          "reason": "Clear labels and contacts; upward yes branch, stretched Process and uneven gaps.",
+          "rating_kind": "provisional_assistant_review"
+        }
+      }
+    },
+    {
+      "case": "nested_architecture_native",
+      "track": "native_engine_sizing",
+      "input_sha256": "6077e5680bca16f18fe1baba82a6b54b267b02c50ade94dbfa47cd14c841156a",
+      "geometry_sha256": "8f3cb8a4534eb5cd21d153d002133056fa194e273e5b636f8e84b7adcdbcb415",
+      "native_sha256": "3c476452f0c88158f69c7602214d1b2d261f48176afbdd939556ea8718a0f517",
+      "native_image": "golden/lines__nested_architecture_native.png",
+      "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+      "ratings": {
+        "connections": 4,
+        "text": 3,
+        "structure": 4,
+        "routing": 4,
+        "balance": 3
+      },
+      "review": {
+        "reviewer": "ChatGPT",
+        "reviewed_at": "2026-12-24",
+        "kind": "provisional_assistant_review",
+        "reason": "Status reaches Platform but its label is outside the boundary while the shaft is inside; otherwise clear.",
+        "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+      },
+      "metrics": {
+        "proper_crossings": 0,
+        "crossings_common_endpoint": 0,
+        "node_box_overlap_pairs": 0,
+        "edge_foreign_leaf_hits": 0,
+        "attachment_outside_tolerance": 0,
+        "node_label_boxes_outside": 0,
+        "label_label_overlap_pairs": 0,
+        "label_foreign_edge_hits": 0,
+        "label_foreign_node_hits": 0,
+        "node_ink_boxes_outside": 0,
+        "painted_marker_tip_outside_tolerance": 0,
+        "marker_intrusions": 0,
+        "marker_marker_overlap_pairs": 0,
+        "marker_label_overlap_pairs": 0,
+        "polyline_bends": 1,
+        "median_stretch": 1.0,
+        "content_width": 667.25,
+        "content_height": 304.5,
+        "content_area": 203177.625,
+        "aligned_leaf_fraction": 0.4,
+        "duplicate_attachment_pairs": 0,
+        "shared_route_pairs": 0,
+        "unrelated_shared_route_pairs": 0,
+        "shared_route_pair_length": 0,
+        "max_attachment_residual": 0.0,
+        "max_painted_marker_tip_residual": 0.0
+      },
+      "reference": {
+        "tala": {
+          "ratings": {
+            "connections": 2,
+            "text": 3,
+            "structure": 4,
+            "routing": 2,
+            "balance": 3
+          },
+          "reason": "Status shaft begins inside Worker and stops inside Platform; its label mask hides the destination arrowhead.",
+          "rating_kind": "provisional_assistant_review"
+        },
+        "tala_orthogonal": {
+          "ratings": {
+            "connections": 2,
+            "text": 3,
+            "structure": 4,
+            "routing": 2,
+            "balance": 3
+          },
+          "reason": "Status shaft begins inside Worker and stops inside Platform; its label mask hides the destination arrowhead.",
+          "rating_kind": "provisional_assistant_review"
+        }
+      }
+    },
+    {
+      "case": "mixed_shapes_ports_native",
+      "track": "native_engine_sizing",
+      "input_sha256": "ea037da21b7adb3246419c377c01ab6bc17c4e74e5d018c9753165d65b3c0867",
+      "geometry_sha256": "ced7cfc043cba8a80e2d7e6aa715e4455680b3d25cf5b1e7a5efb63daef1c670",
+      "native_sha256": "3651364a5a4be2ef4146c57a41239696fa8ef1bf80fdad4eeb40dc71f7022ecd",
+      "native_image": "golden/lines__mixed_shapes_ports_native.png",
+      "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+      "ratings": {
+        "connections": 4,
+        "text": 5,
+        "structure": 4,
+        "routing": 4,
+        "balance": 3
+      },
+      "review": {
+        "reviewer": "ChatGPT",
+        "reviewed_at": "2026-12-24",
+        "kind": "provisional_assistant_review",
+        "reason": "Centered labels and distinct decision arrivals; very wide composition and tall Inspect.",
+        "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+      },
+      "metrics": {
+        "proper_crossings": 0,
+        "crossings_common_endpoint": 0,
+        "node_box_overlap_pairs": 0,
+        "edge_foreign_leaf_hits": 0,
+        "attachment_outside_tolerance": 0,
+        "node_label_boxes_outside": 0,
+        "label_label_overlap_pairs": 0,
+        "label_foreign_edge_hits": 0,
+        "label_foreign_node_hits": 0,
+        "node_ink_boxes_outside": 0,
+        "painted_marker_tip_outside_tolerance": 0,
+        "marker_intrusions": 0,
+        "marker_marker_overlap_pairs": 0,
+        "marker_label_overlap_pairs": 0,
+        "polyline_bends": 5,
+        "median_stretch": 1.0,
+        "content_width": 913.5,
+        "content_height": 145.5,
+        "content_area": 132914.25,
+        "aligned_leaf_fraction": 0.7142857142857143,
+        "duplicate_attachment_pairs": 0,
+        "shared_route_pairs": 0,
+        "unrelated_shared_route_pairs": 0,
+        "shared_route_pair_length": 0,
+        "max_attachment_residual": 1.4210854715202004e-14,
+        "max_painted_marker_tip_residual": 1.4210854715202004e-14
+      },
+      "reference": {
+        "tala": {
+          "ratings": {
+            "connections": 3,
+            "text": 5,
+            "structure": 4,
+            "routing": 3,
+            "balance": 4
+          },
+          "reason": "All text fits, but test and retry merge into one final segment/arrowhead at Ready?.",
+          "rating_kind": "provisional_assistant_review"
+        },
+        "tala_orthogonal": {
+          "ratings": {
+            "connections": 3,
+            "text": 5,
+            "structure": 4,
+            "routing": 3,
+            "balance": 4
+          },
+          "reason": "Same captured geometry as automatic mode; text fits but test/retry merge at Ready?.",
+          "rating_kind": "provisional_assistant_review"
+        }
+      }
+    }
+  ]
+}
