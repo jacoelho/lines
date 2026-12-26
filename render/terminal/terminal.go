@@ -102,7 +102,7 @@ func markerSize(m diagram.Marker) diagram.Size {
 // width adds up the characters as they are drawn, so that a text takes the cells that were measured for it.
 func (o Options) width(text string) int {
 	total := 0
-	for _, c := range clusters(text) {
+	for c := range clusters(text) {
 		total += o.TextWidth(c)
 	}
 	return total

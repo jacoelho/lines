@@ -138,7 +138,13 @@ var (
 
 // label turns written text into the text to draw: <br> starts a line and #quot; or #35; is a character.
 func label(written string) string {
-	text := lineBreak.ReplaceAllString(strings.TrimSpace(written), "\n")
+	text := strings.TrimSpace(written)
+	if strings.Contains(text, "<") {
+		text = lineBreak.ReplaceAllString(text, "\n")
+	}
+	if !strings.Contains(text, "#") {
+		return text
+	}
 	return charCode.ReplaceAllStringFunc(text, func(code string) string {
 		if character, ok := decode(code); ok {
 			return character

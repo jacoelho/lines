@@ -1,6 +1,7 @@
 package terminal
 
 import (
+	"iter"
 	"unicode"
 
 	"golang.org/x/text/width"
@@ -15,25 +16,27 @@ const (
 func isFlagLetter(r rune) bool { return r >= 0x1f1e6 && r <= 0x1f1ff }
 
 // clusters splits text into the pieces that share a cell: a character with its accents, a flag, or a joined emoji.
-func clusters(text string) []string {
-	var found []string
-	start, halfFlag := 0, false
-	last := rune(-1)
-	for i, r := range text {
-		completes := halfFlag && isFlagLetter(r)
-		halfFlag = isFlagLetter(r) && !completes
-		extends := unicode.In(r, unicode.Mn, unicode.Me, unicode.Cf) || last == joiner || r >= 0x1f3fb && r <= 0x1f3ff ||
-			completes
-		if last >= 0 && !extends {
-			found = append(found, text[start:i])
-			start = i
+func clusters(text string) iter.Seq[string] {
+	return func(yield func(string) bool) {
+		start, halfFlag := 0, false
+		last := rune(-1)
+		for i, r := range text {
+			completes := halfFlag && isFlagLetter(r)
+			halfFlag = isFlagLetter(r) && !completes
+			extends := unicode.In(r, unicode.Mn, unicode.Me, unicode.Cf) || last == joiner || r >= 0x1f3fb && r <= 0x1f3ff ||
+				completes
+			if last >= 0 && !extends {
+				if !yield(text[start:i]) {
+					return
+				}
+				start = i
+			}
+			last = r
 		}
-		last = r
+		if start < len(text) {
+			yield(text[start:])
+		}
 	}
-	if start < len(text) {
-		found = append(found, text[start:])
-	}
-	return found
 }
 
 func clusterWidth(cluster string) int {

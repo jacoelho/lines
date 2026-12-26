@@ -76,9 +76,9 @@ func (r *room) excess(at []place, low, high int) int {
 	return max(0, width-r.limit)
 }
 
-// box is the rectangle of cells that a join spans, in four lanes of 16 bits: its least column and row, and
-// laneMax less its greatest column and row. A place too far out for a lane counts as the last one that fits, so
-// boxes that meet always seem to meet, and very distant ones may seem to.
+// A box bounds the interior of a join. Even values represent grid coordinates,
+// odd values the gaps between them. Each varying axis excludes its endpoints.
+// The high lanes store complemented maxima. Saturation can only add candidates.
 type box uint64
 
 const (
@@ -89,8 +89,15 @@ const (
 
 func boxOf(p, q place) box {
 	lane := func(v int) uint64 { return uint64(min(max(v+laneZero, 0), laneMax)) }
-	return box(lane(min(p.col, q.col)) | lane(min(p.row, q.row))<<16 |
-		(laneMax-lane(max(p.col, q.col)))<<32 | (laneMax-lane(max(p.row, q.row)))<<48)
+	span := func(a, b int) uint64 {
+		low, high := 2*min(a, b), 2*max(a, b)
+		if a != b {
+			low++
+			high--
+		}
+		return lane(low) | (laneMax-lane(high))<<32
+	}
+	return box(span(p.col, q.col) | span(p.row, q.row)<<16)
 }
 
 // reach is what the lanes of another box must not exceed for the two to meet.
@@ -419,9 +426,14 @@ func (d *draft) addCrossings(moved []joinIndex, total, limit int) int {
 		if total > limit {
 			return total
 		}
+		a, b := d.at[d.ends[e][0]], d.at[d.ends[e][1]]
 		reach := d.boxes[e].reach()
-		for other, b := range d.boxes {
-			if b.within(reach) && d.crosses(e, joinIndex(other)) {
+		for other, bounds := range d.boxes {
+			if !bounds.within(reach) {
+				continue
+			}
+			ends := d.ends[other]
+			if cross(a, b, d.at[ends[0]], d.at[ends[1]]) {
 				if total += crossCost; total > limit {
 					return total
 				}
@@ -452,13 +464,6 @@ func (d *draft) adoptCrossings(moved []joinIndex) {
 	}
 }
 
-// crosses reports whether two joins without a common piece cross.
-func (d *draft) crosses(e, other joinIndex) bool {
-	a, b := d.ends[e][0], d.ends[e][1]
-	c, f := d.ends[other][0], d.ends[other][1]
-	return a != c && a != f && b != c && b != f && cross(d.at[a], d.at[b], d.at[c], d.at[f])
-}
-
 // between counts the items that a straight line would pass through.
 func (d *draft) between(p, q place) int {
 	n := 0
@@ -483,19 +488,14 @@ func on(at, p, q place) bool {
 		min(p.row, q.row) <= at.row && at.row <= max(p.row, q.row) && turn(p, q, at) == 0
 }
 
+// Strictly opposite sides exclude shared endpoints and collinear joins.
 func cross(a, b, c, d place) bool {
-	return turn(a, b, c)*turn(a, b, d) < 0 && turn(c, d, a)*turn(c, d, b) < 0
+	opposite := func(u, v int) bool { return min(u, v) < 0 && max(u, v) > 0 }
+	return opposite(turn(a, b, c), turn(a, b, d)) && opposite(turn(c, d, a), turn(c, d, b))
 }
 
 func turn(a, b, c place) int {
-	v := (b.col-a.col)*(c.row-a.row) - (b.row-a.row)*(c.col-a.col)
-	switch {
-	case v > 0:
-		return 1
-	case v < 0:
-		return -1
-	}
-	return 0
+	return (b.col-a.col)*(c.row-a.row) - (b.row-a.row)*(c.col-a.col)
 }
 
 // columnGap is the least distance between two columns.

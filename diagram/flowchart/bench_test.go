@@ -3,6 +3,7 @@ package flowchart_test
 import (
 	"fmt"
 	"math/rand/v2"
+	"strings"
 	"testing"
 
 	"github.com/jacoelho/lines/diagram"
@@ -164,5 +165,26 @@ func BenchmarkOwnContainer(b *testing.B) {
 				}
 			}
 		})
+	}
+}
+
+func BenchmarkLongEdgeLabels(b *testing.B) {
+	const nodes = 60
+	d := benchmarkNodes(nodes)
+	d.Direction = diagram.Right
+	label := strings.Repeat("abcdefg ", 33)
+	for i := range d.Nodes {
+		d.Nodes[i].Label = label
+	}
+	for i := range 150 {
+		d.Edges = append(d.Edges, flowchart.Edge{
+			From: d.Nodes[i%nodes].ID, To: d.Nodes[(i+1+i/nodes)%nodes].ID, Label: label,
+		})
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		if _, err := terminal.Render(b.Context(), d, terminal.Options{}); err != nil {
+			b.Fatal(err)
+		}
 	}
 }

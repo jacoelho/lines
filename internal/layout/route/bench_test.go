@@ -13,7 +13,7 @@ import (
 
 // BenchmarkRoute isolates one routing pass from placement, seed selection and
 // layout improvement. Fan-in runs to the right; the network runs downwards.
-// Every box is 100 by 60 units, separated by gaps of 40 by 40 units.
+// The ring uses terminal cells and long labels. Other cases use 100 by 60 boxes with 40 by 40 gaps.
 func BenchmarkRoute(b *testing.B) {
 	for _, c := range []struct {
 		name string
@@ -22,6 +22,7 @@ func BenchmarkRoute(b *testing.B) {
 		{"fan_in/25", routingFanIn(25)},
 		{"fan_in/100", routingFanIn(100)},
 		{"network/200", routingNetwork(200)},
+		{"ring/60", routingRing()},
 	} {
 		b.Run(c.name, func(b *testing.B) {
 			rects, err := place.Place(b.Context(), c.p, place.Attempt{Seed: 1, Spread: 0})
@@ -80,6 +81,24 @@ func routingNetwork(nodes int) *graph.Problem {
 		a := random.IntN(nodes)
 		b := min(nodes-1, a+1+random.IntN(20))
 		p.Links = append(p.Links, graph.Link{ID: fmt.Sprintf("e%d", i), From: graph.ItemIndex(a), To: graph.ItemIndex(b)})
+	}
+	return p
+}
+
+func routingRing() *graph.Problem {
+	const nodes = 60
+	p := routingProblem(nodes, diagram.Right)
+	p.Gap = graph.Size{Width: 4, Height: 3}
+	for i := range p.Items {
+		p.Items[i].Size = graph.Size{Width: 268, Height: 3}
+	}
+	for i := range 150 {
+		p.Links = append(p.Links, graph.Link{
+			ID:   fmt.Sprintf("e%d", i),
+			From: graph.ItemIndex(i % nodes), To: graph.ItemIndex((i + 1 + i/nodes) % nodes),
+			Labels:   []graph.Tag{{Size: graph.Size{Width: 264, Height: 1}}},
+			HeadSize: graph.Size{Width: 1, Height: 1},
+		})
 	}
 	return p
 }

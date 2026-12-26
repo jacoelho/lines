@@ -69,9 +69,10 @@ const (
 )
 
 type canvas struct {
-	size  diagram.Size
-	cells []cell
-	o     Options
+	size      diagram.Size
+	cells     []cell
+	pathCells []diagram.Point
+	o         Options
 }
 
 func newCanvas(size diagram.Size, o Options) *canvas {
@@ -94,7 +95,7 @@ func (c *canvas) scene(s diagram.Scene) {
 	divides := func(l diagram.Line) bool { return l.From == "" && l.To == "" && l.Stroke == diagram.Solid }
 	for _, l := range s.Lines {
 		if !divides(l) {
-			c.run(path(l.Points), l)
+			c.run(c.path(l.Points), l)
 		}
 	}
 	for _, b := range s.Boxes {
@@ -104,10 +105,10 @@ func (c *canvas) scene(s diagram.Scene) {
 	}
 	for _, l := range s.Lines {
 		if divides(l) {
-			c.run(path(l.Points), l)
+			c.run(c.path(l.Points), l)
 			continue
 		}
-		cells := path(l.Points)
+		cells := c.path(l.Points)
 		if b, ok := boxes[l.From]; ok {
 			c.end(cells, b, l.Tail, l)
 		}
@@ -121,14 +122,16 @@ func (c *canvas) scene(s diagram.Scene) {
 	}
 }
 
-// path lists every cell between the points of a line.
-func path(points []diagram.Point) []diagram.Point {
-	cells := []diagram.Point{points[0]}
+// The returned cells belong to the canvas until the next path.
+func (c *canvas) path(points []diagram.Point) []diagram.Point {
+	cells := c.pathCells[:0]
+	cells = append(cells, points[0])
 	for _, p := range points[1:] {
 		for last := cells[len(cells)-1]; last != p; last = cells[len(cells)-1] {
 			cells = append(cells, toward(last, p).step(last))
 		}
 	}
+	c.pathCells = cells
 	return cells
 }
 
@@ -241,7 +244,7 @@ func (c *canvas) box(b diagram.Box) {
 	}
 	border := diagram.Line{Style: b.Style}
 	x1, y1 := r.X+r.Width-1, r.Y+r.Height-1
-	c.run(path([]diagram.Point{{X: r.X, Y: r.Y}, {X: x1, Y: r.Y}, {X: x1, Y: y1}, {X: r.X, Y: y1}, {X: r.X, Y: r.Y}}), border)
+	c.run(c.path([]diagram.Point{{X: r.X, Y: r.Y}, {X: x1, Y: r.Y}, {X: x1, Y: y1}, {X: r.X, Y: y1}, {X: r.X, Y: r.Y}}), border)
 	if b.Shape == diagram.Rounded || b.Shape == diagram.Stadium || b.Shape == diagram.Circle {
 		for _, p := range []diagram.Point{{X: r.X, Y: r.Y}, {X: x1, Y: r.Y}, {X: x1, Y: y1}, {X: r.X, Y: y1}} {
 			c.at(p).corner = soft
@@ -249,7 +252,7 @@ func (c *canvas) box(b diagram.Box) {
 	}
 	for _, band := range b.Bands {
 		if y := r.Y + band.Top + band.Height - 1; band.Kind == diagram.HeaderBand {
-			c.run(path([]diagram.Point{{X: r.X, Y: y}, {X: x1, Y: y}}), border)
+			c.run(c.path([]diagram.Point{{X: r.X, Y: y}, {X: x1, Y: y}}), border)
 		}
 	}
 }
@@ -261,7 +264,7 @@ func (c *canvas) text(t diagram.Text) {
 		if t.Role != diagram.MemberText {
 			x += (t.Rect.Width - c.o.width(line)) / 2
 		}
-		for _, cluster := range clusters(line) {
+		for cluster := range clusters(line) {
 			n := c.o.TextWidth(cluster)
 			for k := range n {
 				p := c.at(diagram.Point{X: x + k, Y: t.Rect.Y + i})
