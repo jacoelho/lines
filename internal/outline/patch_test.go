@@ -35,10 +35,10 @@ func TestLabelInAContainerHasNoPatchOfAnotherColour(t *testing.T) {
 			if m.Fill.None() || !m.Stroke.None() {
 				continue
 			}
-			if m.Fill.Color() == diagram.RGB(0xff, 0xff, 0xff) {
+			if m.Fill.Color(nil) == diagram.RGB(0xff, 0xff, 0xff) {
 				t.Errorf("the edge has a white patch, want the colour of its container")
 			}
-			if m.Fill.Color() == diagram.RGB(0xff, 0xee, 0xcc) {
+			if m.Fill.Color(nil) == diagram.RGB(0xff, 0xee, 0xcc) {
 				covers++
 			}
 		}

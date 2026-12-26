@@ -45,7 +45,7 @@ func Render(ctx context.Context, d diagram.Diagram, o Options) (Image, error) {
 	var w writer
 	w.printf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" font-family="%s, sans-serif">`,
 		picture.Size.Width, picture.Size.Height, picture.Size.Width, picture.Size.Height, escape(quoted(face.Families)))
-	w.printf(`<rect width="100%%" height="100%%" fill="%s"/>`, paint(outline.Paint{Theme: "background"}))
+	w.printf(`<rect width="100%%" height="100%%" fill="%s"/>`, paint(outline.Paint{Theme: outline.Background}))
 	for _, e := range picture.Elements {
 		if err := ctx.Err(); err != nil {
 			return Image{}, err
@@ -103,10 +103,10 @@ func paint(p outline.Paint) string {
 	if p.None() {
 		return "none"
 	}
-	r, g, b, _ := p.Color().RGB()
+	r, g, b, _ := p.Color(nil).RGB()
 	color := fmt.Sprintf("#%02x%02x%02x", r, g, b)
 	if p.Theme != "" {
-		return "var(--lines-" + p.Theme + ", " + color + ")"
+		return "var(--lines-" + string(p.Theme) + ", " + color + ")"
 	}
 	return color
 }

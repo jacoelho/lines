@@ -83,13 +83,7 @@ func Render(ctx context.Context, d diagram.Diagram, o Options) (Drawing, error) 
 	}
 	c := newCanvas(scene.Size, o)
 	c.scene(scene)
-	out := Drawing{Lines: c.lines(), Size: scene.Size, Nodes: make(map[string]diagram.Rect, len(scene.Boxes)), Warnings: scene.Warnings}
-	for _, b := range scene.Boxes {
-		if _, known := out.Nodes[b.ID]; !known {
-			out.Nodes[b.ID] = b.Rect
-		}
-	}
-	return out, nil
+	return Drawing{Lines: c.lines(), Size: scene.Size, Nodes: scene.Nodes(), Warnings: scene.Warnings}, nil
 }
 
 func markerSize(m diagram.Marker) diagram.Size {

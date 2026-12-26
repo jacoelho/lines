@@ -51,6 +51,19 @@ type Scene struct {
 	Warnings []Warning
 }
 
+// Nodes returns the rectangle of each box by ID, containers included. A participant of a sequence diagram can have
+// two boxes with one ID, and the first is the upper one. The frames, notes and bars of a sequence diagram have IDs
+// that the arrangement makes, such as "note 1".
+func (s Scene) Nodes() map[string]Rect {
+	found := make(map[string]Rect, len(s.Boxes))
+	for _, b := range s.Boxes {
+		if _, known := found[b.ID]; !known {
+			found[b.ID] = b.Rect
+		}
+	}
+	return found
+}
+
 // Box is a placed node or container.
 type Box struct {
 	ID     string

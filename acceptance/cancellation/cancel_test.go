@@ -57,6 +57,13 @@ func TestDrawingStopsSoonAfterItsContextInEveryOutput(t *testing.T) {
 			img, err := png.Render(ctx, d, png.Options{Layout: o})
 			return len(img.Data), err
 		},
+		"png.Draw": func(ctx context.Context, d diagram.Diagram, o diagram.Options) (int, error) {
+			drawn, err := png.Draw(ctx, d, png.Options{Layout: o})
+			if drawn.Image != nil {
+				return len(drawn.Image.Pix), err
+			}
+			return len(drawn.Nodes), err
+		},
 		"terminal.Render": func(ctx context.Context, d diagram.Diagram, o diagram.Options) (int, error) {
 			out, err := terminal.Render(ctx, d, terminal.Options{Layout: o})
 			return len(out.Lines) + len(out.Nodes), err
