@@ -79,7 +79,7 @@ const (
 )
 
 // guide marks the cells where a search may bend into a line: beside boxes, texts and other links. A path
-// that bends elsewhere can slide to one of these lines without a higher cost.
+// that bends elsewhere can nearly always slide to one of these lines without a higher cost.
 type guide uint8
 
 const (
