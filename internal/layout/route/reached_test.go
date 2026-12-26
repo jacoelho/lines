@@ -147,7 +147,9 @@ func TestReachedTraceAfterRoundWrap(t *testing.T) {
 		{r.at(3, 5), flatThrough},
 		{r.at(2, 5), arm(right)},
 	}
-	if got := r.trace(last); !slices.Equal(got, want) {
-		t.Fatalf("trace = %v, want %v", got, want)
+	for _, previous := range [][]step{nil, make([]step, len(want)+1)} {
+		if got := r.trace(last, previous); !slices.Equal(got, want) {
+			t.Fatalf("trace = %v, want %v", got, want)
+		}
 	}
 }

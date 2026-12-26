@@ -55,7 +55,7 @@ const (
 )
 
 func (h heading) opposite() heading { return (h + 2) % headings }
-func (h heading) flat() bool        { return h == right || h == left }
+func (h heading) flat() bool        { return h&1 == 0 }
 
 // arms is the set of directions in which a link leaves a cell.
 type arms uint8
@@ -89,9 +89,10 @@ const (
 
 // visit records that a link uses a cell. Visits of one cell form a list.
 type visit struct {
-	link graph.LinkIndex
-	arms arms
-	next int32
+	link       graph.LinkIndex
+	arms       arms
+	besideSign bool
+	next       int32
 }
 
 const noVisit int32 = -1
@@ -140,11 +141,12 @@ type router struct {
 	free  int32
 	paths [][]step // by LinkIndex
 
-	best    []cost    // by state
-	reached []reached // by state, the predecessor and search round
-	round   reached
-	queue   queue
-	open    []bool // by ItemIndex, the containers that the current search may cross
+	best       []cost    // by state
+	reached    []reached // by state, the predecessor and search round
+	round      reached
+	queue      queue
+	doorBuffer [2][]door // by endRole
+	open       []bool    // by ItemIndex, the containers that the current search may cross
 	// patience is the number of states after which a search prefers states near its goal, and may then
 	// miss the cheapest path.
 	patience int
@@ -164,7 +166,7 @@ type state int32
 
 func stateOf(c cell, h heading) state { return state(c)*state(headings) + state(h) }
 func (s state) split() (cell, heading) {
-	return cell(s / state(headings)), heading(s % state(headings))
+	return cell(uint32(s) / uint32(headings)), heading(uint32(s) % uint32(headings))
 }
 
 const noState state = -1
@@ -268,6 +270,7 @@ type queue struct {
 	waiting []waiting
 	free    slot
 	far     heap
+	pending []state // scratch for reprioritisation
 }
 
 // slot is an index in the waiting entries plus one, so that zero ends a list.
@@ -304,23 +307,29 @@ func (q *queue) push(estimate cost, s state) {
 	}
 }
 
+func (q *queue) grow(bucket int) {
+	span := max(minSpan, len(q.buckets))
+	for span <= bucket {
+		span *= 2
+	}
+	q.buckets = append(q.buckets, make([]slot, span-len(q.buckets))...)
+	q.filled = append(q.filled, make([]uint64, span/64-len(q.filled))...)
+}
+
 func (q *queue) wait(bucket int, s state) {
 	if bucket >= len(q.buckets) {
-		span := max(minSpan, len(q.buckets))
-		for span <= bucket {
-			span *= 2
-		}
-		q.buckets = append(q.buckets, make([]slot, span-len(q.buckets))...)
-		q.filled = append(q.filled, make([]uint64, span/64-len(q.filled))...)
+		q.grow(bucket)
 	}
+	old := q.buckets[bucket]
 	i := q.free
 	if i == 0 {
-		q.waiting = append(q.waiting, waiting{})
+		q.waiting = append(q.waiting, waiting{s, old})
 		i = slot(len(q.waiting))
 	} else {
-		q.free = q.waiting[i-1].next
+		v := &q.waiting[i-1]
+		q.free = v.next
+		*v = waiting{s, old}
 	}
-	q.waiting[i-1] = waiting{s, q.buckets[bucket]}
 	q.buckets[bucket] = i
 	q.filled[bucket/64] |= 1 << (bucket % 64)
 }
@@ -350,12 +359,16 @@ func (q *queue) advance() {
 		bucket := w*64 + bits.TrailingZeros64(q.filled[w])
 		q.filled[w] &= q.filled[w] - 1
 		q.limit = q.base + cost(bucket)
+		ready := q.ready
 		last := slot(0)
 		for i := q.buckets[bucket]; i != 0; i = q.waiting[i-1].next {
-			q.ready = append(q.ready, q.waiting[i-1].state)
+			ready = append(ready, q.waiting[i-1].state)
 			last = i
 		}
-		slices.Sort(q.ready)
+		q.ready = ready
+		if len(ready) > 1 {
+			slices.Sort(ready)
+		}
 		q.waiting[last-1].next = q.free
 		q.free = q.buckets[bucket]
 		q.buckets[bucket] = 0
@@ -370,8 +383,9 @@ func (q *queue) advance() {
 	q.advance()
 }
 
+// The result survives reset and pushes, until the next call to unordered.
 func (q *queue) unordered() []state {
-	states := make([]state, 0, q.size)
+	states := slices.Grow(q.pending[:0], q.size)
 	states = append(states, q.ready[q.readyAt:]...)
 	for _, e := range q.front {
 		states = append(states, e.state())
@@ -386,16 +400,19 @@ func (q *queue) unordered() []state {
 			}
 		}
 	}
+	q.pending = states
 	return states
 }
 
 type way struct {
-	dx, dy    int
-	delta     cell
-	stride    cost
-	along     wall
-	through   arms
-	bendsInto guide
+	dx, dy      int
+	limit, near int
+	wide        uint
+	delta       cell
+	stride      cost
+	along       wall
+	through     arms
+	bendsInto   guide
 }
 
 // Result holds the points of each link and the rectangles of its texts, by LinkIndex.
@@ -436,6 +453,7 @@ func Reroute(
 // steps is the inverse of corners. It returns nil for a line that leaves the grid.
 func (r *router) steps(points []graph.Point) []step {
 	var path []step
+	var before graph.Point
 	for i, q := range points {
 		x, y := r.column(q.X), r.row(q.Y)
 		if q.X < r.origin.X || q.Y < r.origin.Y || x >= r.columns || y >= r.rows {
@@ -444,10 +462,11 @@ func (r *router) steps(points []graph.Point) []step {
 		to := r.at(x, y)
 		if i == 0 {
 			path = append(path, step{at: to})
+			before = q
 			continue
 		}
 		h := right
-		switch before := points[i-1]; {
+		switch {
 		case q.X < before.X:
 			h = left
 		case q.Y > before.Y:
@@ -455,6 +474,7 @@ func (r *router) steps(points []graph.Point) []step {
 		case q.Y < before.Y:
 			h = up
 		}
+		before = q
 		for last := len(path) - 1; path[last].at != to; last++ {
 			path[last].arms |= arm(h)
 			path = append(path, step{path[last].at + r.delta[h], arm(h.opposite())})
@@ -473,7 +493,7 @@ func (r *router) settle() (Result, error) {
 	p, rects := r.p, r.rects
 	stays := make([]bool, len(p.Links)) // although others are in its way
 	for i, path := range r.paths {
-		stays[i] = path != nil && r.disturbed(graph.LinkIndex(i))
+		stays[i] = len(path) != 0 && r.disturbed(graph.LinkIndex(i))
 	}
 	order := make([]graph.LinkIndex, len(p.Links))
 	length := make([]int, len(p.Links))
@@ -485,7 +505,7 @@ func (r *router) settle() (Result, error) {
 	slices.SortStableFunc(order, func(a, b graph.LinkIndex) int { return cmp.Compare(length[a], length[b]) })
 	for _, looped := range []bool{true, false} {
 		for _, i := range order {
-			if r.paths[i] != nil || (p.Links[i].From == p.Links[i].To) != looped {
+			if len(r.paths[i]) != 0 || (p.Links[i].From == p.Links[i].To) != looped {
 				continue
 			}
 			if err := r.draw(i); err != nil {
@@ -708,7 +728,7 @@ func (r *router) column(x int) int { return (x - r.origin.X) / r.grid.X }
 func (r *router) row(y int) int    { return (y - r.origin.Y) / r.grid.Y }
 func (r *router) at(x, y int) cell { return cell(y*r.columns + x) }
 func (r *router) place(c cell) (x, y int) {
-	return int(c) % r.columns, int(c) / r.columns
+	return int(uint32(c) % uint32(r.columns)), int(uint32(c) / uint32(r.columns))
 }
 func (r *router) point(c cell) graph.Point {
 	x, y := r.place(c)
@@ -753,6 +773,7 @@ const (
 
 var sides = map[diagram.Direction]heading{diagram.Right: right, diagram.Down: down, diagram.Left: left, diagram.Up: up}
 
+// The doors belong to the router until the next call with the same role.
 func (r *router) doors(l graph.LinkIndex, end, other graph.ItemIndex, role endRole) []door {
 	b := r.rects[end]
 	inward := r.p.Ancestor(end, other)
@@ -797,7 +818,7 @@ func (r *router) doors(l graph.LinkIndex, end, other graph.ItemIndex, role endRo
 	}
 	fromX, toX := min(x0+1, midX), max(lastX, midX)
 	fromY, toY := min(y0+1, midY), max(lastY, midY)
-	found := make([]door, 0, 2*(toX-fromX+1)+2*(toY-fromY+1))
+	found := slices.Grow(r.doorBuffer[role][:0], 2*(toX-fromX+1)+2*(toY-fromY+1))
 	add := func(side heading, x, y, off int) {
 		c, step, once := r.at(x, y), offCentre, cost(0)
 		switch {
@@ -825,11 +846,12 @@ func (r *router) doors(l graph.LinkIndex, end, other graph.ItemIndex, role endRo
 		add(left, x0, y, y-midY)
 		add(right, x1, y, y-midY)
 	}
+	r.doorBuffer[role] = found
 	return found
 }
 
 func (r *router) commonEnd(a, b graph.LinkIndex) bool {
-	p, q := r.p.Links[a], r.p.Links[b]
+	p, q := &r.p.Links[a], &r.p.Links[b]
 	return p.From == q.From || p.From == q.To || p.To == q.From || p.To == q.To
 }
 
@@ -841,19 +863,26 @@ func (r *router) meet(l graph.LinkIndex, c cell, mine arms) cost {
 		if other.link == l {
 			continue
 		}
-		over := mine == flatThrough && other.arms == steepThrough || mine == steepThrough && other.arms == flatThrough
-		switch {
-		case over && r.commonEnd(l, other.link):
-			total += siblingCost
-		case over:
-			total += crossCost
-		case mine&other.arms != 0:
-			total += shareCost
-		default:
-			total += touchCost
-		}
+		total += r.contact(l, mine, other)
 	}
 	return total
+}
+
+func (r *router) contact(l graph.LinkIndex, mine arms, other visit) cost {
+	if mine&other.arms == 0 && mine.straight() && other.arms.straight() {
+		if r.commonEnd(l, other.link) {
+			return siblingCost
+		}
+		return crossCost
+	}
+	return alongside(mine, other.arms)
+}
+
+func alongside(mine, other arms) cost {
+	if mine&other != 0 {
+		return shareCost
+	}
+	return touchCost
 }
 
 // bundles returns, for each link, the bundle it belongs to, or nil.
@@ -975,12 +1004,19 @@ func (r *router) draw(l graph.LinkIndex) error {
 	// to the box, and the door.
 	haste := cost(1)
 	ahead := func(x, y int, h heading) cost {
-		aside, below := max(0, x0-x, x-x1), max(0, y0-y, y-y1)
-		if inward || aside == 0 && below == 0 {
+		if inward {
 			return 0
 		}
+		aside, below := max(0, x0-x, x-x1), max(0, y0-y, y-y1)
 		least := r.stepX*cost(aside) + r.stepY*cost(below)
-		if h.flat() && below > 0 || !h.flat() && aside > 0 {
+		if aside|below == 0 {
+			return 0
+		}
+		across := aside
+		if h.flat() {
+			across = below
+		}
+		if across != 0 {
 			least += bendCost
 		}
 		return least*haste + entrance
@@ -992,10 +1028,22 @@ func (r *router) draw(l graph.LinkIndex) error {
 	}
 
 	ways := [headings]way{
-		right: {dx: 1, delta: r.delta[right], stride: r.stepX, along: flatWall, through: flatThrough, bendsInto: steepGuide},
-		down:  {dy: 1, delta: r.delta[down], stride: r.stepY, along: steepWall, through: steepThrough, bendsInto: flatGuide},
-		left:  {dx: -1, delta: r.delta[left], stride: r.stepX, along: flatWall, through: flatThrough, bendsInto: steepGuide},
-		up:    {dy: -1, delta: r.delta[up], stride: r.stepY, along: steepWall, through: steepThrough, bendsInto: flatGuide},
+		right: {
+			dx: 1, limit: r.columns - 1, near: x0, wide: uint(x1 - x0),
+			delta: r.delta[right], stride: r.stepX, along: flatWall, through: flatThrough, bendsInto: steepGuide,
+		},
+		down: {
+			dy: 1, limit: r.rows - 1, near: y0, wide: uint(y1 - y0),
+			delta: r.delta[down], stride: r.stepY, along: steepWall, through: steepThrough, bendsInto: flatGuide,
+		},
+		left: {
+			dx: -1, limit: 0, near: -x1, wide: uint(x1 - x0),
+			delta: r.delta[left], stride: r.stepX, along: flatWall, through: flatThrough, bendsInto: steepGuide,
+		},
+		up: {
+			dy: -1, limit: 0, near: -y1, wide: uint(y1 - y0),
+			delta: r.delta[up], stride: r.stepY, along: steepWall, through: steepThrough, bendsInto: flatGuide,
+		},
 	}
 	r.nextRound()
 	starts := r.doors(l, link.From, link.To, leaving)
@@ -1044,71 +1092,83 @@ func (r *router) draw(l graph.LinkIndex) error {
 		begins := r.reached[s].from() == noState
 		if r.cells[c].owner == link.To && !begins {
 			if _, ok := r.goal(goals, c, h); ok {
-				r.record(l, r.trace(s))
+				r.record(l, r.trace(s, r.paths[l]))
 				return nil
 			}
 		}
-		for _, turn := range [3]heading{h, (h + 1) % headings, (h + 3) % headings} {
-			bends := turn != h
+		cw, ccw := (h+1)%headings, (h+3)%headings
+		bend := d + bendCost
+		if r.cells[c].walls != 0 {
+			bend += wallCost
+		}
+		depart := [3]cost{d, bend, bend}
+		if r.cells[c].visits != noVisit && !begins {
+			in := arm(h.opposite())
+			for v := r.cells[c].visits; v != noVisit; v = r.pool[v].next {
+				other := r.pool[v]
+				if other.link == l {
+					continue
+				}
+				depart[0] += r.contact(l, in|arm(h), other)
+				depart[1] += alongside(in|arm(cw), other.arms)
+				depart[2] += alongside(in|arm(ccw), other.arms)
+			}
+		}
+		for j, turn := range [3]heading{h, cw, ccw} {
+			bends := j != 0
 			if bends && begins {
-				continue
+				break
 			}
 			way := &ways[turn]
-			next := d
-			if !begins && r.cells[c].visits != noVisit {
-				next += r.meet(l, c, arm(h.opposite())|arm(turn))
-			}
-			if bends {
-				next += bendCost
-				if r.cells[c].walls != 0 {
-					next += wallCost
-				}
-			}
-			// The target lies beside the path from step near to step near+wide.
-			room, near, wide := r.rows-1-y, y0-y, uint(y1-y0)
-			switch turn {
-			case right:
-				room, near, wide = r.columns-1-x, x0-x, uint(x1-x0)
-			case left:
-				room, near, wide = x, x-x1, uint(x1-x0)
-			case up:
-				room, near = y, y-y1
-			}
+			next := depart[j]
+			// Project onto the direction of travel so each step increases position by one.
+			position := x*way.dx + y*way.dy
+			room, near := way.limit-position, way.near-position
 			here := &r.cells[c]
 			for at, k := c, 1; k <= room; k++ {
 				to := at + way.delta
 				there := &r.cells[to]
-				g, arrives := door{}, false
-				o := there.owner
-				if o == link.To {
-					g, arrives = r.goal(goals, to, turn)
-				}
-				if !arrives && o != graph.NoItem && !r.open[o] {
-					break
-				}
-				if at != c && here.visits != noVisit {
-					next += r.meet(l, at, way.through)
-				}
 				next += way.stride
-				if here.walls&there.walls&way.along != 0 && here.owner == o {
-					next += wallCost
+				arrives := false
+				if o := there.owner; o != graph.NoItem {
+					if o == link.To {
+						var g door
+						g, arrives = r.goal(goals, to, turn)
+						if arrives {
+							next += g.extra
+							if bends && at == c {
+								next += stubCost
+							}
+						}
+					}
+					if !arrives && !r.open[o] {
+						break
+					}
+					if here.walls&there.walls&way.along != 0 && here.owner == o {
+						next += wallCost
+					}
 				}
 				if w := there.text; w != noText && w != textOf(l) {
 					next += textCost
 				}
-				if arrives {
-					next += g.extra
-					if bends && at == c {
-						next += stubCost
-					}
-				} else if there.near > 0 {
+				if there.near > 0 && !arrives {
 					next += nearCost
 				}
-				if facing := uint(k-near) <= wide; arrives || facing || there.guides&way.bendsInto != 0 {
-					if there := stateOf(to, turn); r.improve(there, s, next) {
-						r.queue.push(next+ahead(x+k*way.dx, y+k*way.dy, turn), there)
+				dest := stateOf(to, turn)
+				// Unowned cells can reject a more expensive scan even between
+				// stops. A door in an owned cell can also be a starting state.
+				openCell := there.owner == graph.NoItem
+				if openCell && !r.improve(dest, s, next) {
+					break
+				}
+				if arrives || there.guides&way.bendsInto != 0 || uint(k-near) <= way.wide {
+					if openCell || r.improve(dest, s, next) {
+						r.queue.push(next+ahead(x+k*way.dx, y+k*way.dy, turn), dest)
 					}
 					break
+				}
+				if there.visits != noVisit {
+					next += r.meet(l, to, way.through)
 				}
 				at, here = to, there
 			}
@@ -1128,8 +1188,8 @@ func (r *router) improve(s, from state, d cost) bool {
 	return true
 }
 
-func (r *router) trace(s state) []step {
-	var path []step
+func (r *router) trace(s state, reuse []step) []step {
+	path := reuse[:0]
 	var after arms
 	for s != noState {
 		c, h := s.split()
@@ -1236,7 +1296,8 @@ func (r *router) record(l graph.LinkIndex, path []step) {
 		}
 		start = i
 	}
-	for _, s := range path {
+	link := &r.p.Links[l]
+	for i, s := range path {
 		v := r.free
 		if v == noVisit {
 			r.pool = append(r.pool, visit{})
@@ -1244,7 +1305,10 @@ func (r *router) record(l graph.LinkIndex, path []step) {
 		} else {
 			r.free = r.pool[v].next
 		}
-		r.pool[v] = visit{l, s.arms, r.cells[s.at].visits}
+		r.pool[v] = visit{
+			link: l, arms: s.arms, next: r.cells[s.at].visits,
+			besideSign: r.besideSign(i, link.TailSize.Height) || r.besideSign(len(path)-1-i, link.HeadSize.Height),
+		}
 		r.cells[s.at].visits = v
 	}
 }
@@ -1260,7 +1324,7 @@ func (r *router) remove(l graph.LinkIndex) {
 		r.pool[v].next = r.free
 		r.free = v
 	}
-	r.paths[l] = nil
+	r.paths[l] = r.paths[l][:0]
 }
 
 func (r *router) disturbed(l graph.LinkIndex) bool {

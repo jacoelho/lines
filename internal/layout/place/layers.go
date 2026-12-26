@@ -101,7 +101,7 @@ func (pl *placer) inLayers(f frame, p part, towards pull) (settled, error) {
 		}
 	}
 
-	ly := &layering{f: f}
+	ly := &layering{f: f, v: make([]vertex, 0, len(p.items)+crossed)}
 	for i, item := range p.items {
 		_, width := f.split(pl.size[item])
 		port := graph.Port(width, f.pitchAcross)

@@ -75,16 +75,19 @@ func (r *router) textPlace(l graph.LinkIndex, tag graph.Tag) graph.Rect {
 	}
 	var best graph.Rect
 	least := unreached
-	try := func(rect graph.Rect, extra cost) {
-		if extra >= least {
-			return
-		}
-		if total := extra + r.textCost(l, tag, rect); total < least {
-			best, least = rect, total
-		}
-	}
+	bestStep := -1
 	w, h := tag.Size.Width, tag.Size.Height
-	for i, s := range path {
+	tryStep := func(i int) {
+		better := func(c cost) bool { return c < least || c == least && i < bestStep }
+		try := func(rect graph.Rect, extra cost) {
+			if !better(extra) {
+				return
+			}
+			if total := extra + r.textCost(l, tag, rect); better(total) {
+				best, least, bestStep = rect, total, i
+			}
+		}
+		s := path[i]
 		p := r.point(s.at)
 		away := awayCost * cost(max(i-wanted, wanted-i))
 		if s.arms.straight() && tag.At == graph.Middle && !loop {
@@ -110,6 +113,21 @@ func (r *router) textPlace(l graph.LinkIndex, tag graph.Tag) graph.Rect {
 				try(graph.Rect{X: x, Y: p.Y - dy + 1 - h, Width: w, Height: h}, away+besideCost)
 				try(graph.Rect{X: x, Y: p.Y + dy, Width: w, Height: h}, away+besideCost+1)
 			}
+		}
+	}
+	// Start near the desired step for a low upper bound. Equal costs still prefer
+	// the earliest path step, then the first candidate tried at that step.
+	first := min(max(wanted, 0), len(path)-1)
+	tryStep(first)
+	for distance := 1; distance <= max(first, len(path)-1-first); distance++ {
+		if awayCost*cost(distance) > least {
+			break
+		}
+		if left := first - distance; left >= 0 {
+			tryStep(left)
+		}
+		if right := first + distance; right < len(path) {
+			tryStep(right)
 		}
 	}
 	return best
@@ -178,18 +196,37 @@ func (r *router) textCost(l graph.LinkIndex, tag graph.Tag, rect graph.Rect) cos
 	if tag.At != graph.Middle || loop {
 		return total
 	}
-	// The line should stay visible at both ends of the text, beside the signs and bends.
-	path := r.paths[l]
-	for i, s := range path {
-		p := r.point(s.at)
-		if !s.arms.straight() && p.X >= rect.X-r.grid.X && p.X <= rect.Right()+r.grid.X && p.Y >= rect.Y-r.grid.Y && p.Y <= rect.Bottom()+r.grid.Y {
-			total += coverCost
-		}
-		if !r.besideSign(i, link.TailSize.Height) && !r.besideSign(len(path)-1-i, link.HeadSize.Height) {
-			continue
-		}
-		if p.X >= rect.X && p.X <= rect.Right() && p.Y >= rect.Y && p.Y <= rect.Bottom() {
-			total += coverCost
+	return total + r.clearanceCost(l, rect)
+}
+
+// clearanceCost counts bends within one grid step and sign points inside the closed rectangle.
+func (r *router) clearanceCost(l graph.LinkIndex, rect graph.Rect) cost {
+	span := func(low, high, origin, pitch, count int) (int, int) {
+		first := max(0, (low-origin-1)/pitch)
+		end := min(count, (high-origin+2*pitch)/pitch)
+		return first, end
+	}
+	x0, x1 := span(rect.X, rect.Right(), r.origin.X, r.grid.X, r.columns)
+	y0, y1 := span(rect.Y, rect.Bottom(), r.origin.Y, r.grid.Y, r.rows)
+	total := cost(0)
+	for y := y0; y < y1; y++ {
+		for x := x0; x < x1; x++ {
+			c := r.at(x, y)
+			for v := r.cells[c].visits; v != noVisit; v = r.pool[v].next {
+				own := r.pool[v]
+				if own.link != l {
+					continue
+				}
+				if !own.arms.straight() {
+					total += coverCost
+				}
+				if own.besideSign {
+					p := r.point(c)
+					if p.X >= rect.X && p.X <= rect.Right() && p.Y >= rect.Y && p.Y <= rect.Bottom() {
+						total += coverCost
+					}
+				}
+			}
 		}
 	}
 	return total
