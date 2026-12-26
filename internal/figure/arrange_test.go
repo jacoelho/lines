@@ -202,7 +202,7 @@ func TestLinesMeetCurvedShapesWhereTheirOutlineIsNotSlanted(t *testing.T) {
 
 func TestLineThatBendsMeetsTheMiddleOfASide(t *testing.T) {
 	s := arrange(t, "flowchart LR\n  stock{In stock?} -->|yes| ship[Shipping]\n  stock -->|no| wait[Back order]\n  ship -.->|parcel| user([Customer])\n  user --> stock")
-	rects := rectsByID(s)
+	rects := s.Nodes()
 	const step = 6
 	bent := 0
 	for _, l := range s.Lines {
@@ -241,7 +241,7 @@ func TestBoxesStretchSoThatLinesRunStraight(t *testing.T) {
 
 func TestStretchedBoxesEndLevelWithTheirNeighbours(t *testing.T) {
 	s := arrange(t, "flowchart RL\n  start[Start] --> left[One] --> stop[End]\n  start --> right[Two] --> stop")
-	rects := rectsByID(s)
+	rects := s.Nodes()
 	left, right := rects["left"], rects["right"]
 	top, bottom := min(left.Y, right.Y), max(left.Y+left.Height, right.Y+right.Height)
 	for _, id := range []string{"start", "stop"} {
@@ -280,7 +280,7 @@ func TestDiamondsKeepTheirProportions(t *testing.T) {
 }
 
 func TestBoxesThatDoNotEndLevelStaySmall(t *testing.T) {
-	rects := rectsByID(arrange(t, webShop))
+	rects := arrange(t, webShop).Nodes()
 	if orders, shop := rects["orders"], rects["shop"]; 2*orders.Height > 3*shop.Height {
 		t.Errorf("Orders is %d high beside a box of the same text height that is %d high", orders.Height, shop.Height)
 	}
@@ -290,7 +290,7 @@ func TestTablesKeepTheirRowsAtTheLeft(t *testing.T) {
 	const padding = 24
 	s := arrange(t, "classDiagram\n  direction TB\n  class a {\n    +m\n  }\n  class b {\n    +m\n    +n\n  }\n  class c {\n    +m\n  }\n"+
 		"  class d {\n    +m\n    +n\n    +o\n    +p\n  }\n  b --> c\n  a --> b\n  a --> b\n  d --> b\n  c --> b")
-	rects := rectsByID(s)
+	rects := s.Nodes()
 	for _, x := range s.Texts {
 		if r := rects[x.Owner]; x.Role == diagram.MemberText && x.Rect.X > r.X+padding {
 			t.Errorf("a row of %s starts at %d, and its table at %d", x.Owner, x.Rect.X, r.X)
@@ -372,12 +372,4 @@ func crossing(a, b []diagram.Point) (diagram.Point, bool) {
 		}
 	}
 	return diagram.Point{}, false
-}
-
-func rectsByID(s diagram.Scene) map[string]diagram.Rect {
-	rects := make(map[string]diagram.Rect, len(s.Boxes))
-	for _, b := range s.Boxes {
-		rects[b.ID] = b.Rect
-	}
-	return rects
 }

@@ -198,5 +198,5 @@ func (c *canvas) area(loops []loop, p outline.Paint) {
 		}
 		pen.ClosePath()
 	}
-	pen.Draw(c.image, r, source(p), image.Point{})
+	pen.Draw(c.image, r, c.source(p), image.Point{})
 }

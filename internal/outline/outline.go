@@ -1,8 +1,9 @@
 // Package outline turns a scene into curves and texts with colours, once for SVG and PNG, so that both show the
-// same picture.
+// same picture. An output can replace the colours of the theme.
 package outline
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"slices"
@@ -21,28 +22,46 @@ var Gap = diagram.Size{Width: 24, Height: 24}
 
 const lineWidth = 1.5
 
+// Name is that of a colour of the theme.
+type Name string
+
+// The colours of the theme.
+const (
+	Background      Name = "background"
+	NodeFill        Name = "node-fill"
+	NodeStroke      Name = "node-stroke"
+	ContainerFill   Name = "container-fill"
+	ContainerStroke Name = "container-stroke"
+	HeaderFill      Name = "header-fill"
+	RowFill         Name = "row-fill"
+	NoteFill        Name = "note-fill"
+	LineColor       Name = "line"
+	TextColor       Name = "text"
+	MutedText       Name = "text-muted"
+)
+
 // Paint is a colour of the theme by name, a fixed colour, or nothing.
 type Paint struct {
-	Theme string
+	Theme Name
 	Fixed diagram.Color
 }
 
 // Theme holds the built-in value of each colour of the theme.
-var Theme = map[string]diagram.Color{
-	"background":       diagram.RGB(0xff, 0xff, 0xff),
-	"node-fill":        diagram.RGB(0xf4, 0xf6, 0xfb),
-	"node-stroke":      diagram.RGB(0x4a, 0x5a, 0x7a),
-	"container-fill":   diagram.RGB(0xfb, 0xfb, 0xfd),
-	"container-stroke": diagram.RGB(0xb4, 0xbd, 0xcf),
-	"header-fill":      diagram.RGB(0xe2, 0xe8, 0xf4),
-	"row-fill":         diagram.RGB(0xff, 0xff, 0xff),
-	"note-fill":        diagram.RGB(0xff, 0xf8, 0xdc),
-	"line":             diagram.RGB(0x4a, 0x5a, 0x7a),
-	"text":             diagram.RGB(0x1c, 0x23, 0x33),
-	"text-muted":       diagram.RGB(0x55, 0x60, 0x75),
+var Theme = map[Name]diagram.Color{
+	Background:      diagram.RGB(0xff, 0xff, 0xff),
+	NodeFill:        diagram.RGB(0xf4, 0xf6, 0xfb),
+	NodeStroke:      diagram.RGB(0x4a, 0x5a, 0x7a),
+	ContainerFill:   diagram.RGB(0xfb, 0xfb, 0xfd),
+	ContainerStroke: diagram.RGB(0xb4, 0xbd, 0xcf),
+	HeaderFill:      diagram.RGB(0xe2, 0xe8, 0xf4),
+	RowFill:         diagram.RGB(0xff, 0xff, 0xff),
+	NoteFill:        diagram.RGB(0xff, 0xf8, 0xdc),
+	LineColor:       diagram.RGB(0x4a, 0x5a, 0x7a),
+	TextColor:       diagram.RGB(0x1c, 0x23, 0x33),
+	MutedText:       diagram.RGB(0x55, 0x60, 0x75),
 }
 
-func theme(name string) Paint { return Paint{Theme: name} }
+func theme(name Name) Paint { return Paint{Theme: name} }
 
 // None reports whether p paints nothing.
 func (p Paint) None() bool {
@@ -58,12 +77,12 @@ func (p Paint) or(c diagram.Color) Paint {
 	return p
 }
 
-// Color returns the colour with which p is drawn.
-func (p Paint) Color() diagram.Color {
-	if p.Theme != "" {
-		return Theme[p.Theme]
+// Color returns the colour with which p is drawn. A colour that theme sets replaces the built-in one of that name.
+func (p Paint) Color(theme map[Name]diagram.Color) diagram.Color {
+	if p.Theme == "" {
+		return p.Fixed
 	}
-	return p.Fixed
+	return cmp.Or(theme[p.Theme], Theme[p.Theme])
 }
 
 // Mark is one filled and stroked outline. A rectangle has Rect set and no path.
@@ -132,9 +151,9 @@ func Draw(s diagram.Scene, t *typeface.Typeface) (Picture, error) {
 		if err != nil {
 			return Picture{}, err
 		}
-		texts[text.Owner] = append(texts[text.Owner], placedText{move(text.Rect), found})
+		texts[text.Owner] = append(texts[text.Owner], placedText{Place(text.Rect), found})
 		if text.Role == diagram.EdgeText && isLine[text.Owner] {
-			r := move(text.Rect)
+			r := Place(text.Rect)
 			covers[text.Owner] = append(covers[text.Owner], Mark{
 				Path: roundedRect(diagram.Rect{X: r.X - 3, Y: r.Y, Width: r.Width + 6, Height: r.Height}, 3), Fill: ground(s.Boxes, text.Rect),
 			})
@@ -162,7 +181,7 @@ func Draw(s diagram.Scene, t *typeface.Typeface) (Picture, error) {
 	}
 	var above []Element
 	for _, b := range s.Boxes {
-		b.Rect = move(b.Rect)
+		b.Rect = Place(b.Rect)
 		boxes[b.ID] = b
 		e := Element{ID: b.ID, Marks: append(boxMarks(b), bandMarks(b)...), Texts: takeInside(b)}
 		if b.Shape == diagram.Container || b.Shape == diagram.Bar {
@@ -198,11 +217,11 @@ func Draw(s diagram.Scene, t *typeface.Typeface) (Picture, error) {
 
 // ground returns the colour behind a rectangle, which is that of the smallest container around it.
 func ground(boxes []diagram.Box, r diagram.Rect) Paint {
-	paint, least := theme("background"), math.MaxInt
+	paint, least := theme(Background), math.MaxInt
 	for _, b := range boxes {
 		in := b.Rect.X <= r.X && r.X+r.Width <= b.Rect.X+b.Rect.Width && b.Rect.Y <= r.Y && r.Y+r.Height <= b.Rect.Y+b.Rect.Height
 		if area := b.Rect.Width * b.Rect.Height; b.Shape == diagram.Container && in && area <= least {
-			paint, least = theme("container-fill").or(b.Style.Fill), area
+			paint, least = theme(ContainerFill).or(b.Style.Fill), area
 		}
 	}
 	return paint
@@ -213,7 +232,8 @@ type placedText struct {
 	lines []Line
 }
 
-func move(r diagram.Rect) diagram.Rect {
+// Place returns where a rectangle of a scene is in the picture of that scene.
+func Place(r diagram.Rect) diagram.Rect {
 	r.X += Margin
 	r.Y += Margin
 	return r
@@ -221,10 +241,10 @@ func move(r diagram.Rect) diagram.Rect {
 
 func textLines(text diagram.Text, t *typeface.Typeface) ([]Line, error) {
 	style := typeface.StyleOf(text.Role)
-	r := move(text.Rect)
-	paint := theme("text")
+	r := Place(text.Rect)
+	paint := theme(TextColor)
 	if text.Role == diagram.EdgeText || text.Role == diagram.MutedText {
-		paint = theme("text-muted")
+		paint = theme(MutedText)
 	}
 	var written []Line
 	for i, content := range text.Lines {
@@ -248,7 +268,7 @@ func boxMarks(b diagram.Box) []Mark {
 	r := b.Rect
 	x0, y0, x1, y1 := edges(r)
 	w, h := x1-x0, y1-y0
-	fill, stroke := theme("node-fill").or(b.Style.Fill), theme("node-stroke").or(b.Style.Stroke)
+	fill, stroke := theme(NodeFill).or(b.Style.Fill), theme(NodeStroke).or(b.Style.Stroke)
 	shape := func(p Path) []Mark { return []Mark{{Path: p, Fill: fill, Stroke: stroke, Width: lineWidth}} }
 	switch b.Shape {
 	case diagram.Rounded:
@@ -274,17 +294,17 @@ func boxMarks(b diagram.Box) []Mark {
 		s := h / 4
 		return shape(polygon(Point{x0 + s, y0}, Point{x1, y0}, Point{x1 - s, y1}, Point{x0, y1}))
 	case diagram.Note:
-		return []Mark{{Rect: &r, Fill: theme("note-fill").or(b.Style.Fill), Stroke: theme("container-stroke").or(b.Style.Stroke), Width: 1}}
+		return []Mark{{Rect: &r, Fill: theme(NoteFill).or(b.Style.Fill), Stroke: theme(ContainerStroke).or(b.Style.Stroke), Width: 1}}
 	case diagram.Container:
-		m := Mark{Rect: &r, Fill: theme("container-fill").or(b.Style.Fill), Stroke: theme("container-stroke").or(b.Style.Stroke), Width: 1}
+		m := Mark{Rect: &r, Fill: theme(ContainerFill).or(b.Style.Fill), Stroke: theme(ContainerStroke).or(b.Style.Stroke), Width: 1}
 		return []Mark{m}
 	case diagram.Bar:
-		return []Mark{{Rect: &r, Fill: theme("node-stroke").or(b.Style.Fill)}}
+		return []Mark{{Rect: &r, Fill: theme(NodeStroke).or(b.Style.Fill)}}
 	case diagram.StartDot:
-		return []Mark{{Path: ellipse(centre(r), w/2, h/2), Fill: theme("node-stroke").or(b.Style.Fill)}}
+		return []Mark{{Path: ellipse(centre(r), w/2, h/2), Fill: theme(NodeStroke).or(b.Style.Fill)}}
 	case diagram.EndDot:
 		return []Mark{
-			{Path: ellipse(centre(r), w/2-1, h/2-1), Fill: theme("background"), Stroke: stroke, Width: lineWidth},
+			{Path: ellipse(centre(r), w/2-1, h/2-1), Fill: theme(Background), Stroke: stroke, Width: lineWidth},
 			{Path: ellipse(centre(r), w/4, h/4), Fill: stroke},
 		}
 	}
@@ -309,17 +329,17 @@ func bandMarks(b diagram.Box) []Mark {
 		case diagram.HeaderBand:
 			if !filled {
 				marks = append(marks,
-					strip(inset, bottom-inset, theme("header-fill")),
-					strip(bottom, b.Rect.Height-bottom-inset, theme("row-fill")))
+					strip(inset, bottom-inset, theme(HeaderFill)),
+					strip(bottom, b.Rect.Height-bottom-inset, theme(RowFill)))
 			}
 			y := float64(b.Rect.Y + bottom)
 			marks = append(marks, Mark{
 				Path:   polyline(Point{float64(b.Rect.X), y}, Point{float64(b.Rect.X + b.Rect.Width), y}),
-				Stroke: theme("node-stroke").or(b.Style.Stroke), Width: 1,
+				Stroke: theme(NodeStroke).or(b.Style.Stroke), Width: 1,
 			})
 		case diagram.StripeBand:
 			if !filled {
-				marks = append(marks, strip(band.Top, min(band.Height, b.Rect.Height-inset-band.Top), theme("node-fill")))
+				marks = append(marks, strip(band.Top, min(band.Height, b.Rect.Height-inset-band.Top), theme(NodeFill)))
 			}
 		}
 	}
@@ -416,7 +436,7 @@ func lineMarks(l diagram.Line, boxes map[string]diagram.Box) []Mark {
 		points[i] = Point{float64(p.X + Margin), float64(p.Y + Margin)}
 	}
 	last := len(points) - 1
-	stroke := theme("line").or(l.Style.Stroke)
+	stroke := theme(LineColor).or(l.Style.Stroke)
 	unit := func(from, to Point) Point {
 		d := to.minus(from)
 		if d.length() == 0 {
@@ -487,7 +507,7 @@ func markerMarks(m diagram.Marker, tip, d Point, stroke Paint) ([]Mark, float64)
 	at := func(back, side float64) Point { return tip.along(d, -back).along(across, side) }
 	open := func(p Path) Mark { return Mark{Path: p, Stroke: stroke, Width: lineWidth} }
 	hollow := func(p Path) Mark {
-		return Mark{Path: p, Fill: theme("background"), Stroke: stroke, Width: lineWidth}
+		return Mark{Path: p, Fill: theme(Background), Stroke: stroke, Width: lineWidth}
 	}
 	bar := func(back float64) Mark { return open(polyline(at(back, -6), at(back, 6))) }
 	foot := []Mark{open(polyline(at(0, -6), at(10, 0), at(0, 6)))}

@@ -14,7 +14,7 @@ Go code ──────────────────┘   (one of five
 1. **Read.** `mermaid` turns text into a diagram value. A program that builds the value itself skips this phase.
 2. **Validate.** Each kind checks its own value once: unique IDs, known edge ends, and known shapes, line ends and other named values. A kind that uses the layout also needs a medium with a gap of at least one unit. Containers hold their nodes by value, so a cycle of containers cannot be written. Later phases trust the result.
 3. **Arrange.** The kind places its content for one *medium*, which says how large text is, how much space to leave, and how wide the drawing may be. The result is a scene.
-4. **Render.** An output turns the scene into bytes or terminal lines. It makes no layout decision.
+4. **Render.** An output turns the scene into bytes, pixels or terminal lines. It makes no layout decision.
 
 Arranging happens once per output, so the same diagram can have another arrangement in a terminal than in an image. D2 instead places in pixels and divides by the size of a cell in its text renderer, which must then repair box sizes, label widths and ports. Here a terminal scene is already in whole cells, so nothing is rounded.
 
@@ -31,7 +31,7 @@ lines/
 ├── mermaid/                text to diagram value, one file per kind
 ├── render/
 │   ├── svg/                scene to SVG
-│   ├── png/                scene to PNG
+│   ├── png/                scene to pixels and node rectangles, and to PNG
 │   └── terminal/           scene to styled lines and node rectangles
 └── internal/
     ├── validate/           checks that every kind makes, IDs of edges without one
@@ -52,7 +52,7 @@ lines/
 | `diagram/flowchart`, `class`, `state`, `entity` | What the diagram means, and how a node of that kind looks | `diagram`, `internal/figure`, `internal/layout/graph`, `internal/validate` |
 | `diagram/sequence` | The same, with positions from order alone, without seeds or a score | `diagram`, `internal/lettering`, `internal/validate` |
 | `mermaid` | Grammar and notation of text, positions in errors, the supported subset | The five kinds, `diagram`, `golang.org/x/image/colornames` |
-| `render/svg`, `png` | Encoding | `diagram`, `internal/outline`, `internal/typeface`, `golang.org/x/image` |
+| `render/svg`, `png` | Encoding, and in `png` the colours that a caller sets | `diagram`, `internal/outline`, `internal/typeface`, `golang.org/x/image` |
 | `render/terminal` | Cell width of text, box-drawing characters, colour codes | `diagram`, `golang.org/x/text/width` |
 | `internal/figure` | What the four graph kinds share: known edge ends, box contents, fitting a width, scene building | `diagram`, `internal/layout` and its `graph`, `internal/lettering`, `internal/validate` |
 | `internal/validate` | What all five kinds check, and the IDs of edges without one | `diagram` |
@@ -137,6 +137,7 @@ A seeded search is only as good as its score. Its weights have not been checked 
 | One generic graph type for all kinds, as in D2 | Sequence diagrams are not graphs, and class or entity rules would leak into every other kind |
 | D2's separate syntax tree, intermediate form and compiler | They serve imports, variables and globs, which Mermaid does not have |
 | Each Mermaid grammar inside the package of its kind | Comments, entity codes and front matter are shared, and callers who use Go values would carry the parsers |
+| A theme for SVG in Go | A page already sets the colours through the CSS variables |
 | Registering kinds or outputs at start-up, as [Pele](https://observablehq.com/@observablehq/pele) does | Hidden global state; a Go import already selects what is linked |
 | Public layout interface for other engines | There is one engine, and opening it would freeze its types |
 | Measures compared one at a time in a fixed order | One crossing less would justify any amount of area |

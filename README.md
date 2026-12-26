@@ -111,7 +111,7 @@ The Mermaid text of each image is beside it in [docs/images](docs/images).
 | Package | Result | Notes |
 | --- | --- | --- |
 | `render/svg` | SVG document | Theme colours are CSS variables that start with `--lines-`. Each node and edge has its ID in `data-id`. |
-| `render/png` | PNG image | One drawing unit becomes two pixels unless `Scale` says otherwise. |
+| `render/png` | PNG file, or pixels in memory | One drawing unit becomes two pixels unless `Scale` says otherwise. `Theme` sets the colours, for example for a dark background. `Draw` returns an `*image.RGBA` and the rectangle of each node in it. |
 | `render/terminal` | One string for each row | `Width` sets the columns to fit. ASCII characters and colour codes are optional. |
 
 Each output arranges the diagram again for its own text sizes. A terminal drawing that cannot fit `Width` keeps its natural size.
@@ -121,7 +121,7 @@ Each output arranges the diagram again for its own text sizes. A terminal drawin
 - **Mermaid syntax:** `mermaid.Parse` refuses text that it does not support. The error is a `*mermaid.Error` with the line, the column and the statement.
 - **Large graphs:** time depends on the graph's structure and layout direction. Many edges that end at one node can take much longer than a sparse graph with the same number of nodes. See the [performance investigation](docs/performance/README.md) for measured workloads and reference comparisons. The context passed to `Render` can stop the work. A drawing that would need too much memory, such as a chain of thousands of nodes, is refused with a `*diagram.InvalidError`.
 - **Processors:** the library builds for 64-bit processors only.
-- **Fonts:** Chinese, Japanese and Korean text in a PNG needs a font in `Options.Fonts`. Without one, `png.Render` returns a `*png.GlyphError`.
+- **Fonts:** Chinese, Japanese and Korean text in a PNG needs a font in `Options.Fonts`. Without one, `png.Render` and `png.Draw` return a `*png.GlyphError`.
 - **Layout:** some drawings keep a defect, such as an edge that runs through a box. The result lists each one in `Warnings`.
 
 ## Read more
