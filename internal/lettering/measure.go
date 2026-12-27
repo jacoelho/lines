@@ -12,6 +12,12 @@ func Measure(m diagram.Medium, text []string, role diagram.TextRole) diagram.Siz
 	return s
 }
 
+// WrapToSize wraps a text as Wrap does, and returns the size of its lines.
+func WrapToSize(m diagram.Medium, text string, limit int, role diagram.TextRole) ([]string, diagram.Size) {
+	lines := Wrap(text, limit, func(text string) int { return m.Measure(text, role).Width })
+	return lines, Measure(m, lines, role)
+}
+
 // InCells reports whether the medium is a terminal, where a line of text is one unit high.
 func InCells(m diagram.Medium) bool { return m.Measure("x", diagram.LabelText).Height <= 1 }
 
@@ -25,10 +31,28 @@ func AddTitle(s *diagram.Scene, title string, m diagram.Medium) {
 	if m.MaxWidth > 0 {
 		limit = max(m.MaxWidth, s.Size.Width)
 	}
-	written := Wrap(title, limit, func(text string) int { return m.Measure(text, diagram.TitleText).Width })
-	size := Measure(m, written, diagram.TitleText)
+	written, size := WrapToSize(m, title, limit, diagram.TitleText)
 	down := size.Height + m.Gap.Height/2
 	right := max(0, (size.Width-s.Size.Width)/2)
+	Move(s, right, down)
+	s.Size = diagram.Size{Width: max(s.Size.Width, size.Width), Height: s.Size.Height + down}
+	s.Texts = append(s.Texts, diagram.Text{
+		Lines: written, Role: diagram.TitleText,
+		Rect: diagram.Rect{X: (s.Size.Width - size.Width) / 2, Width: size.Width, Height: size.Height},
+	})
+}
+
+// Move moves everything in the scene.
+func Move(s *diagram.Scene, right, down int) {
+	for i := range s.Areas {
+		a := &s.Areas[i]
+		a.Start.X, a.Start.Y = a.Start.X+right, a.Start.Y+down
+		for k := range a.Edges {
+			e := &a.Edges[k]
+			e.To.X, e.To.Y = e.To.X+right, e.To.Y+down
+			e.Centre.X, e.Centre.Y = e.Centre.X+right, e.Centre.Y+down
+		}
+	}
 	for i := range s.Boxes {
 		s.Boxes[i].Rect.X += right
 		s.Boxes[i].Rect.Y += down
@@ -43,9 +67,4 @@ func AddTitle(s *diagram.Scene, title string, m diagram.Medium) {
 		s.Texts[i].Rect.X += right
 		s.Texts[i].Rect.Y += down
 	}
-	s.Size = diagram.Size{Width: max(s.Size.Width, size.Width), Height: s.Size.Height + down}
-	s.Texts = append(s.Texts, diagram.Text{
-		Lines: written, Role: diagram.TitleText,
-		Rect: diagram.Rect{X: (s.Size.Width - size.Width) / 2, Width: size.Width, Height: size.Height},
-	})
 }

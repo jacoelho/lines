@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// Diagram is a value of one of the five kinds, or a Themed that holds one. Arrange places it for a medium and changes neither argument. It returns
+// Diagram is a value of one kind of diagram, or a Themed that holds one. Arrange places it for a medium and changes neither argument. It returns
 // an *InvalidError for a value that is no diagram, a *LimitError for one that is too large, and the error of ctx when
 // that ends first. Defects are not an error of Arrange: the scene lists them.
 type Diagram interface {
@@ -49,13 +49,15 @@ const (
 )
 
 // Scene is a finished arrangement. Every element carries the ID it had in the diagram, except a class namespace with
-// the ID of a class. An element covers those of a lower layer. In one layer lines cover boxes, and a line with a text
-// covers the lines without one. In a terminal, texts and line ends are above everything, a line leaves the signs of a
-// bar or a dot visible, and two lines on one cell join. In an image, a text outside its box is above everything.
+// the ID of a class. An element covers those of a lower layer. In one layer boxes cover areas, lines cover boxes, and a
+// line with a text covers the lines without one. In a terminal, texts and line ends are above everything, a line leaves
+// the signs of a bar or a dot visible, and two lines on one cell join. In an image, a text outside its box is above
+// everything.
 type Scene struct {
 	Size       Size
 	Accessible Accessible
 	Theme      Theme // of an image
+	Areas      []Area
 	Boxes      []Box // a container comes before the boxes inside it
 	Lines      []Line
 	Texts      []Text   // each is drawn with the element that owns it
@@ -67,7 +69,8 @@ type Scene struct {
 type Accessible struct{ Title, Description string }
 
 // Nodes returns the rectangle of each box by ID, containers included. A participant of a sequence diagram can have
-// two boxes with one ID, and the first is the upper one. The frames, their tabs, the notes and the bars of a sequence
+// two boxes with one ID, and the first is the upper one. A slice of a pie has the rectangle of its square or bar in the
+// table, and none when its value is 0. The frames, their tabs, the notes and the bars of a sequence
 // diagram have IDs that the arrangement makes, such as "note 1".
 func (s Scene) Nodes() map[string]Rect {
 	found := make(map[string]Rect, len(s.Boxes))
@@ -104,6 +107,34 @@ type BandKind int
 const (
 	HeaderBand BandKind = iota // a line sets it apart from the rows below
 	StripeBand                 // every other row
+)
+
+// Area is a filled shape that is no box, such as a slice of a pie. Its outline goes from Start along the edges and
+// back to Start. A terminal cannot draw one.
+type Area struct {
+	ID    string
+	Layer int
+	Start Point
+	Edges []AreaEdge
+	Gap   bool // a gap in the colour of the background takes the place of the stroke
+	Style Style
+}
+
+// AreaEdge is one side of an area. Centre is that of the circle on which a side with a bend runs. A bend between two
+// equal points has no length, so a full circle needs two sides.
+type AreaEdge struct {
+	To     Point
+	Bend   Bend
+	Centre Point
+}
+
+// Bend says how a side of an area runs.
+type Bend int
+
+// The bends.
+const (
+	Straight Bend = iota
+	Clockwise
 )
 
 // Line is a routed edge, or a line that joins no boxes.
@@ -162,6 +193,7 @@ const (
 	GridSquares                     // of the grid that edges run on
 	Cells                           // of a terminal drawing
 	Levels                          // of namespaces inside each other
+	Elements                        // parts of a diagram without edges, such as slices
 )
 
 func (q Quantity) String() string {
@@ -180,6 +212,8 @@ func (q Quantity) String() string {
 		return "terminal cells"
 	case Levels:
 		return "levels of namespaces"
+	case Elements:
+		return "elements"
 	}
 	return fmt.Sprintf("Quantity(%d)", int(q))
 }
@@ -253,8 +287,21 @@ func RGB(r, g, b uint8) Color { return Color{r, g, b, true} }
 // RGB returns the parts of c, and false when c is the colour of the theme.
 func (c Color) RGB() (r, g, b uint8, ok bool) { return c.r, c.g, c.b, c.set }
 
+// SeriesColors is the number of colours that a theme has to tell series of data apart.
+const SeriesColors = 9
+
 // Style sets the colours of an element. The zero value takes all of them from the theme.
-type Style struct{ Fill, Stroke, Text Color }
+type Style struct {
+	Fill, Stroke, Text Color
+
+	Series int // place in a series of data, from 1; its colour in the theme takes the place of a Fill or Stroke that is not set
+}
+
+// SeriesColor returns the index in Theme.Series of the colour of the series, and false for an element of no series. All
+// series after the last colour share it, so no two of the others look like one.
+func (s Style) SeriesColor() (index int, ok bool) {
+	return min(s.Series, SeriesColors) - 1, s.Series > 0
+}
 
 // Direction is the way in which edges lead.
 type Direction int

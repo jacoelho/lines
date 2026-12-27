@@ -21,8 +21,8 @@ const (
 	closed
 )
 
-// curveSteps is enough to make the largest curve of an outline, a circle around a label, look smooth.
-const curveSteps = 16
+// fewestSteps is enough to make a circle around a label look smooth.
+const fewestSteps = 16
 
 func flatten(p outline.Path, scale float64) []loop {
 	var loops []loop
@@ -40,8 +40,10 @@ func flatten(p outline.Path, scale float64) []loop {
 			l.points = append(l.points, scaled(s.Points[0]))
 		case outline.CurveTo:
 			a, b, c, d := l.points[len(l.points)-1], scaled(s.Points[0]), scaled(s.Points[1]), scaled(s.Points[2])
-			for i := 1; i <= curveSteps; i++ {
-				t := float64(i) / curveSteps
+			length := math.Hypot(b.X-a.X, b.Y-a.Y) + math.Hypot(c.X-b.X, c.Y-b.Y) + math.Hypot(d.X-c.X, d.Y-c.Y)
+			steps := max(fewestSteps, int(1.2*math.Sqrt(length))) // the distance to the true curve stays below a sixth of a pixel
+			for i := 1; i <= steps; i++ {
+				t := float64(i) / float64(steps)
 				u := 1 - t
 				l.points = append(l.points, outline.Point{
 					X: u*u*u*a.X + 3*u*u*t*b.X + 3*u*t*t*c.X + t*t*t*d.X,

@@ -13,6 +13,11 @@ var (
 		ContainerFill: diagram.RGB(0x1b, 0x20, 0x2c), ContainerStroke: diagram.RGB(0x4a, 0x56, 0x72),
 		HeaderFill: diagram.RGB(0x30, 0x3a, 0x4e), RowFill: diagram.RGB(0x1b, 0x20, 0x2c), NoteFill: diagram.RGB(0x3d, 0x36, 0x20),
 		Line: diagram.RGB(0x9f, 0xb0, 0xd0), Text: diagram.RGB(0xe8, 0xec, 0xf4), MutedText: diagram.RGB(0xa9, 0xb4, 0xc9),
+		Series: [diagram.SeriesColors]diagram.Color{
+			diagram.RGB(0x33, 0x8c, 0xed), diagram.RGB(0xe7, 0x66, 0x24), diagram.RGB(0x00, 0xa8, 0x88), diagram.RGB(0xd2, 0x8e, 0x05),
+			diagram.RGB(0xe2, 0x4d, 0x8b), diagram.RGB(0x0a, 0xac, 0x23), diagram.RGB(0x98, 0x87, 0xef), diagram.RGB(0xeb, 0x62, 0x63),
+			diagram.RGB(0x8b, 0x95, 0xa8),
+		},
 	}
 	neutralTheme = diagram.Theme{
 		Background: diagram.RGB(0xff, 0xff, 0xff), NodeFill: diagram.RGB(0xf2, 0xf2, 0xf2), NodeStroke: diagram.RGB(0x55, 0x55, 0x55),
@@ -56,6 +61,10 @@ func containerStroke(t *diagram.Theme) *diagram.Color { return &t.ContainerStrok
 func headerFill(t *diagram.Theme) *diagram.Color      { return &t.HeaderFill }
 func rowFill(t *diagram.Theme) *diagram.Color         { return &t.RowFill }
 func noteFill(t *diagram.Theme) *diagram.Color        { return &t.NoteFill }
+
+func series(index int) func(*diagram.Theme) *diagram.Color {
+	return func(t *diagram.Theme) *diagram.Color { return &t.Series[index] }
+}
 
 // themeVariables are those of all kinds. A later one wins over an earlier one. A kind can have variables of its own, which
 // replace the ones here with the same name.

@@ -8,7 +8,13 @@ import (
 	"github.com/jacoelho/lines/diagram"
 )
 
-const defaultMaxEdges = 5_000
+const (
+	defaultMaxEdges = 5_000
+	maxElements     = 5_000
+)
+
+// Elements refuses more parts of a diagram without edges than an output can show.
+func Elements(got int) error { return Check(diagram.Elements, got, maxElements) }
 
 // Edges refuses more edges than most, where zero means the default.
 func Edges(got, most int) error {

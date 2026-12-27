@@ -47,10 +47,14 @@ func TestThemeVariablesSetTheColoursOfTheTheme(t *testing.T) {
 		"it is not of a flowchart": {"%%{init: {'themeVariables': {'actorBkg': 'red'}}}%%\n" + flow, diagram.Theme{}},
 		"rows of a table":          {"%%{init: {'themeVariables': {'rowOdd': 'red', 'rowEven': 'blue'}}}%%\n" + table, diagram.Theme{RowFill: red, NodeFill: blue}},
 		"header of a table":        {"%%{init: {'themeVariables': {'primaryColor': 'red'}}}%%\n" + table, diagram.Theme{HeaderFill: red}},
-		"a colour by hue":          {"%%{init: {'themeVariables': {'lineColor': 'hsl(-240, 100%, 50%)', 'nodeTextColor': 'hsl(480, 100%, 50%)', 'primaryColor': 'hsl(0, 100%, 50%)'}}}%%\n" + flow, diagram.Theme{Line: lime, NodeText: lime, NodeFill: red}},
-		"no colour":                {"%%{init: {'themeVariables': {'lineColor': null}}}%%\n" + flow, diagram.Theme{}},
-		"no theme":                 {"---\nconfig:\n  theme: null\n---\n" + flow, diagram.Theme{}},
-		"names without a colour":   {"%%{init: {'themeVariables': {'fontSize': '9px', 'darkMode': true, 'xyChart': {'a': 'b'}, 'c': ['d']}}}%%\n" + flow, diagram.Theme{}},
+		"slices": {
+			"%%{init: {'themeVariables': {'pie1': 'red', 'pie8': 'blue', 'pie10': 'lime'}}}%%\npie\n \"A\": 1\n",
+			diagram.Theme{Series: [diagram.SeriesColors]diagram.Color{0: red, 7: blue}},
+		},
+		"a colour by hue":        {"%%{init: {'themeVariables': {'lineColor': 'hsl(-240, 100%, 50%)', 'nodeTextColor': 'hsl(480, 100%, 50%)', 'primaryColor': 'hsl(0, 100%, 50%)'}}}%%\n" + flow, diagram.Theme{Line: lime, NodeText: lime, NodeFill: red}},
+		"no colour":              {"%%{init: {'themeVariables': {'lineColor': null}}}%%\n" + flow, diagram.Theme{}},
+		"no theme":               {"---\nconfig:\n  theme: null\n---\n" + flow, diagram.Theme{}},
+		"names without a colour": {"%%{init: {'themeVariables': {'fontSize': '9px', 'darkMode': true, 'xyChart': {'a': 'b'}, 'c': ['d']}}}%%\n" + flow, diagram.Theme{}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			if got := themeOf(t, c.text); got != c.want {

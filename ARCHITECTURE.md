@@ -7,7 +7,7 @@
 ```text
 Mermaid text ── mermaid ──┐
                           ├─► diagram value ─► arrange for a medium ─► scene ─► output
-Go code ──────────────────┘   (one of five)    (graph layout, or       (placed     (svg, png,
+Go code ──────────────────┘   (one kind)       (graph layout, or       (placed     (svg, png,
                                                 sequence order)         elements)   terminal)
 ```
 
@@ -30,7 +30,8 @@ lines/
 │   ├── sequence/           value, validation, arrangement of its own
 │   ├── class/              value, validation, arrangement
 │   ├── state/              value, validation, arrangement
-│   └── entity/             value, validation, arrangement
+│   ├── entity/             value, validation, arrangement
+│   └── pie/                value, validation, arrangement of its own
 ├── mermaid/                text to diagram value, one file per kind
 ├── render/
 │   ├── svg/                scene to SVG
@@ -55,14 +56,15 @@ lines/
 | `diagram` | The contract between kinds and outputs | Standard library |
 | `diagram/flowchart`, `class`, `state`, `entity` | What the diagram means, and how a node of that kind looks | `diagram`, `internal/figure`, `internal/layout/graph`, `internal/validate` |
 | `diagram/sequence` | The same, with positions from order alone, without seeds or a score | `diagram`, `internal/lettering`, `internal/limit`, `internal/validate` |
-| `mermaid` | Grammar and notation of text, positions in errors, the supported subset | The five kinds, `diagram`, `internal/limit`, `golang.org/x/image/colornames` |
+| `diagram/pie` | The same, with positions from the values alone | `diagram`, `internal/lettering`, `internal/limit`, `internal/validate` |
+| `mermaid` | Grammar and notation of text, positions in errors, the supported subset | The kinds, `diagram`, `internal/limit`, `golang.org/x/image/colornames` |
 | `render/svg`, `png` | Encoding, and in `png` the colours that a caller sets | `diagram`, `internal/outline`, `internal/typeface`, `golang.org/x/image`; `png` also `internal/limit` |
 | `render/terminal` | Cell width of text, box-drawing characters, colour codes | `diagram`, `internal/limit`, `golang.org/x/text/width` |
 | `cmd/lines` | Flags, files, exit status and messages of the command | `diagram`, `mermaid`, `render/svg`, `render/png` |
 | `internal/figure` | What the four graph kinds share: known edge ends, box contents, fitting a width, scene building | `diagram`, `internal/layout` and its `graph`, `internal/lettering`, `internal/limit`, `internal/validate` |
-| `internal/limit` | The check of an amount or an area against its limit, and the default limit of edges | `diagram` |
-| `internal/validate` | What all five kinds check, and the IDs of edges without one | `diagram` |
-| `internal/lettering` | Line breaks, size of text in a medium, whether a medium is a terminal, the title of a scene | `diagram` |
+| `internal/limit` | The check of an amount or an area against its limit, and the default limits of edges and elements | `diagram` |
+| `internal/validate` | What all kinds check, and the IDs of edges without one | `diagram` |
+| `internal/lettering` | Line breaks, size of text in a medium, whether a medium is a terminal, the title of a scene, moving a scene | `diagram` |
 | `internal/layout` | Seeds, parallel attempts, choice of the winner, its improvement | `diagram`, its subpackages |
 | `internal/layout/graph` | The graph to lay out, and its geometry | `diagram` |
 | `internal/layout/place`, `route`, `score` | One step of the layout each | `diagram`, `internal/layout/graph`; `place` and `route` also `internal/limit` |
@@ -73,13 +75,15 @@ lines/
 
 - A kind never imports an output.
 - `terminal` never imports fonts or PNG code, which keeps a program that draws only to the terminal small. There is no convenience package that imports every output, because it would undo this.
-- `sequence` never links the graph layout, because its order alone gives the positions.
+- `sequence` and `pie` never link the graph layout, because their order or values alone give the positions.
 
 ## Main types
 
-`diagram.Diagram` is the interface between kinds and outputs: `Arrange(ctx, Medium, Options) (Scene, error)`. A `Medium` holds a text measuring function, gaps, padding, the room that line ends need, where the outline of a shape leaves its rectangle, and a maximum width, all in whole units. A `Scene` holds placed boxes, lines and texts, each with the ID it had in the input (a namespace with the ID of a class gets another), and the defects that remain.
+`diagram.Diagram` is the interface between kinds and outputs: `Arrange(ctx, Medium, Options) (Scene, error)`. A `Medium` holds a text measuring function, gaps, padding, the room that line ends need, where the outline of a shape leaves its rectangle, and a maximum width, all in whole units. A `Scene` holds placed areas, boxes, lines and texts, each with the ID it had in the input (a namespace with the ID of a class gets another), and the defects that remain.
 
-A kind gives each box and line a layer, and an output draws the layers from the lowest to the highest. The kind knows whether a line runs behind a box, as an edge does, or in front of it, as the divider of a table does. An output knows only the shapes. Within one layer its order is fixed: boxes, lines, and then lines with a text.
+A kind gives each area, box and line a layer, and an output draws the layers from the lowest to the highest. The kind knows whether a line runs behind a box, as an edge does, or in front of it, as the divider of a table does. An output knows only the shapes. Within one layer its order is fixed: areas, boxes, lines, and then lines with a text.
+
+An *area* is a filled outline of straight lines and arcs, such as a slice of a pie. Cells cannot show one, so a terminal refuses a scene that has areas, and a kind that draws them has another form for a medium of cells. An element of a chart has its place in a series of data as its style, and the theme of the output has a colour for each place.
 
 ```go
 d, err := mermaid.Parse(text, mermaid.Options{})
@@ -89,7 +93,7 @@ out, err := terminal.Render(ctx, d, terminal.Options{Width: 120})
 
 Colours travel beside the diagram: `mermaid.Parse` returns a `diagram.Themed`, which holds a diagram and a `Theme` and is a diagram itself. It copies the theme into the scene. `outline` completes it with the built-in colours and picks readable text for each fill. SVG writes the result as the fallback values of its CSS variables, so the colours of a page still win. A terminal ignores the theme, because its background is not known.
 
-The interface has six implementations, of which five are kinds, and three consumers. A scene names shapes ("diamond") instead of curves, so the terminal can choose its own sign for them. `outline` turns the names into curves once, which keeps SVG and PNG equal.
+Each kind implements the interface, and the three outputs use it. A scene names shapes ("diamond") instead of curves, so the terminal can choose its own sign for them. `outline` turns the names into curves once, which keeps SVG and PNG equal.
 
 ## Graph layout
 
@@ -163,10 +167,10 @@ Full-width distances are separate from packed predecessor and generation metadat
 
 ## Rules that hold everywhere
 
-- **Whole numbers in layout.** Positions, sizes and scores are integers. Go may fuse floating-point operations on some processors, which would let one seed win on arm64 and another on amd64. PNG bytes are not promised to be equal, because the rasteriser in `golang.org/x/image` uses floating point.
+- **Whole numbers in layout.** Positions, sizes and scores are integers. Go may fuse floating-point operations on some processors, which would let one seed win on arm64 and another on amd64. A pie chart computes angles in floating point and rounds each position, so its positions are not promised to be equal either. PNG bytes are not promised to be equal, because the rasteriser in `golang.org/x/image` uses floating point.
 - **Values, not shared state.** Diagrams and scenes are plain data and are not changed after they are built. Only one seed attempt ever changes a layout graph.
 - **Order is explicit.** No decision depends on map iteration or on which goroutine ends first.
-- **Work is bounded.** Input size, levels of namespaces, number of seeds, layers that edges pass, grid squares, terminal cells, placement steps and routing steps have limits. Above a limit on size, the result is a `*diagram.LimitError`. At most one goroutine runs per seed, also while layers are tried, and none outlives the call. Cancellation is checked inside placement and routing loops.
+- **Work is bounded.** Input size, elements of a chart, levels of namespaces, number of seeds, layers that edges pass, grid squares, terminal cells, placement steps and routing steps have limits. Above a limit on size, the result is a `*diagram.LimitError`. At most one goroutine runs per seed, also while layers are tried, and none outlives the call. Cancellation is checked inside placement and routing loops.
 - **Errors name their place.** Reading errors carry line and column; validation errors carry the ID. A limit has no place, so its error carries the quantity, the amount and the limit. Text that `mermaid.Parse` accepts is never an invalid diagram.
 - **Defects are an error beside a complete drawing.** `Arrange` lists them in the scene as data. An output returns them as a `*diagram.DefectsError` together with the drawing, and never together with a failure. The caller must then decide whether to use the drawing. A list in the result was rejected, because a program that does not read it gets no sign of a defect.
 - **A theme that cannot be used is an error beside a complete diagram.** Colours do not change what a diagram says, so a mistake in one does not stop the drawing. `mermaid.Parse` returns the diagram with a `*mermaid.IgnoredError`, for the same reason as with defects. Refusing the text was rejected, because Mermaid accepts more colours than this library, such as transparent ones.

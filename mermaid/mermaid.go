@@ -80,12 +80,13 @@ var grammars = map[string]grammar{
 	"stateDiagram":    stateGrammar,
 	"stateDiagram-v2": stateGrammar,
 	"erDiagram":       entityGrammar,
+	"pie":             pieGrammar,
 }
 
-// Parse reads one diagram and its theme. The dynamic type of the diagram is flowchart.Diagram, sequence.Diagram,
-// class.Diagram, state.Diagram or entity.Diagram. Parse returns an *Error for text that is not a valid or supported
-// diagram, and a *diagram.LimitError for text above a limit of Options or with more than 100 levels of namespaces. With
-// an *IgnoredError the diagram is complete, and with any other error there is none.
+// Parse reads one diagram and its theme. The dynamic type of the diagram is the Diagram of a package below diagram, such
+// as flowchart.Diagram. Parse returns an *Error for text that is not a valid or supported diagram, and a
+// *diagram.LimitError for text above a limit of Options or with more than 100 levels of namespaces. With an
+// *IgnoredError the diagram is complete, and with any other error there is none.
 func Parse(text string, o Options) (diagram.Themed, error) {
 	src := source(text)
 	if err := limit.Check(diagram.InputBytes, len(text), cmp.Or(o.MaxBytes, DefaultMaxBytes)); err != nil {
