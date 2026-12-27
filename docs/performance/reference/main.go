@@ -251,7 +251,7 @@ func prepare(engine string, in input, seeds []uint64) (func(context.Context) err
 			return err
 		}
 		inspect := func() geometry {
-			g := geometry{Warnings: len(scene.Warnings)}
+			g := geometry{Warnings: len(scene.Defects)}
 			for _, b := range scene.Boxes {
 				g.Boxes = append(g.Boxes, box{float64(b.Rect.X), float64(b.Rect.Y), float64(b.Rect.Width), float64(b.Rect.Height)})
 			}

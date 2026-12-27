@@ -85,13 +85,13 @@ func TestInvalidElementsAreNamedAndNothingIsDrawn(t *testing.T) {
 
 func TestEdgesAboveTheLimitAreRefused(t *testing.T) {
 	tests := []struct {
-		name       string
-		edges      int
-		options    diagram.Options
-		wantReason []string
+		name    string
+		edges   int
+		options diagram.Options
+		max     int
 	}{
-		{name: "5001 edges by default", edges: 5001, wantReason: []string{"5001", "5000"}},
-		{name: "4 edges with MaxEdges 3", edges: 4, options: diagram.Options{MaxEdges: 3}},
+		{name: "5001 edges by default", edges: 5001, max: 5000},
+		{name: "4 edges with MaxEdges 3", edges: 4, options: diagram.Options{MaxEdges: 3}, max: 3},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -99,11 +99,9 @@ func TestEdgesAboveTheLimitAreRefused(t *testing.T) {
 			_, arrangeErr := d.Arrange(t.Context(), imageMedium(), tt.options)
 			_, renderErr := svg.Render(t.Context(), d, svg.Options{Layout: tt.options})
 			for source, err := range map[string]error{"Arrange": arrangeErr, "svg.Render": renderErr} {
-				invalid := invalidError(t, source, err)
-				for _, want := range tt.wantReason {
-					if !strings.Contains(invalid.Reason, want) {
-						t.Errorf("%s: Reason is %q, want it to contain %q", source, invalid.Reason, want)
-					}
+				want := diagram.LimitError{Quantity: diagram.Edges, Got: tt.edges, Max: tt.max}
+				if got, ok := errors.AsType[*diagram.LimitError](err); !ok || *got != want {
+					t.Errorf("%s: got error %v (%T), want %v", source, err, err, &want)
 				}
 			}
 		})

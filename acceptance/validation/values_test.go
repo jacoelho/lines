@@ -1,6 +1,7 @@
 package validation_test
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"testing"
@@ -107,10 +108,23 @@ func TestDrawingsTooLargeForMemoryAreRefused(t *testing.T) {
 	for i := range 2000 {
 		talk.Steps = append(talk.Steps, sequence.Message{From: fmt.Sprintf("p%d", i), To: fmt.Sprintf("p%d", i+1), Text: "x"})
 	}
-	for name, d := range map[string]diagram.Diagram{"long chain": chain, "edges past many layers": passing, "long talk": talk} {
+	for name, c := range map[string]struct {
+		diagram  diagram.Diagram
+		quantity diagram.Quantity
+	}{
+		"long chain":             {chain, diagram.GridSquares},
+		"edges past many layers": {passing, diagram.Layers},
+		"long talk":              {talk, diagram.Cells},
+	} {
 		t.Run(name, func(t *testing.T) {
-			_, err := terminal.Render(t.Context(), d, terminal.Options{})
-			invalidError(t, "terminal.Render", err)
+			_, err := terminal.Render(t.Context(), c.diagram, terminal.Options{})
+			refused, ok := errors.AsType[*diagram.LimitError](err)
+			if !ok {
+				t.Fatalf("got error %v (%T), want a *diagram.LimitError", err, err)
+			}
+			if refused.Quantity != c.quantity || refused.Got <= refused.Max {
+				t.Errorf("got the refusal %v, want more %v than the limit", refused, c.quantity)
+			}
 		})
 	}
 }

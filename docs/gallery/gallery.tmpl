@@ -15,7 +15,7 @@
   figcaption { font-weight: 600; margin-bottom: 8px; }
   img { max-width: 100%; border: 1px solid #dde; }
   pre { overflow-x: auto; background: #f5f6fa; padding: 12px; font: 13px/1.2 Menlo, monospace; }
-  .warning { color: #a01818; font-weight: 600; }
+  .defect { color: #a01818; font-weight: 600; }
 </style>
 <h1>Drawing gallery</h1>
 <p>Each sample states what to check.</p>
@@ -25,7 +25,7 @@
 <section id="{{.Name}}">
   <h2>{{.Title}}</h2>
   <p class="check"><strong>Check:</strong> {{.Check}}</p>
-  {{range .Warnings}}<p class="warning">Warning from the layout: {{.}}</p>{{end}}
+  {{range .Defects}}<p class="defect">Defect in the layout: {{.}}</p>{{end}}
   <div class="drawings">
     <figure><figcaption>PNG</figcaption><img src="{{.PNG}}" alt="{{.Title}}, PNG" width="{{.Width}}"></figure>
     <figure><figcaption>SVG</figcaption><img src="{{.SVG}}" alt="{{.Title}}, SVG"></figure>

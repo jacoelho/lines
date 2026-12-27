@@ -22,13 +22,15 @@ type Options struct {
 
 // Image is a complete SVG document. Size is in drawing units.
 type Image struct {
-	Data     []byte
-	Size     diagram.Size
-	Warnings []diagram.Warning
+	Data []byte
+	Size diagram.Size
 }
 
 // Render arranges a diagram and returns it as an SVG document. Colours of the theme are CSS variables whose
 // names start with --lines-, and each node and edge is an element with its ID in data-id.
+//
+// It returns the errors of Arrange. With a *diagram.DefectsError the document is complete, and with any other error
+// there is none.
 func Render(ctx context.Context, d diagram.Diagram, o Options) (Image, error) {
 	face, err := typeface.Load(o.Fonts)
 	if err != nil {
@@ -53,7 +55,11 @@ func Render(ctx context.Context, d diagram.Diagram, o Options) (Image, error) {
 		w.element(e)
 	}
 	w.printf("</svg>\n")
-	return Image{Data: w.Bytes(), Size: picture.Size, Warnings: scene.Warnings}, nil
+	image := Image{Data: w.Bytes(), Size: picture.Size}
+	if len(scene.Defects) > 0 {
+		return image, &diagram.DefectsError{Defects: scene.Defects}
+	}
+	return image, nil
 }
 
 type writer struct{ bytes.Buffer }

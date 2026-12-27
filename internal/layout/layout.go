@@ -22,7 +22,7 @@ type Drawing struct {
 	Rects   []graph.Rect
 	Points  [][]graph.Point
 	Texts   [][]graph.Rect
-	Defects []diagram.Warning
+	Defects []diagram.Defect
 }
 
 var defaultSeeds = []uint64{1, 2, 3}
@@ -152,14 +152,14 @@ func inLayers(
 
 // refuses reports whether an error says that a graph is too large to draw.
 func refuses(err error) bool {
-	refusal := new(diagram.InvalidError)
-	return errors.As(err, &refusal)
+	_, refused := errors.AsType[*diagram.LimitError](err)
+	return refused
 }
 
 // attempt tries one seed with growing distances until a drawing has no defects, fits maxWidth and keeps its
 // links apart. It gives up on links that share a line when more distance does not help. It tries fewer
 // distances for a large graph. It returns every drawing that it made and did not refuse, also with the
-// *diagram.InvalidError of a distance at which the graph is too large.
+// *diagram.LimitError of a distance at which the graph is too large.
 func attempt(ctx context.Context, p *graph.Problem, seed uint64, maxWidth int, reuse *routeReuse) ([]Drawing, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err

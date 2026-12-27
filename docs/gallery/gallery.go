@@ -9,6 +9,7 @@ package main
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"html/template"
 	"log"
@@ -16,6 +17,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/mermaid"
 	"github.com/jacoelho/lines/render/png"
 	"github.com/jacoelho/lines/render/svg"
@@ -29,7 +31,7 @@ type sample struct {
 	PNG, SVG                   template.URL
 	Width                      int
 	Terminal                   string
-	Warnings                   []string
+	Defects                    []diagram.Defect
 }
 
 func main() {
@@ -84,23 +86,22 @@ func draw(path string) (sample, error) {
 	}
 	ctx := context.Background()
 	pixels, err := png.Render(ctx, d, png.Options{})
-	if err != nil {
+	if unclear, ok := errors.AsType[*diagram.DefectsError](err); ok {
+		s.Defects = unclear.Defects
+	} else if err != nil {
 		return sample{}, err
 	}
 	vector, err := svg.Render(ctx, d, svg.Options{})
-	if err != nil {
+	if _, unclear := errors.AsType[*diagram.DefectsError](err); err != nil && !unclear {
 		return sample{}, err
 	}
 	characters, err := terminal.Render(ctx, d, terminal.Options{})
-	if err != nil {
+	if _, unclear := errors.AsType[*diagram.DefectsError](err); err != nil && !unclear {
 		return sample{}, err
 	}
 	s.PNG, s.SVG = inline("image/png", pixels.Data), inline("image/svg+xml", vector.Data)
 	s.Width = pixels.Size.Width
 	s.Terminal = strings.Join(characters.Lines, "\n")
-	for _, w := range pixels.Warnings {
-		s.Warnings = append(s.Warnings, fmt.Sprintf("%v: %s", w.Defect, strings.Join(w.IDs, ", ")))
-	}
 	return s, nil
 }
 

@@ -40,7 +40,7 @@ func TestBestSeedIsChosenAndItsDefectsAreReported(t *testing.T) {
 			var drawings []graph.Drawing
 			for seed := uint64(1); seed <= 3; seed++ {
 				s := arrange(t, d, m, diagram.Options{Seeds: []uint64{seed}})
-				checkWarnings(t, fmt.Sprintf("seed %d", seed), s)
+				checkDefects(t, fmt.Sprintf("seed %d", seed), s)
 				single = append(single, s)
 				drawings = append(drawings, drawingOf(s))
 			}
@@ -118,41 +118,41 @@ func edgeTexts(s diagram.Scene) []diagram.Text {
 }
 
 type pair struct {
-	defect        diagram.Defect
+	kind          diagram.DefectKind
 	first, second string
 }
 
-func newPair(defect diagram.Defect, a, b string) pair {
-	return pair{defect: defect, first: min(a, b), second: max(a, b)}
+func newPair(kind diagram.DefectKind, a, b string) pair {
+	return pair{kind: kind, first: min(a, b), second: max(a, b)}
 }
 
-func checkWarnings(t *testing.T, run string, s diagram.Scene) {
+func checkDefects(t *testing.T, run string, s diagram.Scene) {
 	t.Helper()
 	certain, touching := defectsIn(s)
-	warned := map[pair]bool{}
-	for _, w := range s.Warnings {
-		if w.Defect != diagram.BoxesOverlap && w.Defect != diagram.TextHidden {
+	reported := map[pair]bool{}
+	for _, d := range s.Defects {
+		if d.Kind == diagram.EdgeThroughBox || d.Kind == diagram.EdgesOverlap {
 			continue
 		}
-		for i, id := range w.IDs {
+		for i, id := range d.IDs {
 			found := false
-			for j, other := range w.IDs {
-				p := newPair(w.Defect, id, other)
+			for j, other := range d.IDs {
+				p := newPair(d.Kind, id, other)
 				if i != j && (certain[p] || touching[p]) {
-					warned[p], found = true, true
+					reported[p], found = true, true
 				}
 			}
 			if !found {
-				t.Errorf("%s: warning %+v names %s, want only elements that the positions show at fault", run, w, id)
+				t.Errorf("%s: defect %+v names %s, want only elements that the positions show at fault", run, d, id)
 			}
 		}
-		if len(w.IDs) == 0 {
-			t.Errorf("%s: warning %+v names no element", run, w)
+		if len(d.IDs) == 0 {
+			t.Errorf("%s: defect %+v names no element", run, d)
 		}
 	}
 	for p := range certain {
-		if !warned[p] {
-			t.Errorf("%s: no warning names defect %d of %s and %s, warnings are %+v", run, p.defect, p.first, p.second, s.Warnings)
+		if !reported[p] {
+			t.Errorf("%s: no defect of kind %d names %s and %s, defects are %+v", run, p.kind, p.first, p.second, s.Defects)
 		}
 	}
 }
@@ -176,7 +176,7 @@ func defectsIn(s diagram.Scene) (certain, open map[pair]bool) {
 	texts := edgeTexts(s)
 	for i, text := range texts {
 		for _, other := range texts[:i] {
-			add(newPair(diagram.TextHidden, text.Owner, other.Owner), text.Rect, other.Rect, false)
+			add(newPair(diagram.LabelsOverlap, text.Owner, other.Owner), text.Rect, other.Rect, false)
 		}
 		var own diagram.Line
 		for _, l := range s.Lines {
@@ -187,11 +187,11 @@ func defectsIn(s diagram.Scene) (certain, open map[pair]bool) {
 			for k := 1; k < len(l.Points); k++ {
 				p, q := l.Points[k-1], l.Points[k]
 				part := diagram.Rect{X: min(p.X, q.X), Y: min(p.Y, q.Y), Width: max(p.X, q.X) - min(p.X, q.X), Height: max(p.Y, q.Y) - min(p.Y, q.Y)}
-				add(newPair(diagram.TextHidden, text.Owner, l.ID), text.Rect, part, true)
+				add(newPair(diagram.EdgeCrossesLabel, text.Owner, l.ID), text.Rect, part, true)
 			}
 		}
 		for _, b := range s.Boxes {
-			add(newPair(diagram.TextHidden, text.Owner, b.ID), text.Rect, b.Rect, b.ID != own.From && b.ID != own.To)
+			add(newPair(diagram.BoxCoversLabel, text.Owner, b.ID), text.Rect, b.Rect, b.ID != own.From && b.ID != own.To)
 		}
 	}
 	return certain, open

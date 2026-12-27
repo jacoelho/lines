@@ -59,7 +59,7 @@ func improve(ctx context.Context, p *graph.Problem, d Drawing, maxWidth int) (Dr
 }
 
 type quality struct {
-	defects, overlaps []diagram.Warning
+	defects, overlaps []diagram.Defect
 	bends, sum        int
 }
 
@@ -70,8 +70,8 @@ func measure(p *graph.Problem, d Drawing) quality {
 
 // improves reports whether q takes out bends without making anything else worse.
 func (q quality) improves(o quality) bool {
-	added := func(w diagram.Warning) bool {
-		return !slices.ContainsFunc(o.defects, func(k diagram.Warning) bool { return k.Defect == w.Defect && slices.Equal(k.IDs, w.IDs) })
+	added := func(w diagram.Defect) bool {
+		return !slices.ContainsFunc(o.defects, func(k diagram.Defect) bool { return k.Kind == w.Kind && slices.Equal(k.IDs, w.IDs) })
 	}
 	fewer := q.bends < o.bends && q.sum < o.sum
 	return fewer && len(q.defects) <= len(o.defects) && len(q.overlaps) <= len(o.overlaps) && !slices.ContainsFunc(q.defects, added)

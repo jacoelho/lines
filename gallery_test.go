@@ -1,6 +1,7 @@
 package lines_test
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -58,7 +59,7 @@ func BenchmarkGallery(b *testing.B) {
 					case "narrow":
 						_, err = terminal.Render(ctx, d, terminal.Options{Width: 60, Characters: terminal.ASCII, Coloring: terminal.Colored})
 					}
-					if err != nil {
+					if _, unclear := errors.AsType[*diagram.DefectsError](err); err != nil && !unclear {
 						b.Fatalf("%s: %v", files[i], err)
 					}
 				}

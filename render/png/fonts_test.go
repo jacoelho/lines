@@ -7,6 +7,7 @@ import (
 	"math"
 	"testing"
 
+	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/diagram/flowchart"
 	"github.com/jacoelho/lines/render/png"
 	"github.com/jacoelho/lines/render/svg"
@@ -45,11 +46,11 @@ func TestMissingCharacterOfTheTitleIsNamedAsSuch(t *testing.T) {
 	}
 }
 
-func TestHugeScaleGivesASizeError(t *testing.T) {
+func TestHugeScaleGivesALimitError(t *testing.T) {
 	for _, scale := range []int{1 << 57, 1 << 62, 1<<62 + 1, math.MaxInt} {
 		_, err := png.Render(t.Context(), node("n"), png.Options{Scale: scale})
-		if _, ok := errors.AsType[*png.SizeError](err); !ok {
-			t.Errorf("scale %d gives error %v, want *png.SizeError", scale, err)
+		if refused, ok := errors.AsType[*diagram.LimitError](err); !ok || refused.Quantity != diagram.Pixels || refused.Got <= refused.Max {
+			t.Errorf("scale %d gives error %v, want a *diagram.LimitError with more pixels than the limit", scale, err)
 		}
 	}
 }

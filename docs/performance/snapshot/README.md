@@ -1,6 +1,6 @@
 # Exact rendering equivalence
 
-This command fingerprints complete returned `svg.Image` and `terminal.Drawing` values, their output data, dimensions, warnings and errors. Terminal node rectangles and row boundaries are included. A successful render alone is insufficient: the comparator requires every record and field to match the baseline.
+This command fingerprints complete returned `svg.Image` and `terminal.Drawing` values, their output data, dimensions, defects and errors. Terminal node rectangles and row boundaries are included. A successful render alone is insufficient: the comparator requires every record and field to match the baseline.
 
 The original `-large` corpus contains 59 records. `-expanded -large` adds 130 records, for 189 in total:
 
@@ -30,7 +30,7 @@ Compare the two files using the included standard-library-only Python script:
 python3 docs/performance/snapshot/compare.py before-expanded.json after-expanded.json --expect 189
 ```
 
-The comparator exits nonzero for a missing case, duplicate case, changed field, mismatched expected count, invalid JSON or empty snapshot. Its success output distinguishes successful renders from expected errors. It does not disregard warnings, dimensions or node metadata when visible output matches.
+The comparator exits nonzero for a missing case, duplicate case, changed field, mismatched expected count, invalid JSON or empty snapshot. Its success output distinguishes successful renders from expected errors. It does not disregard defects, dimensions or node metadata when visible output matches.
 
 For a mismatch, use `-filter` and `-raw` to capture complete JSON for just that case in each checkout. For example:
 

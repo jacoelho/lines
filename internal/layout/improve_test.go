@@ -90,7 +90,7 @@ func TestImprovementsTakeOutBendsAndKeepTheArrangement(t *testing.T) {
 				improved++
 				old, now := measure(p, before), measure(p, after)
 				for _, w := range now.defects {
-					if !slices.ContainsFunc(old.defects, func(o diagram.Warning) bool { return o.Defect == w.Defect && slices.Equal(o.IDs, w.IDs) }) {
+					if !slices.ContainsFunc(old.defects, func(o diagram.Defect) bool { return o.Kind == w.Kind && slices.Equal(o.IDs, w.IDs) }) {
 						t.Errorf("seed %d: the drawing has the new defect %+v", seed, w)
 					}
 				}
@@ -212,23 +212,23 @@ func TestTextsStayWhereLinksKeepTheirWays(t *testing.T) {
 }
 
 func TestImprovementsAddNoDefectOrOverlap(t *testing.T) {
-	hidden := func(owner string) diagram.Warning {
-		return diagram.Warning{Defect: diagram.TextHidden, IDs: []string{owner, "box"}}
+	hidden := func(owner string) diagram.Defect {
+		return diagram.Defect{Kind: diagram.BoxCoversLabel, IDs: []string{owner, "box"}}
 	}
-	over := func(other string) diagram.Warning {
-		return diagram.Warning{Defect: diagram.EdgesOverlap, IDs: []string{"a", other}}
+	over := func(other string) diagram.Defect {
+		return diagram.Defect{Kind: diagram.EdgesOverlap, IDs: []string{"a", other}}
 	}
-	before := quality{defects: []diagram.Warning{hidden("a")}, overlaps: []diagram.Warning{over("b")}, bends: 4, sum: 100}
+	before := quality{defects: []diagram.Defect{hidden("a")}, overlaps: []diagram.Defect{over("b")}, bends: 4, sum: 100}
 	for name, c := range map[string]struct {
-		defects, overlaps []diagram.Warning
+		defects, overlaps []diagram.Defect
 		want              bool
 	}{
-		"same defect":       {[]diagram.Warning{hidden("a")}, nil, true},
+		"same defect":       {[]diagram.Defect{hidden("a")}, nil, true},
 		"no defect":         {nil, nil, true},
-		"another defect":    {[]diagram.Warning{hidden("b")}, nil, false},
-		"same defect twice": {[]diagram.Warning{hidden("a"), hidden("a")}, nil, false},
-		"another overlap":   {nil, []diagram.Warning{over("c")}, true},
-		"more overlaps":     {nil, []diagram.Warning{over("b"), over("c")}, false},
+		"another defect":    {[]diagram.Defect{hidden("b")}, nil, false},
+		"same defect twice": {[]diagram.Defect{hidden("a"), hidden("a")}, nil, false},
+		"another overlap":   {nil, []diagram.Defect{over("c")}, true},
+		"more overlaps":     {nil, []diagram.Defect{over("b"), over("c")}, false},
 	} {
 		after := quality{defects: c.defects, overlaps: c.overlaps, bends: 2, sum: 90}
 		if got := after.improves(before); got != c.want {

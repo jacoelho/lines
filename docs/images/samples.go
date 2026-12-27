@@ -7,12 +7,14 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"os"
 	"path/filepath"
 	"strings"
 
+	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/mermaid"
 	"github.com/jacoelho/lines/render/png"
 )
@@ -42,11 +44,10 @@ func write(path string) error {
 		return err
 	}
 	image, err := png.Render(context.Background(), d, png.Options{})
-	if err != nil {
+	if unclear, ok := errors.AsType[*diagram.DefectsError](err); ok {
+		fmt.Printf("%s: %v\n", path, unclear)
+	} else if err != nil {
 		return err
-	}
-	for _, w := range image.Warnings {
-		fmt.Printf("%s: defect %d at %v\n", path, w.Defect, w.IDs)
 	}
 	return os.WriteFile(strings.TrimSuffix(path, ".mmd")+".png", image.Data, 0o644)
 }

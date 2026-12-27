@@ -6,12 +6,10 @@ import (
 	"fmt"
 
 	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/internal/limit"
 )
 
-const (
-	defaultMaxBytes = 50_000
-	defaultMaxEdges = 5_000
-)
+const defaultMaxBytes = 50_000
 
 // Options limit the input. A zero field means the default: 50,000 bytes and 5,000 edges.
 type Options struct{ MaxBytes, MaxEdges int }
@@ -23,7 +21,6 @@ type Reason int
 const (
 	Syntax      Reason = iota + 1 // the text breaks the grammar
 	Unsupported                   // the text is Mermaid that this package does not read
-	TooLarge                      // the text passes a limit of Options
 )
 
 func (r Reason) String() string {
@@ -32,13 +29,11 @@ func (r Reason) String() string {
 		return "syntax error"
 	case Unsupported:
 		return "not supported"
-	case TooLarge:
-		return "too large"
 	}
 	return fmt.Sprintf("Reason(%d)", int(r))
 }
 
-// Error reports text that was refused. Line and Column count from 1, Column in characters.
+// Error reports text that is not a valid or supported diagram. Line and Column count from 1, Column in characters.
 type Error struct {
 	Reason       Reason
 	Line, Column int
@@ -67,11 +62,12 @@ var grammars = map[string]grammar{
 }
 
 // Parse reads one diagram. Its dynamic type is flowchart.Diagram, sequence.Diagram, class.Diagram,
-// state.Diagram or entity.Diagram. Every error about the text is an *Error.
+// state.Diagram or entity.Diagram. It returns an *Error for text that is not a valid or supported diagram, and a
+// *diagram.LimitError for text above a limit of Options.
 func Parse(text string, o Options) (diagram.Diagram, error) {
 	src := source(text)
-	if limit := cmp.Or(o.MaxBytes, defaultMaxBytes); len(text) > limit {
-		return nil, src.fail(TooLarge, offset(max(limit, 0)), "")
+	if err := limit.Check(diagram.InputBytes, len(text), cmp.Or(o.MaxBytes, defaultMaxBytes)); err != nil {
+		return nil, err
 	}
 	doc, err := readDocument(src)
 	if err != nil {
@@ -81,7 +77,7 @@ func Parse(text string, o Options) (diagram.Diagram, error) {
 	if err := doc.configure(kind.accepts); err != nil {
 		return nil, err
 	}
-	doc.edges = edgesLeft(cmp.Or(o.MaxEdges, defaultMaxEdges))
+	doc.edges.most = o.MaxEdges
 	if !known {
 		return nil, src.fail(Unsupported, doc.afterKind.start, doc.kind)
 	}

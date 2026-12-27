@@ -158,7 +158,7 @@ func (r *entityReader) entityOrRelation(c *cursor) error {
 		relation.Kind = entity.NonIdentifying
 	}
 	r.relations = append(r.relations, relation)
-	return r.doc.edges.spend(c)
+	return r.doc.edges.add()
 }
 
 func (r *entityReader) takeEntity(c *cursor) (boxIndex, error) {

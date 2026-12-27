@@ -2,6 +2,7 @@ package png_test
 
 import (
 	"bytes"
+	"cmp"
 	"errors"
 	"fmt"
 	"image"
@@ -132,12 +133,15 @@ func TestPNGAboveThePixelLimitIsRefused(t *testing.T) {
 	refused := func(o png.Options) {
 		t.Helper()
 		img, err := png.Render(t.Context(), d, o)
-		tooLarge, ok := errors.AsType[*png.SizeError](err)
+		tooLarge, ok := errors.AsType[*diagram.LimitError](err)
 		if !ok {
-			t.Fatalf("scale %d with pixel limit %d gives %d bytes and error %v (%T), want *png.SizeError",
+			t.Fatalf("scale %d with pixel limit %d gives %d bytes and error %v (%T), want *diagram.LimitError",
 				o.Scale, o.MaxPixels, len(img.Data), err, err)
 		}
-		if want := (png.SizeError{Width: size.Width * o.Scale, Height: size.Height * o.Scale}); *tooLarge != want {
+		want := diagram.LimitError{
+			Quantity: diagram.Pixels, Got: size.Width * o.Scale * size.Height * o.Scale, Max: cmp.Or(o.MaxPixels, 100_000_000),
+		}
+		if *tooLarge != want {
 			t.Errorf("scale %d with pixel limit %d is refused with %+v, want %+v", o.Scale, o.MaxPixels, *tooLarge, want)
 		}
 	}

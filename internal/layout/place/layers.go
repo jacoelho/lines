@@ -2,12 +2,12 @@ package place
 
 import (
 	"cmp"
-	"fmt"
 	"math"
 	"slices"
 
 	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/internal/layout/graph"
+	"github.com/jacoelho/lines/internal/limit"
 )
 
 type (
@@ -95,10 +95,8 @@ func (pl *placer) inLayers(f frame, p part, towards pull) (settled, error) {
 	for _, a := range arcs {
 		crossed += int(ranks[a.b]-ranks[a.a]) - 1
 	}
-	if crossed > maxCrossed {
-		return settled{}, &diagram.InvalidError{
-			Reason: fmt.Sprintf("the edges pass %d layers between their ends, and the limit is %d", crossed, maxCrossed),
-		}
+	if err := limit.Check(diagram.Layers, crossed, maxCrossed); err != nil {
+		return settled{}, err
 	}
 
 	ly := &layering{f: f, v: make([]vertex, 0, len(p.items)+crossed)}

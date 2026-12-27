@@ -1,6 +1,7 @@
 package flowchart_test
 
 import (
+	"errors"
 	"fmt"
 	"math/rand/v2"
 	"strings"
@@ -36,9 +37,8 @@ func BenchmarkRender(b *testing.B) {
 				d := network(nodes, c.dir)
 				b.ReportAllocs()
 				for b.Loop() {
-					if _, err := svg.Render(b.Context(), d, svg.Options{}); err != nil {
-						b.Fatal(err)
-					}
+					_, err := svg.Render(b.Context(), d, svg.Options{})
+					checkDrawn(b, err)
 				}
 			})
 		}
@@ -65,9 +65,8 @@ func BenchmarkTopology(b *testing.B) {
 		b.Run(c.name, func(b *testing.B) {
 			b.ReportAllocs()
 			for b.Loop() {
-				if _, err := svg.Render(b.Context(), c.d, svg.Options{}); err != nil {
-					b.Fatal(err)
-				}
+				_, err := svg.Render(b.Context(), c.d, svg.Options{})
+				checkDrawn(b, err)
 			}
 		})
 	}
@@ -132,9 +131,8 @@ func BenchmarkTerminalWidth(b *testing.B) {
 		b.Run(fmt.Sprint(width), func(b *testing.B) {
 			b.ReportAllocs()
 			for b.Loop() {
-				if _, err := terminal.Render(b.Context(), d, terminal.Options{Width: width}); err != nil {
-					b.Fatal(err)
-				}
+				_, err := terminal.Render(b.Context(), d, terminal.Options{Width: width})
+				checkDrawn(b, err)
 			}
 		})
 	}
@@ -160,9 +158,8 @@ func BenchmarkOwnContainer(b *testing.B) {
 			d.Containers = []flowchart.Container{box}
 			b.ReportAllocs()
 			for b.Loop() {
-				if _, err := svg.Render(b.Context(), d, svg.Options{}); err != nil {
-					b.Fatal(err)
-				}
+				_, err := svg.Render(b.Context(), d, svg.Options{})
+				checkDrawn(b, err)
 			}
 		})
 	}
@@ -183,8 +180,14 @@ func BenchmarkLongEdgeLabels(b *testing.B) {
 	}
 	b.ReportAllocs()
 	for b.Loop() {
-		if _, err := terminal.Render(b.Context(), d, terminal.Options{}); err != nil {
-			b.Fatal(err)
-		}
+		_, err := terminal.Render(b.Context(), d, terminal.Options{})
+		checkDrawn(b, err)
+	}
+}
+
+func checkDrawn(b *testing.B, err error) {
+	b.Helper()
+	if _, unclear := errors.AsType[*diagram.DefectsError](err); err != nil && !unclear {
+		b.Fatal(err)
 	}
 }
