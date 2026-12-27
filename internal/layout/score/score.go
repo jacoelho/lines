@@ -190,48 +190,66 @@ func commonEnd(a, b graph.Edge) bool {
 	return a.From == b.From || a.From == b.To || a.To == b.From || a.To == b.To
 }
 
+// nesting tells which boxes hold which.
+type nesting struct {
+	parent map[string]string
+	holds  map[string]bool
+}
+
+func nestingOf(boxes []graph.Box) nesting {
+	n := nesting{parent: make(map[string]string, len(boxes)), holds: map[string]bool{}}
+	for _, b := range boxes {
+		n.parent[b.ID] = b.Parent
+		n.holds[b.Parent] = true
+	}
+	return n
+}
+
+func (n nesting) inside(id, container string) bool {
+	for steps := 0; id != "" && steps <= len(n.parent); steps++ {
+		id = n.parent[id]
+		if id == container {
+			return true
+		}
+	}
+	return false
+}
+
 // Defects lists what no score excuses: boxes that overlap, hidden texts and edges through foreign boxes.
 func Defects(d graph.Drawing) []diagram.Defect {
-	parent := make(map[string]string, len(d.Boxes))
-	holds := map[string]bool{}
-	for _, b := range d.Boxes {
-		parent[b.ID] = b.Parent
-		holds[b.Parent] = true
-	}
-	inside := func(id, container string) bool {
-		for steps := 0; id != "" && steps <= len(parent); steps++ {
-			id = parent[id]
-			if id == container {
-				return true
-			}
-		}
-		return false
-	}
+	n := nestingOf(d.Boxes)
+	found := overlappingBoxes(d.Boxes, n)
+	found = append(found, edgesThroughBoxes(d, n)...)
+	return append(found, hiddenLabels(d, n)...)
+}
 
+func overlappingBoxes(boxes []graph.Box, n nesting) []diagram.Defect {
 	var found []diagram.Defect
-	order := make([]int, len(d.Boxes))
+	order := make([]int, len(boxes))
 	for i := range order {
 		order[i] = i
 	}
-	slices.SortStableFunc(order, func(a, b int) int { return cmp.Compare(d.Boxes[a].Rect.X, d.Boxes[b].Rect.X) })
+	slices.SortStableFunc(order, func(a, b int) int { return cmp.Compare(boxes[a].Rect.X, boxes[b].Rect.X) })
 	for i, p := range order {
-		a := d.Boxes[p]
+		a := boxes[p]
 		for _, q := range order[i+1:] {
-			b := d.Boxes[q]
+			b := boxes[q]
 			if b.Rect.X >= a.Rect.Right() {
 				break
 			}
-			if a.Rect.Overlaps(b.Rect) && !inside(a.ID, b.ID) && !inside(b.ID, a.ID) {
-				found = append(found, diagram.Defect{Kind: diagram.BoxesOverlap, IDs: []string{d.Boxes[min(p, q)].ID, d.Boxes[max(p, q)].ID}})
+			if a.Rect.Overlaps(b.Rect) && !n.inside(a.ID, b.ID) && !n.inside(b.ID, a.ID) {
+				found = append(found, diagram.Defect{Kind: diagram.BoxesOverlap, IDs: []string{boxes[min(p, q)].ID, boxes[max(p, q)].ID}})
 			}
 		}
 	}
+	return found
+}
 
-	ends := make(map[string]graph.Edge, len(d.Edges))
+func edgesThroughBoxes(d graph.Drawing, n nesting) []diagram.Defect {
+	var found []diagram.Defect
 	for _, e := range d.Edges {
-		ends[e.ID] = e
 		for _, b := range d.Boxes {
-			if b.ID == e.From || b.ID == e.To || inside(e.From, b.ID) || inside(e.To, b.ID) {
+			if b.ID == e.From || b.ID == e.To || n.inside(e.From, b.ID) || n.inside(e.To, b.ID) {
 				continue
 			}
 			if passes(e, b.Rect) {
@@ -239,10 +257,19 @@ func Defects(d graph.Drawing) []diagram.Defect {
 			}
 		}
 	}
+	return found
+}
+
+func hiddenLabels(d graph.Drawing, n nesting) []diagram.Defect {
+	ends := make(map[string]graph.Edge, len(d.Edges))
+	for _, e := range d.Edges {
+		ends[e.ID] = e
+	}
+	var found []diagram.Defect
 	for i, l := range d.Labels {
 		own := ends[l.Owner]
 		for _, b := range d.Boxes {
-			around := inside(own.From, b.ID) || inside(own.To, b.ID) || holds[b.ID] && (b.ID == own.From || b.ID == own.To)
+			around := n.inside(own.From, b.ID) || n.inside(own.To, b.ID) || n.holds[b.ID] && (b.ID == own.From || b.ID == own.To)
 			if !around && b.Rect.Overlaps(l.Rect) {
 				found = append(found, diagram.Defect{Kind: diagram.BoxCoversLabel, IDs: []string{l.Owner, b.ID}})
 			}
