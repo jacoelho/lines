@@ -29,6 +29,13 @@ func TestElementWithoutAnIDIsRefused(t *testing.T) {
 	}
 }
 
+func TestThemeWithoutADiagramIsRefused(t *testing.T) {
+	_, err := diagram.Themed{}.Arrange(t.Context(), imageMedium(), diagram.Options{})
+	if _, ok := errors.AsType[*diagram.InvalidError](err); !ok {
+		t.Errorf("got error %v, want a *diagram.InvalidError", err)
+	}
+}
+
 func TestMediumThatCannotMeasureTextIsRefused(t *testing.T) {
 	m := imageMedium()
 	m.Measure = nil

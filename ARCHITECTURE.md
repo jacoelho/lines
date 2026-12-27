@@ -87,7 +87,9 @@ img, err := svg.Render(ctx, d, svg.Options{})
 out, err := terminal.Render(ctx, d, terminal.Options{Width: 120})
 ```
 
-The interface has five implementations and three consumers. A scene names shapes ("diamond") instead of curves, so the terminal can choose its own sign for them. `outline` turns the names into curves once, which keeps SVG and PNG equal.
+Colours travel beside the diagram: `mermaid.Parse` returns a `diagram.Themed`, which holds a diagram and a `Theme` and is a diagram itself. It copies the theme into the scene. `outline` completes it with the built-in colours and picks readable text for each fill. SVG writes the result as the fallback values of its CSS variables, so the colours of a page still win. A terminal ignores the theme, because its background is not known.
+
+The interface has six implementations, of which five are kinds, and three consumers. A scene names shapes ("diamond") instead of curves, so the terminal can choose its own sign for them. `outline` turns the names into curves once, which keeps SVG and PNG equal.
 
 ## Graph layout
 
@@ -167,6 +169,7 @@ Full-width distances are separate from packed predecessor and generation metadat
 - **Work is bounded.** Input size, number of seeds, layers that edges pass, grid squares, terminal cells, placement steps and routing steps have limits. Above a limit on size, the result is a `*diagram.LimitError`. At most one goroutine runs per seed, also while layers are tried, and none outlives the call. Cancellation is checked inside placement and routing loops.
 - **Errors name their place.** Reading errors carry line and column; validation errors carry the ID. A limit has no place, so its error carries the quantity, the amount and the limit. Text that `mermaid.Parse` accepts is never an invalid diagram.
 - **Defects are an error beside a complete drawing.** `Arrange` lists them in the scene as data. An output returns them as a `*diagram.DefectsError` together with the drawing, and never together with a failure. The caller must then decide whether to use the drawing. A list in the result was rejected, because a program that does not read it gets no sign of a defect.
+- **A theme that cannot be used is an error beside a complete diagram.** Colours do not change what a diagram says, so a mistake in one does not stop the drawing. `mermaid.Parse` returns the diagram with a `*mermaid.IgnoredError`, for the same reason as with defects. Refusing the text was rejected, because Mermaid accepts more colours than this library, such as transparent ones.
 - **An existing output file is replaced whole or left untouched.** `cmd/lines` writes a temporary file beside the old one and renames it. Where the new file cannot take the place of the old one, the command fails. Writing in place was rejected, because a full disk or a forced stop then leaves a damaged image. Falling back to it was rejected too, because nobody would notice that the promise is gone.
 
 ## Acceptance tests
@@ -192,8 +195,10 @@ A seeded search is only as good as its score. Its weights have not been checked 
 | A syntax tree and an intermediate form between text and diagram value | They would serve imports, variables and globs, which Mermaid does not have |
 | Each Mermaid grammar inside the package of its kind | Comments, entity codes and front matter are shared, and callers who use Go values would carry the parsers |
 | One ordered list of elements in a scene | Layers state the same order, and a reader that needs only the boxes would have to pick them out |
-| A list of the settings that `Parse` ignored | The ignored settings change nothing that a diagram says, and a setting that does is an error |
-| A theme for SVG in Go | A page already sets the colours through the CSS variables |
+| An error for a setting that has no effect here, such as `look` | It changes nothing that a diagram says, and the program that made the text cannot do anything about it |
+| A theme among the options of an output | SVG and PNG would each need it, and the theme of a document would have to pass through the caller |
+| A theme in the diagram value of each kind | Every kind would repeat a field that none of them reads |
+| An error for a theme variable that has no effect | The list of names would have to follow each version of Mermaid, and ordinary documents would be refused |
 | Registering kinds or outputs at start-up | Hidden global state; a Go import already selects what is linked |
 | Public layout interface for other engines | There is one engine, and opening it would freeze its types |
 | Measures compared one at a time in a fixed order | One crossing less would justify any amount of area |

@@ -34,7 +34,7 @@ func parse(t *testing.T, text string) diagram.Diagram {
 	if err != nil {
 		t.Fatalf("Parse failed: %v\n%s", err, text)
 	}
-	return d
+	return d.Diagram
 }
 
 func arrange(t *testing.T, d diagram.Diagram) diagram.Scene {

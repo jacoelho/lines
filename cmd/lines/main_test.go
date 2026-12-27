@@ -210,6 +210,18 @@ func TestDefectsAreWarningsBesideACompleteImage(t *testing.T) {
 	}
 }
 
+func TestIgnoredSettingIsAWarningBesideACompleteImage(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	text := "---\nconfig:\n  theme: drak\n---\n" + source
+	if code := run(t.Context(), nil, strings.NewReader(text), &stdout, &stderr); code != 0 {
+		t.Fatalf("exit status %d: %s", code, &stderr)
+	}
+	checkImage(t, "svg", stdout.Bytes())
+	if want := "lines: warning: setting ignored: line 3, column 10: not supported: \"drak\"\n"; stderr.String() != want {
+		t.Errorf("standard error is %q, want %q", &stderr, want)
+	}
+}
+
 type cancelling struct{ cancel context.CancelFunc }
 
 func (c cancelling) Arrange(context.Context, diagram.Medium, diagram.Options) (diagram.Scene, error) {

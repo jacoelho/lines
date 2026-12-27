@@ -175,7 +175,7 @@ func TestParseBuildsTheDiagramThatTheTextDescribes(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !reflect.DeepEqual(got, c.want) {
+			if !reflect.DeepEqual(got.Diagram, c.want) {
 				t.Errorf("got  %+v\nwant %+v", got, c.want)
 			}
 		})
@@ -236,7 +236,7 @@ func TestClassStatementOfAFlowchartAddsNoNode(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []flowchart.Node{{ID: "A", Style: diagram.Style{Fill: diagram.RGB(255, 0, 0)}}, {ID: "B"}}
-	if f, ok := got.(flowchart.Diagram); !ok || !reflect.DeepEqual(f.Nodes, want) {
+	if f, ok := got.Diagram.(flowchart.Diagram); !ok || !reflect.DeepEqual(f.Nodes, want) {
 		t.Errorf("got  %+v\nwant nodes %+v", got, want)
 	}
 }

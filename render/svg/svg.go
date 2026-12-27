@@ -26,9 +26,9 @@ type Image struct {
 	Size diagram.Size
 }
 
-// Render arranges a diagram and returns it as an SVG document. Colours of the theme are CSS variables whose
-// names start with --lines-, and each node and edge is an element with its ID in data-id. Several
-// elements can have the same ID, such as the two boxes of a participant.
+// Render arranges a diagram and returns it as an SVG document. Colours of the theme are CSS variables whose names start
+// with --lines-, and the colours of a diagram.Themed hold where the page sets none. Each node and edge is an element
+// with its ID in data-id. Several elements can have the same ID, such as the two boxes of a participant.
 //
 // It returns the errors of Arrange. With a *diagram.DefectsError the document is complete, and with any other error
 // there is none.
@@ -42,7 +42,7 @@ func Render(ctx context.Context, d diagram.Diagram, o Options) (Image, error) {
 		return Image{}, err
 	}
 	picture := outline.Draw(scene, face)
-	var w writer
+	w := writer{colors: picture.Colors}
 	role := ""
 	if scene.Accessible.Title != "" {
 		role = ` role="img"`
@@ -55,7 +55,7 @@ func Render(ctx context.Context, d diagram.Diagram, o Options) (Image, error) {
 	if description := scene.Accessible.Description; description != "" {
 		w.printf("<desc>%s</desc>", escape(description))
 	}
-	w.printf(`<rect width="100%%" height="100%%" fill="%s"/>`, paint(outline.Paint{Theme: outline.Background}))
+	w.printf(`<rect width="100%%" height="100%%" fill="%s"/>`, w.paint(outline.Paint{Theme: outline.Background}))
 	for _, e := range picture.Elements {
 		if err := ctx.Err(); err != nil {
 			return Image{}, err
@@ -70,7 +70,10 @@ func Render(ctx context.Context, d diagram.Diagram, o Options) (Image, error) {
 	return image, nil
 }
 
-type writer struct{ bytes.Buffer }
+type writer struct {
+	bytes.Buffer
+	colors outline.Colors
+}
 
 func (w *writer) printf(format string, args ...any) { fmt.Fprintf(&w.Buffer, format, args...) }
 
@@ -86,9 +89,9 @@ func (w *writer) element(e outline.Element) {
 		} else {
 			w.printf(`<path d="%s"`, pathData(m.Path))
 		}
-		w.printf(` fill="%s"`, paint(m.Fill))
+		w.printf(` fill="%s"`, w.paint(m.Fill))
 		if !m.Stroke.None() {
-			w.printf(` stroke="%s" stroke-width="%s"`, paint(m.Stroke), number(m.Width))
+			w.printf(` stroke="%s" stroke-width="%s"`, w.paint(m.Stroke), number(m.Width))
 		}
 		if len(m.Dash) > 0 {
 			dash := make([]string, len(m.Dash))
@@ -108,16 +111,16 @@ func (w *writer) element(e outline.Element) {
 			weight = ` font-weight="bold"`
 		}
 		w.printf(`<text x="%s" y="%s" font-size="%d"%s textLength="%s" fill="%s" xml:space="preserve">%s</text>`,
-			number(t.X), number(t.Baseline), t.Size, weight, number(float64(t.Width)/64), paint(t.Paint), escape(t.Text))
+			number(t.X), number(t.Baseline), t.Size, weight, number(float64(t.Width)/64), w.paint(t.Paint), escape(t.Text))
 	}
 	w.printf("</g>")
 }
 
-func paint(p outline.Paint) string {
+func (w *writer) paint(p outline.Paint) string {
 	if p.None() {
 		return "none"
 	}
-	r, g, b, _ := p.Color(nil).RGB()
+	r, g, b, _ := p.Color(w.colors).RGB()
 	color := fmt.Sprintf("#%02x%02x%02x", r, g, b)
 	if p.Theme != "" {
 		return "var(--lines-" + string(p.Theme) + ", " + color + ")"

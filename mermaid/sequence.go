@@ -31,6 +31,9 @@ var sequenceGrammar = grammar{read: readSequence, section: "sequence", accepts: 
 	"labelBoxHeight", "activationWidth", "actorFontSize", "actorFontFamily", "actorFontWeight", "noteFontSize",
 	"noteFontFamily", "noteFontWeight", "messageFontSize", "messageFontFamily", "messageFontWeight",
 	"forceMenus",
+}, colors: []themeVariable{
+	{"actorBkg", nodeFill}, {"actorBorder", nodeStroke}, {"actorTextColor", nodeText}, {"signalColor", line},
+	{"signalTextColor", mutedText},
 }}
 
 func readSequence(doc document) (diagram.Diagram, error) {

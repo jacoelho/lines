@@ -3,9 +3,9 @@ package mermaid
 import "slices"
 
 // looks are the settings of all kinds that change how Mermaid draws, and not what a diagram says, or that limit the
-// program around Mermaid. They have no effect here, so that a text with a theme can still be read.
+// program around Mermaid. They have no effect here, so that a text with them can still be read.
 var looks = []string{
-	"theme", "themeVariables", "themeCSS", "darkMode", "look", "handDrawnSeed", "layout", "elk",
+	"themeCSS", "darkMode", "look", "handDrawnSeed", "layout", "elk",
 	"fontFamily", "altFontFamily", "fontSize", "htmlLabels", "markdownAutoWrap", "wrap", "useMaxWidth",
 	"securityLevel", "secure", "logLevel", "startOnLoad", "suppressErrorRendering", "maxTextSize", "maxEdges",
 	"deterministicIds", "deterministicIDSeed", "arrowMarkerAbsolute", "legacyMathML", "forceLegacyMathML",
@@ -20,19 +20,28 @@ var sections = []string{
 	"zenuml",
 }
 
+// scope returns the path of a setting without the section of the kind, and whether it was in that section. The path is
+// empty for a setting that is not in the configuration, and for the section itself.
+func (g grammar) scope(s setting) (path []string, scoped bool) {
+	if len(s.path) < 2 || s.path[0] != "config" {
+		return nil, false
+	}
+	if s.path[1] == g.section {
+		return s.path[2:], true
+	}
+	return s.path[1:], false
+}
+
 // ignores reports whether a setting has no effect on a diagram of this kind. One for another kind has none.
 func (g grammar) ignores(s setting) bool {
-	if len(s.path) < 2 || s.path[0] != "config" {
+	path, scoped := g.scope(s)
+	switch {
+	case len(path) == 0:
+		return scoped && s.value == "" && !s.unread
+	case ofTheme(path):
 		return false
+	case scoped:
+		return slices.Contains(looks, path[0]) || slices.Contains(g.looks, path[0])
 	}
-	if slices.Contains(looks, s.path[1]) {
-		return true
-	}
-	if s.path[1] != g.section {
-		return slices.Contains(sections, s.path[1])
-	}
-	if len(s.path) == 2 {
-		return s.value == "" && !s.unread
-	}
-	return slices.Contains(looks, s.path[2]) || slices.Contains(g.looks, s.path[2])
+	return slices.Contains(looks, path[0]) || slices.Contains(sections, path[0])
 }

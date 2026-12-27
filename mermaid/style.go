@@ -2,6 +2,7 @@ package mermaid
 
 import (
 	"cmp"
+	"math"
 	"regexp"
 	"strconv"
 	"strings"
@@ -110,6 +111,7 @@ func readStyle(c *cursor) (diagram.Style, error) {
 var (
 	hexColor = regexp.MustCompile(`^#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b`)
 	rgbColor = regexp.MustCompile(`^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)`)
+	hslColor = regexp.MustCompile(`^hsl\(\s*([-+]?\d{1,3}(?:\.\d+)?)\s*,\s*(\d{1,3}(?:\.\d+)?)%\s*,\s*(\d{1,3}(?:\.\d+)?)%\s*\)`)
 )
 
 func readColor(c *cursor) (diagram.Color, error) {
@@ -136,6 +138,18 @@ func readColor(c *cursor) (diagram.Color, error) {
 		return diagram.RGB(parts[0], parts[1], parts[2]), nil
 	}
 	start := *c
+	if m := c.takeMatch(hslColor); m != nil {
+		var parts [3]float64
+		for i := range parts {
+			value, err := strconv.ParseFloat(m[i+1], 64)
+			if err != nil || i > 0 && value > 100 {
+				return diagram.Color{}, start.refuse()
+			}
+			parts[i] = value
+		}
+		hue := math.Mod(math.Mod(parts[0], 360)+360, 360)
+		return hsl(hue, parts[1]/100, parts[2]/100), nil
+	}
 	name := c.takeWhile(unicode.IsLetter)
 	if named, ok := colornames.Map[strings.ToLower(name)]; ok {
 		return diagram.RGB(named.R, named.G, named.B), nil
@@ -144,4 +158,14 @@ func readColor(c *cursor) (diagram.Color, error) {
 		return diagram.Color{}, start.unexpected()
 	}
 	return diagram.Color{}, start.refuse()
+}
+
+// hsl follows the conversion of the CSS Color Module: each part of the colour is a point on a wave over the hue.
+func hsl(hue, saturation, lightness float64) diagram.Color {
+	reach := saturation * min(lightness, 1-lightness)
+	part := func(offset float64) uint8 {
+		k := math.Mod(offset+hue/30, 12)
+		return uint8(math.Round(255 * (lightness - reach*max(-1, min(k-3, 9-k, 1)))))
+	}
+	return diagram.RGB(part(0), part(8), part(4))
 }
