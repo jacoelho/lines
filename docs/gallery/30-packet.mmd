@@ -1,0 +1,23 @@
+---
+title: TCP header
+---
+packet
+%% title: Packet: fields bit by bit
+%% check: Every row is 32 bits wide, and equal bits stand below each other. The six flags are one bit each, with one number above them. The data goes on in a second row with its label. The first and the last bit of each field stand above its ends.
+0-15: "Source port"
+16-31: "Destination port"
+32-63: "Sequence number"
+64-95: "Acknowledgment number"
+96-99: "Data offset"
+100-105: "Reserved"
++1: "URG"
++1: "ACK"
++1: "PSH"
++1: "RST"
++1: "SYN"
++1: "FIN"
+112-127: "Window"
+128-143: "Checksum"
+144-159: "Urgent pointer"
+160-191: "Options and padding"
+192-255: "Data of any length"

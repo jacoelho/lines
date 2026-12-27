@@ -304,7 +304,7 @@ func (s *setting) readScalar(c *cursor) error {
 }
 
 // plainKey is a key that needs no quotes.
-var plainKey = regexp.MustCompile(`^[\pL\pN_-][^:#,"'{}\[\]\n]*`)
+var plainKey = regexp.MustCompile(`^[\pL\pN_.-][^:#,"'{}\[\]\n]*`)
 
 func readKey(c *cursor) (string, error) {
 	key, err := readName(c)
