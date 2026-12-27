@@ -4,6 +4,7 @@ package mermaid
 import (
 	"cmp"
 	"fmt"
+	"strings"
 
 	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/internal/limit"
@@ -45,11 +46,28 @@ func (e *Error) Error() string {
 	return fmt.Sprintf("line %d, column %d: %v: %q", e.Line, e.Column, e.Reason, e.Text)
 }
 
+// IgnoredError lists the settings of a theme that have no effect because they cannot be used, in the order of the
+// text. Parse returns it together with the complete diagram, so a caller can ignore it and use the diagram.
+type IgnoredError struct{ Settings []*Error }
+
+func (e *IgnoredError) Error() string {
+	texts := make([]string, len(e.Settings))
+	for i, s := range e.Settings {
+		texts[i] = s.Error()
+	}
+	noun := "settings"
+	if len(texts) == 1 {
+		noun = "setting"
+	}
+	return fmt.Sprintf("%d %s ignored: %s", len(texts), noun, strings.Join(texts, "; "))
+}
+
 // grammar is what one kind of diagram makes of a document.
 type grammar struct {
 	read    func(document) (diagram.Diagram, error)
 	section string             // of the settings, which holds those of the kind
 	looks   []string           // settings of the section that have no effect
+	colors  []themeVariable    // of this kind only
 	accepts func(setting) bool // settings that change what the diagram says, nil for none
 }
 
@@ -64,25 +82,35 @@ var grammars = map[string]grammar{
 	"erDiagram":       entityGrammar,
 }
 
-// Parse reads one diagram. Its dynamic type is flowchart.Diagram, sequence.Diagram, class.Diagram,
-// state.Diagram or entity.Diagram. It returns an *Error for text that is not a valid or supported diagram, and a
-// *diagram.LimitError for text above a limit of Options.
-func Parse(text string, o Options) (diagram.Diagram, error) {
+// Parse reads one diagram and its theme. The dynamic type of the diagram is flowchart.Diagram, sequence.Diagram,
+// class.Diagram, state.Diagram or entity.Diagram. Parse returns an *Error for text that is not a valid or supported
+// diagram, and a *diagram.LimitError for text above a limit of Options. With an *IgnoredError the diagram is complete,
+// and with any other error there is none.
+func Parse(text string, o Options) (diagram.Themed, error) {
 	src := source(text)
 	if err := limit.Check(diagram.InputBytes, len(text), cmp.Or(o.MaxBytes, DefaultMaxBytes)); err != nil {
-		return nil, err
+		return diagram.Themed{}, err
 	}
 	doc, err := readDocument(src)
 	if err != nil {
-		return nil, err
+		return diagram.Themed{}, err
 	}
 	kind, known := grammars[doc.kind]
 	if err := doc.configure(kind); err != nil {
-		return nil, err
+		return diagram.Themed{}, err
 	}
 	doc.edges.most = o.MaxEdges
 	if !known {
-		return nil, src.fail(Unsupported, doc.afterKind.start, doc.kind)
+		return diagram.Themed{}, src.fail(Unsupported, doc.afterKind.start, doc.kind)
 	}
-	return kind.read(doc)
+	read, err := kind.read(doc)
+	if err != nil {
+		return diagram.Themed{}, err
+	}
+	theme, ignored := doc.theme(kind)
+	d := diagram.Themed{Diagram: read, Theme: theme}
+	if len(ignored) > 0 {
+		return d, &IgnoredError{Settings: ignored}
+	}
+	return d, nil
 }

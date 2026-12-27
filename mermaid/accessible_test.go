@@ -21,7 +21,7 @@ var bodies = map[string]string{
 	"erDiagram":       "  A ||--|| B : has\n",
 }
 
-func parse(t *testing.T, text string) diagram.Diagram {
+func parse(t *testing.T, text string) diagram.Themed {
 	t.Helper()
 	d, err := mermaid.Parse(text, mermaid.Options{})
 	if err != nil {
@@ -63,7 +63,7 @@ func TestEveryKindHasAnAccessibleTitleAndDescription(t *testing.T) {
 }
 
 func TestClassMemberCanHaveTheNameOfAnAccessibleTitle(t *testing.T) {
-	d, ok := parse(t, "classDiagram\n  class A {\n    accTitle: String\n  }\n").(class.Diagram)
+	d, ok := parse(t, "classDiagram\n  class A {\n    accTitle: String\n  }\n").Diagram.(class.Diagram)
 	if !ok || d.Accessible != (diagram.Accessible{}) || len(d.Classes) != 1 || len(d.Classes[0].Attributes) != 1 {
 		t.Errorf("got %+v, want one class with one attribute", d)
 	}
@@ -76,7 +76,7 @@ func TestSettingsOfTheLookHaveNoEffect(t *testing.T) {
 	for keyword, body := range bodies {
 		plain := parse(t, keyword+"\n"+body)
 		for form, settings := range map[string]string{
-			"front matter": "---\nconfig:\n  theme: base\n  look: handDrawn\n  layout: elk\n  themeVariables:\n    primaryColor: '#ff0000'\n  " +
+			"front matter": "---\nconfig:\n  theme: base\n  look: handDrawn\n  layout: elk\n  themeVariables:\n    pie1: '#ff0000'\n  " +
 				sections[keyword] + ":\n    useMaxWidth: false\n---\n",
 			"lists and texts": "---\nconfig:\n  secure: ['a]', b] # two\n  fontFamily:\n    - Arial\n    - serif\n  themeCSS: |\n    .node { fill: red }\n\n      a: b\n  look: neo\n---\n",
 			"other kinds":     "%%{init: {'secure': ['a', ['b']], 'sequence': {'messageFontSize': 9}, 'er': {'fill': 'red'}}}%%\n",
@@ -87,7 +87,7 @@ func TestSettingsOfTheLookHaveNoEffect(t *testing.T) {
 			"indented start":  "  ---\n  config:\n    look: neo\n---\n",
 			"nested object":   "%%{init: {'dompurifyConfig': {'USE_PROFILES': {'svg': true}}}}%%\n",
 			"wrap":            "%%{wrap}%%\n",
-			"init":            "%%{init: {'theme': 'dark', '" + sections[keyword] + "': {'useMaxWidth': true}}}%%\n",
+			"init":            "%%{init: {'theme': 'default', '" + sections[keyword] + "': {'useMaxWidth': true}}}%%\n",
 		} {
 			t.Run(keyword+" "+form, func(t *testing.T) {
 				if got := parse(t, settings+keyword+"\n"+body); !reflect.DeepEqual(got, plain) {

@@ -94,6 +94,8 @@ type setting struct {
 	value string
 	at    offset
 
+	valueAt offset // of the first character of the value
+
 	unread bool // the value is a list or a text of several lines, which only a setting without effect can have
 }
 
@@ -102,19 +104,25 @@ func (s setting) name() string { return strings.Join(s.path, ".") }
 // configure reads the title, and refuses a setting that would change what a diagram of this kind says.
 func (d *document) configure(g grammar) error {
 	for _, s := range d.settings {
+		path, _ := g.scope(s)
 		switch name := s.name(); {
 		case g.ignores(s):
+		case len(path) > 0 && ofTheme(path):
 		case s.unread:
-			return d.src.fail(Unsupported, s.at, d.src.lineAround(s.at))
+			return d.src.refuseSetting(s)
 		case name == "title":
 			d.title = s.value
 		case name == "config" && s.value == "":
 		case g.accepts != nil && g.accepts(s):
 		default:
-			return d.src.fail(Unsupported, s.at, d.src.lineAround(s.at))
+			return d.src.refuseSetting(s)
 		}
 	}
 	return nil
+}
+
+func (s source) refuseSetting(refused setting) *Error {
+	return s.fail(Unsupported, refused.at, s.lineAround(refused.at))
 }
 
 type indent int
@@ -266,6 +274,7 @@ func (s *setting) readScalar(c *cursor) error {
 		return c.refuse()
 	}
 	value, _, _ := strings.Cut(c.rest(), " #")
+	s.valueAt = c.at
 	s.value = strings.TrimSpace(value)
 	return nil
 }
@@ -375,12 +384,14 @@ func (s setting) read(c *cursor) ([]setting, error) {
 func (s *setting) readValue(c *cursor) (err error) {
 	switch rest := c.rest(); {
 	case strings.HasPrefix(rest, `"`), strings.HasPrefix(rest, "'"):
+		s.valueAt = c.at + 1
 		s.value, err = takeString(c)
 		return err
 	case strings.HasPrefix(rest, "["):
 		s.unread = true
 		return skipList(c)
 	}
+	s.valueAt = c.at
 	s.value = c.takeWhile(func(r rune) bool { return r != ',' && r != '}' && !unicode.IsSpace(r) })
 	if s.value == "" {
 		return c.unexpected()

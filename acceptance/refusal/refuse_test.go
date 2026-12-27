@@ -143,9 +143,9 @@ func TestSizeLimits(t *testing.T) {
 			t.Errorf("%d by %d names with %+v: got error %v, want none", c.from, c.to, c.options, err)
 			continue
 		}
-		f, ok := d.(flowchart.Diagram)
+		f, ok := d.Diagram.(flowchart.Diagram)
 		if !ok {
-			t.Errorf("%d by %d names: got a %T, want a flowchart.Diagram", c.from, c.to, d)
+			t.Errorf("%d by %d names: got a %T, want a flowchart.Diagram", c.from, c.to, d.Diagram)
 			continue
 		}
 		if len(f.Edges) != c.from*c.to {
@@ -161,8 +161,8 @@ func checkLimit(t *testing.T, text string, want diagram.LimitError) {
 	if got, ok := errors.AsType[*diagram.LimitError](err); !ok || *got != want {
 		t.Errorf("got error %v (%T), want %v", err, err, &want)
 	}
-	if d != nil {
-		t.Errorf("got a %T beside the error, want none", d)
+	if d.Diagram != nil {
+		t.Errorf("got a %T beside the error, want none", d.Diagram)
 	}
 }
 

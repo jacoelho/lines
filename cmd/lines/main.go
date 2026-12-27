@@ -141,7 +141,11 @@ func convert(ctx context.Context, o options, stdin io.Reader, stdout, stderr io.
 		return err
 	}
 	d, err := mermaid.Parse(text, mermaid.Options{})
-	if err != nil {
+	if unusable, ok := errors.AsType[*mermaid.IgnoredError](err); ok {
+		for _, s := range unusable.Settings {
+			fmt.Fprintf(stderr, "lines: warning: setting ignored: %v\n", s)
+		}
+	} else if err != nil {
 		return err
 	}
 	return draw(ctx, d, o, stdout, stderr)

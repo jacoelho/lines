@@ -37,7 +37,7 @@ func FuzzParsedTextIsAValidDiagram(f *testing.F) {
 	}
 	f.Fuzz(func(t *testing.T, text string) {
 		d, err := mermaid.Parse(text, mermaid.Options{MaxBytes: 4_000, MaxEdges: 60})
-		if err != nil {
+		if _, complete := errors.AsType[*mermaid.IgnoredError](err); err != nil && !complete {
 			return
 		}
 		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)

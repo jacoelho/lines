@@ -35,7 +35,8 @@ func parse(t *testing.T, text string) diagram.Diagram {
 
 func TestDrawGivesThePixelsOfThePNG(t *testing.T) {
 	d := parse(t, "flowchart LR\n subgraph g [Group]\n a[Read] -->|text| b{Valid?}\n end")
-	o := png.Options{Scale: 3, Theme: png.Theme{Background: diagram.RGB(10, 20, 30)}}
+	d = diagram.Themed{Diagram: d, Theme: diagram.Theme{Background: diagram.RGB(10, 20, 30)}}
+	o := png.Options{Scale: 3}
 	drawn, file := draw(t, d, o), renderPNG(t, d, o)
 	pixels, err := stdpng.Decode(bytes.NewReader(file.Data))
 	if err != nil {
@@ -123,8 +124,8 @@ func TestThemeColoursWhatItNames(t *testing.T) {
 		table    = "erDiagram\n ORDER {\n int id\n string name\n }"
 		sequence = "sequenceDiagram\n participant a\n Note right of a: remark"
 	)
-	marked := color.RGBA{R: 255, B: 255, A: 255}
-	pink := diagram.RGB(255, 0, 255)
+	marked := color.RGBA{R: 160, B: 160, A: 255}
+	purple := diagram.RGB(160, 0, 160)
 	corner := func(id string) func(png.Drawing) image.Rectangle {
 		return func(d png.Drawing) image.Rectangle {
 			return image.Rect(6, 6, 18, 18).Add(d.Nodes[id].Min)
@@ -151,26 +152,27 @@ func TestThemeColoursWhatItNames(t *testing.T) {
 	tests := []struct {
 		name  string
 		text  string
-		theme png.Theme
+		theme diagram.Theme
 		where func(png.Drawing) image.Rectangle
 		all   bool // every pixel there has the colour, not only some
 	}{
-		{"background", flow, png.Theme{Background: pink}, func(png.Drawing) image.Rectangle { return image.Rect(0, 0, 20, 20) }, true},
-		{"node fill", flow, png.Theme{NodeFill: pink}, corner("a"), true},
-		{"node stroke", flow, png.Theme{NodeStroke: pink}, leftEdge("a"), true},
-		{"container fill", flow, png.Theme{ContainerFill: pink}, corner("g"), true},
-		{"container stroke", flow, png.Theme{ContainerStroke: pink}, leftEdge("g"), true},
-		{"line", flow, png.Theme{Line: pink}, between, false},
-		{"muted text", flow, png.Theme{MutedText: pink}, between, false},
-		{"text", flow, png.Theme{Text: pink}, inside("a"), false},
-		{"header fill", table, png.Theme{HeaderFill: pink}, corner("ORDER"), true},
-		{"row fill", table, png.Theme{RowFill: pink}, lowerHalf, false},
-		{"note fill", sequence, png.Theme{NoteFill: pink}, corner("note 1"), true},
+		{"background", flow, diagram.Theme{Background: purple}, func(png.Drawing) image.Rectangle { return image.Rect(0, 0, 20, 20) }, true},
+		{"node fill", flow, diagram.Theme{NodeFill: purple}, corner("a"), true},
+		{"node stroke", flow, diagram.Theme{NodeStroke: purple}, leftEdge("a"), true},
+		{"container fill", flow, diagram.Theme{ContainerFill: purple}, corner("g"), true},
+		{"container stroke", flow, diagram.Theme{ContainerStroke: purple}, leftEdge("g"), true},
+		{"line", flow, diagram.Theme{Line: purple}, between, false},
+		{"muted text", flow, diagram.Theme{MutedText: purple}, between, false},
+		{"text", flow, diagram.Theme{Text: purple}, inside("a"), false},
+		{"node text", flow, diagram.Theme{NodeText: purple}, inside("a"), false},
+		{"header fill", table, diagram.Theme{HeaderFill: purple}, corner("ORDER"), true},
+		{"row fill", table, diagram.Theme{RowFill: purple}, lowerHalf, false},
+		{"note fill", sequence, diagram.Theme{NoteFill: purple}, corner("note 1"), true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			d := parse(t, tt.text)
-			plain, themed := draw(t, d, png.Options{}), draw(t, d, png.Options{Theme: tt.theme})
+			plain, themed := draw(t, d, png.Options{}), draw(t, diagram.Themed{Diagram: d, Theme: tt.theme}, png.Options{})
 			where := tt.where(themed)
 			found := 0
 			for y := where.Min.Y; y < where.Max.Y; y++ {
@@ -200,7 +202,7 @@ func TestThemeColoursWhatItNames(t *testing.T) {
 
 func TestColourOfANodeWinsOverTheTheme(t *testing.T) {
 	d := flowchart.Diagram{Nodes: []flowchart.Node{{ID: "n", Style: diagram.Style{Fill: diagram.RGB(255, 0, 0)}}}}
-	drawn := draw(t, d, png.Options{Theme: png.Theme{NodeFill: diagram.RGB(0, 0, 0)}})
+	drawn := draw(t, diagram.Themed{Diagram: d, Theme: diagram.Theme{NodeFill: diagram.RGB(0, 0, 0)}}, png.Options{})
 	at := drawn.Nodes["n"].Min.Add(image.Pt(8, 8))
 	if got, want := drawn.Image.RGBAAt(at.X, at.Y), (color.RGBA{R: 255, A: 255}); got != want {
 		t.Errorf("fill of the node is %v, want its own colour %v", got, want)

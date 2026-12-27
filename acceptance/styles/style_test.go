@@ -134,13 +134,10 @@ func TestEveryEdgeStyleIsDrawnAndOnlyThemeColoursAreVariables(t *testing.T) {
 			Direction: diagram.Down,
 			Nodes:     []flowchart.Node{{ID: "hot", Style: diagram.Style{Fill: diagram.RGB(255, 0, 0)}}, {ID: "plain"}},
 		}
-		root := parseSVG(t, renderSVG(t, d).Data)
 		var fills []string
-		for _, group := range root.withID("hot") {
-			for _, e := range group.all() {
-				if e.name == "rect" {
-					fills = append(fills, e.property("fill"))
-				}
+		for _, e := range elementsOf(t, d, "hot") {
+			if e.name == "rect" {
+				fills = append(fills, e.fill())
 			}
 		}
 		if len(fills) == 0 {
@@ -152,14 +149,14 @@ func TestEveryEdgeStyleIsDrawnAndOnlyThemeColoursAreVariables(t *testing.T) {
 	})
 }
 
-func (e *element) property(name string) string {
+func (e *element) fill() string {
 	for ; e != nil; e = e.parent {
 		for declaration := range strings.SplitSeq(e.attrs["style"], ";") {
-			if key, value, _ := strings.Cut(declaration, ":"); strings.TrimSpace(key) == name {
+			if key, value, _ := strings.Cut(declaration, ":"); strings.TrimSpace(key) == "fill" {
 				return strings.TrimSpace(value)
 			}
 		}
-		if value, ok := e.attrs[name]; ok {
+		if value, ok := e.attrs["fill"]; ok {
 			return strings.TrimSpace(value)
 		}
 	}

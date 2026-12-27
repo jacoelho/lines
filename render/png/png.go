@@ -28,46 +28,12 @@ const (
 	defaultMaxPixels = 100_000_000
 )
 
-// Options for one image. The zero value uses the built-in fonts and colours and two pixels for each drawing unit.
+// Options for one image. The zero value uses the built-in fonts and two pixels for each drawing unit.
 type Options struct {
 	Layout    diagram.Options
 	Fonts     [][]byte // TrueType or OpenType, the preferred one first; the Go font and an emoji font follow
 	Scale     int      // pixels for each drawing unit, 0 means 2
 	MaxPixels int      // 0 means 100 million
-	Theme     Theme
-}
-
-// Theme sets the colours of everything that has none of its own. A zero Color keeps the built-in one, which is
-// made for a light background. Text without a colour of its own has that of the theme also on a node that sets
-// its own fill.
-type Theme struct {
-	Background      diagram.Color // also inside hollow line ends and end dots, and behind the labels of edges outside containers
-	NodeFill        diagram.Color // also every other row of a table
-	NodeStroke      diagram.Color // also bars, the dots of a state diagram, and the line under the header of a table
-	ContainerFill   diagram.Color // also behind the labels of edges inside the container
-	ContainerStroke diagram.Color // also the border of a note
-	HeaderFill      diagram.Color // of a table
-	RowFill         diagram.Color // of a table
-	NoteFill        diagram.Color
-	Line            diagram.Color // edges and their ends, lifelines, and the lines that divide a class, a container or a frame
-	Text            diagram.Color
-	MutedText       diagram.Color // labels of edges, and the less important text of a table or a class
-}
-
-func (t Theme) colors() map[outline.Name]diagram.Color {
-	return map[outline.Name]diagram.Color{
-		outline.Background:      t.Background,
-		outline.NodeFill:        t.NodeFill,
-		outline.NodeStroke:      t.NodeStroke,
-		outline.ContainerFill:   t.ContainerFill,
-		outline.ContainerStroke: t.ContainerStroke,
-		outline.HeaderFill:      t.HeaderFill,
-		outline.RowFill:         t.RowFill,
-		outline.NoteFill:        t.NoteFill,
-		outline.LineColor:       t.Line,
-		outline.TextColor:       t.Text,
-		outline.MutedText:       t.MutedText,
-	}
 }
 
 // Drawing is a diagram as pixels. Size is in drawing units. Nodes holds the rectangle of each box in pixels
@@ -128,7 +94,7 @@ func Draw(ctx context.Context, d diagram.Diagram, o Options) (Drawing, error) {
 		}
 	}
 
-	c := canvas{image: image.NewRGBA(image.Rect(0, 0, width, height)), scale: o.Scale, face: face, colors: o.Theme.colors()}
+	c := canvas{image: image.NewRGBA(image.Rect(0, 0, width, height)), scale: o.Scale, face: face, colors: picture.Colors}
 	c.fill(c.image.Bounds(), outline.Paint{Theme: outline.Background})
 	for _, e := range picture.Elements {
 		if err := ctx.Err(); err != nil {
@@ -173,8 +139,8 @@ type canvas struct {
 	image  *image.RGBA
 	scale  int
 	face   *typeface.Typeface
-	colors map[outline.Name]diagram.Color // of the theme
-	pen    vector.Rasterizer              // keeps its buffer from one area to the next
+	colors outline.Colors
+	pen    vector.Rasterizer // keeps its buffer from one area to the next
 }
 
 func (c *canvas) source(p outline.Paint) image.Image {

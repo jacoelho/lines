@@ -44,7 +44,9 @@ import (
 func main() {
 	ctx := context.Background()
 	d, err := mermaid.Parse("flowchart LR\n  A[Read] --> B[Arrange] --> C[Render]", mermaid.Options{})
-	if err != nil {
+	if ignored, ok := errors.AsType[*mermaid.IgnoredError](err); ok {
+		log.Print(ignored) // the diagram is complete, but some of its colours are not used
+	} else if err != nil {
 		log.Fatal(err)
 	}
 
@@ -139,15 +141,59 @@ The Mermaid text of each image is beside it in [docs/images](docs/images).
 
 | Package | Result | Notes |
 | --- | --- | --- |
-| `render/svg` | SVG document | Theme colours are CSS variables that start with `--lines-`. Each node and edge has its ID in `data-id`. |
-| `render/png` | PNG file, or pixels in memory | One drawing unit becomes two pixels unless `Scale` says otherwise. `Theme` sets the colours, for example for a dark background. `Draw` returns an `*image.RGBA` and the rectangle of each node in it. |
+| `render/svg` | SVG document | Theme colours are CSS variables that start with `--lines-`, so a page can replace them. Each node and edge has its ID in `data-id`. |
+| `render/png` | PNG file, or pixels in memory | One drawing unit becomes two pixels unless `Scale` says otherwise. `Draw` returns an `*image.RGBA` and the rectangle of each node in it. |
 | `render/terminal` | One string for each row | `Width` sets the columns to fit. ASCII characters and colour codes are optional. |
 
 Each output arranges the diagram again for its own text sizes. A terminal drawing that cannot fit `Width` keeps its natural size.
 
+## Choose the colours
+
+A Mermaid document can name a theme and change single colours, in its front matter or in an `%%{init: …}%%` directive:
+
+```mermaid
+---
+config:
+  theme: dark
+  themeVariables:
+    lineColor: "#f8b229"
+---
+flowchart LR
+  A --> B
+```
+
+The colours are those of this library, so a drawing does not look the same as in Mermaid.
+
+| Colours | Theme names |
+| --- | --- |
+| Light, the default | `default`, `null`, `auto`, `base`, `classic`, `neo`, `redux`, `redux-color` |
+| Dark | `dark`, `classic-dark`, `neo-dark`, `redux-dark`, `redux-dark-color` |
+| Grey | `neutral` |
+| Green | `forest` |
+
+These variables have an effect with every theme:
+
+- **All kinds:** `background`, `textColor`, `lineColor`, `primaryColor`, `primaryBorderColor`, `primaryTextColor`, `tertiaryColor`, `tertiaryBorderColor`, `mainBkg`, `nodeBorder`, `nodeTextColor`, `clusterBkg`, `clusterBorder`, `noteBkgColor`
+- **Sequence:** `actorBkg`, `actorBorder`, `actorTextColor`, `signalColor`, `signalTextColor`
+- **Entity relationship:** `rowOdd`, `rowEven`
+
+Other variables are read and have no effect.
+
+A colour is a name, a hexadecimal number with three or six digits, `rgb(…)` or `hsl(…)`. Transparent colours are not supported. A theme name or a colour that cannot be used is ignored: `mermaid.Parse` returns the complete diagram together with a `*mermaid.IgnoredError`, which lists each such setting with its line and column. The `lines` command prints them as warnings. Put quotes around a colour that starts with `#` in front matter, because YAML reads `#` after a space as the start of a comment.
+
+Text that could not be read on its fill is drawn dark or white instead. A `color` in a `style` or `classDef` statement is always kept.
+
+A Go program sets the colours of any diagram with `diagram.Themed`:
+
+```go
+d := diagram.Themed{Diagram: chart, Theme: diagram.Theme{Background: diagram.RGB(20, 24, 33)}}
+```
+
+`mermaid.Parse` returns this type, so assigning its `Theme` replaces the theme of the document. A terminal keeps its own colours.
+
 ## Know the limits
 
-- **Mermaid syntax:** `mermaid.Parse` refuses text that it does not support. The error is a `*mermaid.Error` with the line, the column and the statement. Settings that change only how Mermaid draws, such as `theme`, `look`, `layout` and the spacing of a kind, are read and have no effect. So are the settings of another kind of diagram.
+- **Mermaid syntax:** `mermaid.Parse` refuses text that it does not support. The error is a `*mermaid.Error` with the line, the column and the statement. Settings that change only how Mermaid draws, such as `look`, `layout`, `fontFamily` and the spacing of a kind, are read and have no effect. So are the settings of another kind of diagram.
 - **Large graphs:** time depends on the graph's structure and layout direction. Many edges that end at one node can take much longer than a sparse graph with the same number of nodes. See the [performance investigation](docs/performance/README.md) for measured workloads and reference comparisons. The context passed to `Render` can stop the work. A drawing that would need too much memory, such as a chain of thousands of nodes, is refused with a `*diagram.LimitError`, which names the quantity, the amount and the limit.
 - **Fonts:** Chinese, Japanese and Korean text in a PNG needs a font in `Options.Fonts`. Without one, `png.Render` and `png.Draw` return a `*png.GlyphError`.
 - **Layout:** some drawings keep a defect, such as an edge that runs through a box. The output then returns a `*diagram.DefectsError`, which lists each one, together with the complete drawing. Your program decides whether to use that drawing.

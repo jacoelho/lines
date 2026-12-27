@@ -12,7 +12,7 @@ import (
 
 func readFlowchart(t *testing.T, text string) flowchart.Diagram {
 	t.Helper()
-	d := parse(t, text)
+	d := parse(t, text).Diagram
 	f, ok := d.(flowchart.Diagram)
 	if !ok {
 		t.Fatalf("Parse returned %T, want flowchart.Diagram", d)

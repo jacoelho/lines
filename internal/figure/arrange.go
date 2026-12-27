@@ -284,11 +284,19 @@ func (a *arranger) content(b Box) boxText {
 	}
 	t.size = graph.Size{Width: inner + 2*pad.Width, Height: y}
 	if b.Kind == graph.Leaf && !lettering.InCells(a.m) && last == 0 {
-		grown := RoomFor(b.Shape, graph.Size{Width: inner, Height: y - 2*pad.Height}, pad)
-		t.shift((grown.Width-t.size.Width)/2, (grown.Height-t.size.Height)/2)
-		t.size = grown
+		t.grow(b, graph.Size{Width: inner, Height: y - 2*pad.Height}, pad)
 	}
 	return t
+}
+
+// grow makes room for the shape around a single section, which is the header of a table.
+func (t *boxText) grow(b Box, text, pad graph.Size) {
+	grown := RoomFor(b.Shape, text, pad)
+	t.shift((grown.Width-t.size.Width)/2, (grown.Height-t.size.Height)/2)
+	t.size = grown
+	if b.Look == Table {
+		t.bands = append(t.bands, diagram.Band{Kind: diagram.HeaderBand, Height: grown.Height})
+	}
 }
 
 func (c Cell) lines() []string { return strings.Split(c.Text, "\n") }

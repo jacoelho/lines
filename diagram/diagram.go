@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// Diagram is a value of one of the five kinds. Arrange places it for a medium and changes neither argument. It returns
+// Diagram is a value of one of the five kinds, or a Themed that holds one. Arrange places it for a medium and changes neither argument. It returns
 // an *InvalidError for a value that is no diagram, a *LimitError for one that is too large, and the error of ctx when
 // that ends first. Defects are not an error of Arrange: the scene lists them.
 type Diagram interface {
@@ -55,6 +55,7 @@ const (
 type Scene struct {
 	Size       Size
 	Accessible Accessible
+	Theme      Theme // of an image
 	Boxes      []Box // a container comes before the boxes inside it
 	Lines      []Line
 	Texts      []Text   // each is drawn with the element that owns it
@@ -101,7 +102,7 @@ type BandKind int
 
 // The kinds of band.
 const (
-	HeaderBand BandKind = iota // a line runs along its lower edge
+	HeaderBand BandKind = iota // a line sets it apart from the rows below
 	StripeBand                 // every other row
 )
 

@@ -19,6 +19,8 @@ type entityReader struct {
 var entityGrammar = grammar{read: readEntities, section: "er", looks: []string{
 	"titleTopMargin", "diagramPadding", "padding", "minEntityWidth", "minEntityHeight", "entityPadding", "wrappingWidth",
 	"nodeSpacing", "rankSpacing", "stroke", "fill", "markdownAlwaysOn",
+}, colors: []themeVariable{
+	{"primaryColor", headerFill}, {"mainBkg", headerFill}, {"rowOdd", rowFill}, {"rowEven", nodeFill},
 }}
 
 func readEntities(doc document) (diagram.Diagram, error) {
