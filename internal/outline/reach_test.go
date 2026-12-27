@@ -28,14 +28,11 @@ func TestLinesEndOnTheOutlineOfTheirShape(t *testing.T) {
 		for form, size := range sizes {
 			t.Run(name+" "+form, func(t *testing.T) {
 				for _, ends := range linesFrom(size) {
-					p, err := outline.Draw(diagram.Scene{
+					p := outline.Draw(diagram.Scene{
 						Size:  size,
 						Boxes: []diagram.Box{{ID: "a", Shape: shape, Rect: diagram.Rect{Width: size.Width, Height: size.Height}}},
 						Lines: []diagram.Line{{ID: "l", From: "a", Points: ends}},
 					}, face)
-					if err != nil {
-						t.Fatal(err)
-					}
 					var border, line outline.Path
 					for _, e := range p.Elements {
 						switch e.ID {

@@ -40,10 +40,7 @@ func Render(ctx context.Context, d diagram.Diagram, o Options) (Image, error) {
 	if err != nil {
 		return Image{}, err
 	}
-	picture, err := outline.Draw(scene, face)
-	if err != nil {
-		return Image{}, err
-	}
+	picture := outline.Draw(scene, face)
 	var w writer
 	w.printf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" font-family="%s, sans-serif">`,
 		picture.Size.Width, picture.Size.Height, picture.Size.Width, picture.Size.Height, escape(quoted(face.Families)))

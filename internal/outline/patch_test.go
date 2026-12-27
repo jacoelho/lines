@@ -22,10 +22,7 @@ func TestLabelInAContainerHasNoPatchOfAnotherColour(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	picture, err := outline.Draw(s, face)
-	if err != nil {
-		t.Fatal(err)
-	}
+	picture := outline.Draw(s, face)
 	covers := 0
 	for _, e := range picture.Elements {
 		if e.ID != s.Lines[0].ID {

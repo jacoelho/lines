@@ -144,10 +144,7 @@ func captureLines(ctx context.Context, f fixture, c *capture) (nativeFiles, erro
 		return nativeFiles{}, err
 	}
 	c.ErrorStage = "native_geometry"
-	picture, err := outline.Draw(scene, face)
-	if err != nil {
-		return nativeFiles{}, err
-	}
+	picture := outline.Draw(scene, face)
 	byID := make(map[string]outline.Element)
 	for _, e := range picture.Elements {
 		found := byID[e.ID]
@@ -191,10 +188,7 @@ func captureLines(ctx context.Context, f fixture, c *capture) (nativeFiles, erro
 		if len(n.LabelBoxes) > 0 {
 			n.LabelBox, n.LabelPosition = &n.LabelBoxes[0].Box, n.LabelBoxes[0].PlacementKind
 		}
-		n.TextRuns, err = linesTextRuns(element.Texts, face)
-		if err != nil {
-			return nativeFiles{}, err
-		}
+		n.TextRuns = linesTextRuns(element.Texts, face)
 		c.Nodes = append(c.Nodes, n)
 	}
 	links := make(map[string]diagram.Line)
@@ -232,10 +226,7 @@ func captureLines(ctx context.Context, f fixture, c *capture) (nativeFiles, erro
 		if len(e.LabelBoxes) > 0 {
 			e.LabelBox, e.LabelPosition = &e.LabelBoxes[0].Box, e.LabelBoxes[0].PlacementKind
 		}
-		e.TextRuns, err = linesTextRuns(element.Texts, face)
-		if err != nil {
-			return nativeFiles{}, err
-		}
+		e.TextRuns = linesTextRuns(element.Texts, face)
 		c.Edges = append(c.Edges, e)
 	}
 	kinds := map[diagram.DefectKind]string{
@@ -279,7 +270,7 @@ func linesArrow(m mark) marker {
 	return marker{Kind: "triangle", NativeKind: "lines.ArrowMarker", Tip: m.Path[0].Points[0], Width: 9, Height: 9, Bounds: bounds(flatten(m.Path, boundaryError)), Marks: []mark{m}}
 }
 
-func linesTextRuns(in []outline.Line, face *typeface.Typeface) ([]textRun, error) {
+func linesTextRuns(in []outline.Line, face *typeface.Typeface) []textRun {
 	var out []textRun
 	for _, line := range in {
 		t := textRun{Text: line.Text, X: line.X - outline.Margin, Baseline: line.Baseline - outline.Margin, Width: float64(line.Width) / 64, FontSize: line.Size, FontFamily: "Go", FontStyle: "normal", FontWeight: "normal", Anchor: "start", AnchorX: line.X - outline.Margin}
@@ -287,33 +278,25 @@ func linesTextRuns(in []outline.Line, face *typeface.Typeface) ([]textRun, error
 			t.FontWeight = "bold"
 		}
 		// Match the requested native PNG at scale 2, including font hinting.
-		ink, _, err := textInk(face, line.Text, line.Size, 2, line.Weight, point{t.X, t.Baseline})
-		if err != nil {
-			return nil, err
-		}
-		t.InkBox = ink
+		t.InkBox, _ = textInk(face, line.Text, line.Size, 2, line.Weight, point{t.X, t.Baseline})
 		out = append(out, t)
 	}
-	return out, nil
+	return out
 }
 
 // textInk returns the bounds of the painted glyphs and the pen position after them. It measures at scale times
 // the font size, with the 64 units per pixel of the font package.
-func textInk(face *typeface.Typeface, text string, size, scale int, weight typeface.Weight, start point) (*rect, float64, error) {
+func textInk(face *typeface.Typeface, text string, size, scale int, weight typeface.Weight, start point) (*rect, float64) {
 	units, pen := float64(scale*64), start.X
 	var corners []point
 	for _, run := range face.Runs(text) {
-		fontFace, err := face.Face(run, scale*size, weight)
-		if err != nil {
-			return nil, 0, err
-		}
-		ink, advance := font.BoundString(fontFace, run.Text)
+		ink, advance := font.BoundString(face.Face(run, scale*size, weight), run.Text)
 		corners = append(corners,
 			point{pen + float64(ink.Min.X)/units, start.Y + float64(ink.Min.Y)/units},
 			point{pen + float64(ink.Max.X)/units, start.Y + float64(ink.Max.Y)/units})
 		pen += float64(advance) / units
 	}
-	return bounds(corners), pen, nil
+	return bounds(corners), pen
 }
 
 var goFamily = sync.OnceValues(func() (*d2fonts.FontFamily, error) {
@@ -592,10 +575,7 @@ func d2TextRuns(text d2target.Text, box rect, face *typeface.Typeface) ([]textRu
 		}
 		anchor := box.X + box.Width/2
 		t := textRun{Text: line, Baseline: box.Y + float64(text.FontSize) + float64(i)*box.Height/float64(len(lines)), FontSize: text.FontSize, FontFamily: "QualityGo", FontWeight: weightName, FontStyle: "normal", Anchor: "middle", AnchorX: anchor}
-		ink, width, err := textInk(face, line, text.FontSize, 64, weight, point{})
-		if err != nil {
-			return nil, err
-		}
+		ink, width := textInk(face, line, text.FontSize, 64, weight, point{})
 		t.Width, t.X = width, anchor-width/2
 		t.InkBox = ink
 		if t.InkBox != nil {

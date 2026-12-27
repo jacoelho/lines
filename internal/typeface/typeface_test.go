@@ -16,11 +16,7 @@ func load(t *testing.T) (*typeface.Typeface, func(string) fixed.Int26_6) {
 	}
 	return face, func(text string) fixed.Int26_6 {
 		t.Helper()
-		width, err := face.Width(text, typeface.Style{Size: 14})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return width
+		return face.Width(text, typeface.Style{Size: 14})
 	}
 }
 
@@ -63,14 +59,8 @@ func TestPrivateCharacterIsMissing(t *testing.T) {
 
 func TestBoldTextIsMeasuredInTheBoldFont(t *testing.T) {
 	face, _ := load(t)
-	regular, err := face.Width("Repository", typeface.Style{Size: 14})
-	if err != nil {
-		t.Fatal(err)
-	}
-	bold, err := face.Width("Repository", typeface.Style{Size: 14, Weight: typeface.Bold})
-	if err != nil {
-		t.Fatal(err)
-	}
+	regular := face.Width("Repository", typeface.Style{Size: 14})
+	bold := face.Width("Repository", typeface.Style{Size: 14, Weight: typeface.Bold})
 	if bold <= regular {
 		t.Errorf("bold text is %v wide and regular text %v, want bold wider", bold, regular)
 	}

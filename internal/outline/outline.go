@@ -4,7 +4,6 @@ package outline
 
 import (
 	"cmp"
-	"fmt"
 	"math"
 	"slices"
 
@@ -125,11 +124,7 @@ func Medium(t *typeface.Typeface) diagram.Medium {
 		Slants:     slants,
 		Measure: func(text string, role diagram.TextRole) diagram.Size {
 			style := typeface.StyleOf(role)
-			width, err := t.Width(text, style)
-			if err != nil {
-				return diagram.Size{Height: style.Line}
-			}
-			return diagram.Size{Width: width.Ceil(), Height: style.Line}
+			return diagram.Size{Width: t.Width(text, style).Ceil(), Height: style.Line}
 		},
 		Gap:     Gap,
 		Padding: diagram.Size{Width: 16, Height: 10},
@@ -137,7 +132,7 @@ func Medium(t *typeface.Typeface) diagram.Medium {
 }
 
 // Draw gives every element of a scene its outlines, in the order in which they cover each other.
-func Draw(s diagram.Scene, t *typeface.Typeface) (Picture, error) {
+func Draw(s diagram.Scene, t *typeface.Typeface) Picture {
 	p := Picture{Size: diagram.Size{Width: s.Size.Width + 2*Margin, Height: s.Size.Height + 2*Margin}}
 	boxes := make(map[string]diagram.Box, len(s.Boxes))
 	texts := map[string][]placedText{}
@@ -147,11 +142,7 @@ func Draw(s diagram.Scene, t *typeface.Typeface) (Picture, error) {
 		isLine[l.ID] = true
 	}
 	for _, text := range s.Texts {
-		found, err := textLines(text, t)
-		if err != nil {
-			return Picture{}, err
-		}
-		texts[text.Owner] = append(texts[text.Owner], placedText{Place(text.Rect), found})
+		texts[text.Owner] = append(texts[text.Owner], placedText{Place(text.Rect), textLines(text, t)})
 		if text.Role == diagram.EdgeText && isLine[text.Owner] {
 			r := Place(text.Rect)
 			covers[text.Owner] = append(covers[text.Owner], Mark{
@@ -212,7 +203,7 @@ func Draw(s diagram.Scene, t *typeface.Typeface) (Picture, error) {
 	if title := take(""); len(title) > 0 {
 		p.Elements = append(p.Elements, Element{Texts: title})
 	}
-	return p, nil
+	return p
 }
 
 // ground returns the colour behind a rectangle, which is that of the smallest container around it.
@@ -239,7 +230,7 @@ func Place(r diagram.Rect) diagram.Rect {
 	return r
 }
 
-func textLines(text diagram.Text, t *typeface.Typeface) ([]Line, error) {
+func textLines(text diagram.Text, t *typeface.Typeface) []Line {
 	style := typeface.StyleOf(text.Role)
 	r := Place(text.Rect)
 	paint := theme(TextColor)
@@ -248,10 +239,7 @@ func textLines(text diagram.Text, t *typeface.Typeface) ([]Line, error) {
 	}
 	var written []Line
 	for i, content := range text.Lines {
-		width, err := t.Width(content, style)
-		if err != nil {
-			return nil, fmt.Errorf("measure text of %q: %w", text.Owner, err)
-		}
+		width := t.Width(content, style)
 		x := float64(r.X)
 		if text.Role != diagram.MemberText {
 			x += (float64(r.Width) - float64(width)/64) / 2
@@ -261,7 +249,7 @@ func textLines(text diagram.Text, t *typeface.Typeface) ([]Line, error) {
 			Baseline: float64(r.Y+i*style.Line) + float64(style.Line)/2 + 0.35*float64(style.Size),
 		})
 	}
-	return written, nil
+	return written
 }
 
 func boxMarks(b diagram.Box) []Mark {

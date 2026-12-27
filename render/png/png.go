@@ -115,10 +115,7 @@ func Draw(ctx context.Context, d diagram.Diagram, o Options) (Drawing, error) {
 	if err != nil {
 		return Drawing{}, err
 	}
-	picture, err := outline.Draw(scene, face)
-	if err != nil {
-		return Drawing{}, err
-	}
+	picture := outline.Draw(scene, face)
 	width, height := scaled(picture.Size.Width, o.Scale), scaled(picture.Size.Height, o.Scale)
 	if err := limit.CheckArea(diagram.Pixels, width, height, o.MaxPixels); err != nil {
 		return Drawing{}, err
@@ -141,9 +138,7 @@ func Draw(ctx context.Context, d diagram.Diagram, o Options) (Drawing, error) {
 			c.mark(m)
 		}
 		for _, line := range e.Texts {
-			if err := c.text(line); err != nil {
-				return Drawing{}, err
-			}
+			c.text(line)
 		}
 	}
 	drawing := Drawing{Image: c.image, Size: picture.Size, Nodes: nodes(scene, o.Scale)}
@@ -216,17 +211,13 @@ func (c *canvas) mark(m outline.Mark) {
 }
 
 // text draws bold text in a font without a bold form twice, a little apart.
-func (c *canvas) text(line outline.Line) error {
+func (c *canvas) text(line outline.Line) {
 	drawer := font.Drawer{Dst: c.image, Src: c.source(line.Paint), Dot: fixed.Point26_6{
 		X: fixed.Int26_6(line.X * float64(c.scale) * 64),
 		Y: fixed.Int26_6(line.Baseline * float64(c.scale) * 64),
 	}}
 	for _, run := range c.face.Runs(line.Text) {
-		face, err := c.face.Face(run, line.Size*c.scale, line.Weight)
-		if err != nil {
-			return err
-		}
-		drawer.Face = face
+		drawer.Face = c.face.Face(run, line.Size*c.scale, line.Weight)
 		if line.Weight == typeface.Bold && !c.face.HasBold(run) {
 			start, stem := drawer.Dot, fixed.Int26_6(line.Size*c.scale*64/24)
 			drawer.Dot.X += stem
@@ -235,7 +226,6 @@ func (c *canvas) text(line outline.Line) error {
 		}
 		drawer.DrawString(run.Text)
 	}
-	return nil
 }
 
 // GlyphError reports a character that no font has. ID is empty for the title.

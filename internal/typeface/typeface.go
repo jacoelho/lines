@@ -199,18 +199,18 @@ func (t *Typeface) Missing(text string) (r rune, missing bool) {
 // HasBold reports whether the font of a run has a bold form.
 func (t *Typeface) HasBold(run Run) bool { return run.font == t.emoji()-1 }
 
-// Face returns the font of a run at a size in pixels, in the regular form when the font has no bold one. A run
-// of missing characters has no face.
-func (t *Typeface) Face(run Run, size int, weight Weight) (font.Face, error) {
+// Face returns the font of a run at a size in pixels, in the regular form when the font has no bold one. It panics
+// for a run of characters that Missing reports.
+func (t *Typeface) Face(run Run, size int, weight Weight) font.Face {
 	if !t.HasBold(run) {
 		weight = Regular
 	}
 	key := faceKey{run.font, size, weight}
 	if f, ok := t.faces[key]; ok {
-		return f, nil
+		return f
 	}
 	if run.font == noFont {
-		return nil, fmt.Errorf("no font has the characters %q", run.Text)
+		panic(fmt.Sprintf("typeface: no font has the characters %q", run.Text))
 	}
 	from := t.fonts[run.font]
 	if weight == Bold {
@@ -218,25 +218,22 @@ func (t *Typeface) Face(run Run, size int, weight Weight) (font.Face, error) {
 	}
 	f, err := opentype.NewFace(from, &opentype.FaceOptions{Size: float64(size), DPI: 72, Hinting: font.HintingNone})
 	if err != nil {
-		return nil, fmt.Errorf("font at size %d: %w", size, err)
+		// NewFace fails for no parsed font, whatever the size.
+		panic(fmt.Sprintf("typeface: font at size %d: %v", size, err))
 	}
 	t.faces[key] = f
-	return f, nil
+	return f
 }
 
 // Width returns the length of one line of text. A character that every font lacks counts as a square.
-func (t *Typeface) Width(text string, style Style) (fixed.Int26_6, error) {
+func (t *Typeface) Width(text string, style Style) fixed.Int26_6 {
 	var width fixed.Int26_6
 	for _, run := range t.Runs(text) {
 		if run.font == noFont {
 			width += fixed.I(style.Size * utf8.RuneCountInString(run.Text))
 			continue
 		}
-		face, err := t.Face(run, style.Size, style.Weight)
-		if err != nil {
-			return 0, err
-		}
-		width += font.MeasureString(face, run.Text)
+		width += font.MeasureString(t.Face(run, style.Size, style.Weight), run.Text)
 	}
-	return width, nil
+	return width
 }
