@@ -145,8 +145,8 @@ type canvas struct {
 
 func (c *canvas) source(p outline.Paint) image.Image {
 	r, g, b, _ := p.Color(c.colors).RGB()
-	if p.Sheer {
-		return image.NewUniform(color.NRGBA{r, g, b, uint8(outline.Sheer * 0xff)})
+	if p.Transparency > 0 {
+		return image.NewUniform(color.NRGBA{r, g, b, uint8((100 - p.Transparency) * 0xff / 100)})
 	}
 	return image.NewUniform(color.RGBA{r, g, b, 0xff})
 }

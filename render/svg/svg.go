@@ -90,8 +90,8 @@ func (w *writer) element(e outline.Element) {
 			w.printf(`<path d="%s"`, pathData(m.Path))
 		}
 		w.printf(` fill="%s"`, w.paint(m.Fill))
-		if m.Fill.Sheer {
-			w.printf(` fill-opacity="%s"`, number(outline.Sheer))
+		if m.Fill.Transparency > 0 {
+			w.printf(` fill-opacity="%s"`, number(float64(100-m.Fill.Transparency)/100))
 		}
 		if !m.Stroke.None() {
 			w.printf(` stroke="%s" stroke-width="%s"`, w.paint(m.Stroke), number(m.Width))

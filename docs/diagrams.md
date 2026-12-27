@@ -107,3 +107,17 @@ A point takes `color`, `radius`, `stroke-color` and `stroke-width`, from its own
 ![Three phones on six axes](images/radar.png)
 
 A terminal shows a table under each axis, with a bar and the number for each curve.
+
+## Treemap
+
+![The budget of a town as rectangles inside each other](images/treemap.png)
+
+The areas of two tiles are comparable within one section only, because the headings of sections take room. A tile without room for its label gets a number, and a list below names it. A terminal shows the tree as a table with bars.
+
+Settings: `treemap.showValues` and `treemap.valueFormat`.
+
+## Venn diagram
+
+![Design, business and code as circles that overlap](images/venn.png)
+
+A diagram has at most eight sets. The areas follow the sizes in the text as well as circles can. A set much smaller than the largest one has a circle of a minimum size, larger than its share. When the sizes contradict each other, the areas are a compromise. A terminal shows a list of the sets and of what they share.

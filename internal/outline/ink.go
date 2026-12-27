@@ -16,6 +16,21 @@ var (
 // written is a text colour on a fill. A picture has few of them and many texts.
 type written struct {
 	color, under Paint
+	seen         diagram.Color // of the fill with the transparent ones over it
+}
+
+// blend returns the colour that paints over each other make.
+func (c Colors) blend(paints []Paint) diagram.Color {
+	seen := paints[0].Color(c)
+	for _, p := range paints[1:] {
+		r0, g0, b0, _ := seen.RGB()
+		r1, g1, b1, _ := p.Color(c).RGB()
+		mix := func(below, over uint8) uint8 {
+			return uint8((int(below)*p.Transparency + int(over)*(100-p.Transparency)) / 100)
+		}
+		seen = diagram.RGB(mix(r0, r1), mix(g0, g1), mix(b0, b1))
+	}
+	return seen
 }
 
 // readable is the least contrast that WCAG 2 (success criterion 1.4.3) allows, which is that of large text. Small text
@@ -24,7 +39,7 @@ const readable = 3
 
 // ink returns the paint of a text on a fill. A page cannot change a fixed fill, so the text on one is fixed as well.
 func (c Colors) ink(w written) Paint {
-	fill, chosen := w.under.Color(c), w.color.Color(c)
+	fill, chosen := w.seen, w.color.Color(c)
 	if contrast(chosen, fill) < readable {
 		chosen = dark
 		if contrast(light, fill) > contrast(dark, fill) {

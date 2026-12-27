@@ -47,7 +47,8 @@ var Series = [diagram.SeriesColors]Name{"series-1", "series-2", "series-3", "ser
 type Paint struct {
 	Theme Name
 	Fixed diagram.Color
-	Sheer bool // it has only the part Sheer of its colour
+
+	Transparency int // as a percentage
 }
 
 // Colors holds the value of each colour of the theme.
@@ -123,9 +124,6 @@ type Mark struct {
 	Dash   []float64
 }
 
-// Sheer is how much of its colour a sheer paint has.
-const Sheer = 0.4
-
 // Line is one line of text. X and Baseline are its start.
 type Line struct {
 	Text        string
@@ -168,28 +166,34 @@ func Medium(t *typeface.Typeface) diagram.Medium {
 func Draw(s diagram.Scene, t *typeface.Typeface) Picture {
 	p := Picture{Size: diagram.Size{Width: s.Size.Width + 2*Margin, Height: s.Size.Height + 2*Margin}, Colors: colorsOf(s.Theme)}
 	boxes := placeBoxes(s.Boxes)
-	containers := slices.DeleteFunc(slices.Clone(s.Boxes), func(b diagram.Box) bool { return b.Shape != diagram.Container })
+	grounds := slices.DeleteFunc(slices.Clone(s.Boxes), func(b diagram.Box) bool { return b.Shape != diagram.Container && !sheerCircle(b) })
 	inside := make([][]Line, len(s.Boxes))
 	others := map[owner][]Line{}
 	covers := map[string][]Mark{}
 	inks := map[written]Paint{}
 	for _, text := range s.Texts {
 		rect, asked, holder := Place(text.Rect), written{color: theme(TextColor)}, ownerOf(text)
+		var under []Paint
 		box := -1
 		if !holder.line {
 			box = boxes.around(text.Owner, rect)
 		}
 		if box >= 0 {
 			b := boxes.placed[box]
-			if asked.under = fillAt(b, rect); asked.under.None() {
-				asked.under = ground(containers, text.Rect)
+			under = []Paint{fillAt(b, rect)}
+			switch {
+			case b.Shape == diagram.Container || under[0].None() || sheerCircle(b):
+				under = ground(grounds, text.Rect)
+			case b.Transparency > 0:
+				under = append(ground(grounds, text.Rect), under...)
 			}
 			if b.Shape != diagram.Container && b.Shape != diagram.Note {
 				asked.color.Fixed = s.Theme.NodeText
 			}
 		} else {
-			asked.under = ground(containers, text.Rect)
+			under = ground(grounds, text.Rect)
 		}
+		asked.under, asked.seen = under[0], p.Colors.blend(under)
 		switch text.Role {
 		case diagram.EdgeText, diagram.MutedText:
 			asked.color = theme(MutedText)
@@ -302,16 +306,31 @@ func (p placedBoxes) around(id string, r diagram.Rect) int {
 	return i
 }
 
-// ground returns the colour behind a rectangle, which is that of the smallest container around it.
-func ground(containers []diagram.Box, r diagram.Rect) Paint {
-	paint, least := theme(Background), math.MaxInt
-	for _, b := range containers {
-		in := b.Rect.X <= r.X && r.X+r.Width <= b.Rect.X+b.Rect.Width && b.Rect.Y <= r.Y && r.Y+r.Height <= b.Rect.Y+b.Rect.Height
-		if area := b.Rect.Width * b.Rect.Height; in && area <= least {
-			paint, least = boxFill(b), area
+func sheerCircle(b diagram.Box) bool { return b.Shape == diagram.Circle && b.Transparency > 0 }
+
+// ground returns the colours behind a rectangle, which are those of the boxes around it. All but the first are
+// transparent. A circle is behind it when it holds the middle.
+func ground(boxes []diagram.Box, r diagram.Rect) []Paint {
+	paints := []Paint{theme(Background)}
+	for _, b := range boxes {
+		if b.Shape == diagram.Circle && !inCircle(b.Rect, r) || b.Shape != diagram.Circle && !holds(b.Rect, r) {
+			continue
 		}
+		if b.Transparency == 0 {
+			paints = paints[:0]
+		}
+		paints = append(paints, boxFill(b))
 	}
-	return paint
+	return paints
+}
+
+func holds(around, r diagram.Rect) bool {
+	return around.X <= r.X && r.X+r.Width <= around.X+around.Width && around.Y <= r.Y && r.Y+r.Height <= around.Y+around.Height
+}
+
+func inCircle(around, r diagram.Rect) bool {
+	from := centre(r).minus(centre(around))
+	return math.Hypot(from.X/float64(around.Width), from.Y/float64(around.Height)) <= 0.5
 }
 
 func hasMiddle(around, r diagram.Rect) bool {
@@ -367,7 +386,7 @@ func areaMark(a diagram.Area) Mark {
 	case diagram.Gapped:
 		mark.Stroke = theme(Background)
 	case diagram.Sheer:
-		mark.Fill.Sheer = true
+		mark.Fill.Transparency = 60
 	case diagram.Hollow:
 		mark.Fill, mark.Stroke, mark.Width = Paint{}, strokeOf(ContainerStroke, a.Style), 1
 	}
@@ -471,7 +490,9 @@ func boxFill(b diagram.Box) Paint {
 	case slices.Contains(bare, b.Shape):
 		return Paint{Fixed: b.Style.Fill}
 	}
-	return fillOf(name, b.Style)
+	fill := fillOf(name, b.Style)
+	fill.Transparency = b.Transparency
+	return fill
 }
 
 func bandFill(b diagram.Box, band diagram.Band) Paint {

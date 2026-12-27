@@ -1,0 +1,22 @@
+---
+config:
+  treemap:
+    valueFormat: "$,"
+---
+treemap
+%% title: Treemap: parts of a budget
+%% check: The area of each tile fits its value, and the largest one of each section is at the top left. Every section has its name and its sum in a header. The tile of the permits has a number, and the key below the drawing names it. The key also names the posters, which are too small for a tile.
+title Budget of a town
+"Operations"
+    "Salaries": 700,000
+    "Equipment": 200,000
+    "Supplies": 100,000
+    "Permits": 9,000
+"Marketing"
+    "Advertising": 400,000
+    "Events"
+        "Summer festival": 60,000
+        "Winter market": 40,000
+        "Posters": 900
+"Reserve": 150,000:::reserve
+classDef reserve fill:#1f5f4a,color:#ffffff
