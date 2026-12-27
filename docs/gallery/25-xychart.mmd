@@ -1,0 +1,14 @@
+---
+config:
+  xyChart:
+    showDataLabel: true
+---
+xychart
+%% title: XY chart: bars, a line and labels
+%% check: The bars of a month stand beside each other, and the bar below zero leads down. The line crosses the bars at its own values. The legend names the three plots. The terminal shows every value as a number.
+  title "Visitors by region"
+  x-axis Month [April, May, June, "July and the holidays"]
+  y-axis "Visitors (thousands)"
+  bar North [12, 18.5, 9, 24]
+  bar "South and the islands" [8, -4, 13, 0]
+  line Target [10, 11, 12, 13 "new target"]

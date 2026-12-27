@@ -1,6 +1,9 @@
 package mermaid
 
-import "slices"
+import (
+	"slices"
+	"strings"
+)
 
 // looks are the settings of all kinds that change how Mermaid draws, and not what a diagram says, or that limit the
 // program around Mermaid. They have no effect here, so that a text with them can still be read.
@@ -41,7 +44,9 @@ func (g grammar) ignores(s setting) bool {
 	case ofTheme(path):
 		return false
 	case scoped:
-		return slices.Contains(looks, path[0]) || slices.Contains(g.looks, path[0])
+		return slices.Contains(looks, path[0]) || slices.ContainsFunc(g.looks, func(look string) bool {
+			return strings.HasPrefix(strings.Join(path, ".")+".", look+".")
+		})
 	}
 	return slices.Contains(looks, path[0]) || slices.Contains(sections, path[0])
 }

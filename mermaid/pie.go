@@ -23,6 +23,7 @@ var pieGrammar = grammar{
 }
 
 var (
+	pieShowData = regexp.MustCompile(`^showData\b\s*`)
 	// pieString is the name of a slice, where a backslash escapes the next character.
 	pieString = regexp.MustCompile(`^(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')`)
 	pieEscape = regexp.MustCompile(`\\.`)
@@ -50,26 +51,6 @@ func takePieString(c *cursor) (string, error) {
 	}), nil
 }
 
-// dropPieComment ends a line before the %% that follows its text. Inside the name of a slice and the braces of a
-// description, %% is text. It refuses a directive there, which would otherwise be lost as a comment.
-func dropPieComment(line *cursor) error {
-	text := *line
-	if text.takeMatch(accessibleBlock) != nil {
-		return nil
-	}
-	text.takeMatch(pieString)
-	written, comment, found := strings.Cut(text.rest(), "%%")
-	if !found {
-		return nil
-	}
-	end := text.at + offset(len(written))
-	if strings.HasPrefix(comment, "{") {
-		return line.src.fail(Unsupported, end, "%%"+comment)
-	}
-	*line = newCursor(line.src, line.at, end)
-	return nil
-}
-
 // number is a decimal number without a sign or an exponent. Only one with a point can start with more zeros.
 var number = regexp.MustCompile(`^(?:\d+\.\d+|0|[1-9]\d*)`)
 
@@ -82,7 +63,7 @@ func readNumber(c *cursor, most float64) (float64, error) {
 	}
 	value, err := strconv.ParseFloat(written[0], 64)
 	if err != nil || value > most {
-		return 0, start.unexpected()
+		return 0, start.unsupported()
 	}
 	return value, nil
 }
@@ -92,22 +73,22 @@ func readPie(doc document) (diagram.Diagram, error) {
 	var title string
 	header := doc.afterKind
 	header.skipSpace()
-	if err := dropPieComment(&header); err != nil {
-		return nil, err
-	}
-	if header.takeWord("showData") {
+	if header.takeMatch(pieShowData) != nil {
 		d.Values = pie.ValuesShown
 	}
 	index := map[string]int{}
 	total := 0.0
 	header.start = header.at
 	for line := &header; line != nil; line = doc.next() {
-		if err := dropPieComment(line); err != nil {
-			return nil, err
-		}
 		if found, err := doc.readAccessible(line); err != nil {
 			return nil, err
-		} else if found || line.done() {
+		} else if found {
+			continue
+		}
+		if _, err := line.dropComment(pieString); err != nil {
+			return nil, err
+		}
+		if line.done() {
 			continue
 		}
 		if line.takeWord("title") {

@@ -41,7 +41,7 @@ var flowchartGrammar = grammar{read: readFlowchart, section: "flowchart", looks:
 
 func readFlowchart(doc document) (diagram.Diagram, error) {
 	r := flowchartReader{doc: doc, nest: newNest[element](takeNodeID, "style")}
-	statements, err := r.doc.statements(&doc.afterKind, nestedText)
+	statements, err := r.doc.statements(&doc.afterKind, nestedText, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -55,7 +55,7 @@ func readFlowchart(doc document) (diagram.Diagram, error) {
 		statements = statements[1:]
 	}
 	for line := r.doc.next(); line != nil; line = r.doc.next() {
-		more, err := r.doc.statements(line, nestedText)
+		more, err := r.doc.statements(line, nestedText, nil)
 		if err != nil {
 			return nil, err
 		}
