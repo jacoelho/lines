@@ -9,6 +9,8 @@ const (
 	curved = " │││─╯╮┤─╰╭├─┴┬┼"
 )
 
+var softCorners = []diagram.Shape{diagram.Rounded, diagram.Stadium, diagram.Circle, diagram.Cloud}
+
 // Signs of a line's end that point somewhere are listed for up, down, left and right.
 var (
 	unicodeMarkers = map[diagram.Marker]string{
@@ -62,6 +64,8 @@ var signs = map[diagram.Shape]sign{
 	diagram.LeftBrace:          {"{", "{"},
 	diagram.RightBrace:         {"}", "}"},
 	diagram.Braces:             {"{}", "{..}"},
+	diagram.Cloud:              {"☁", "~"},
+	diagram.Bang:               {"✸", "!"},
 	diagram.Hourglass:          {"⧗", "><"},
 	diagram.Bolt:               {"ϟ", "/\\/"},
 	diagram.CrossedCircle:      {"⊗", "(x)"},

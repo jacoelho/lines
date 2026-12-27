@@ -132,6 +132,9 @@ When the drawing has a defect, such as an edge that runs through a box, the comm
 | Radar chart | `diagram/radar` | `radar`, `radar-beta` |
 | Treemap | `diagram/treemap` | `treemap`, `treemap-beta` |
 | Venn diagram | `diagram/venn` | `venn`, `venn-beta` |
+| Mind map | `diagram/mindmap` | `mindmap` |
+| Fishbone (Ishikawa) | `diagram/ishikawa` | `ishikawa`, `ishikawa-beta` |
+| Cynefin framework | `diagram/cynefin` | `cynefin`, `cynefin-beta` |
 
 [Kinds of diagrams](docs/diagrams.md) shows a picture of each kind, what it looks like in a terminal, and the settings that change it.
 
@@ -180,6 +183,7 @@ These variables have an effect with every theme:
 - **Gantt chart:** `taskBkgColor`, `activeTaskBkgColor`, `critBkgColor`, `doneTaskBkgColor`
 - **Radar chart:** `cScale0` to `cScale8`
 - **Venn diagram:** `venn1` to `venn8`
+- **Mind map:** `git0` for the root, `cScale1` to `cScale9` for the branches
 
 All kinds that colour their parts one after the other use the colours of the slices of a pie chart, in the same order. After the eighth node, a Sankey diagram starts again with the first colour. Its setting `nodeColors` gives a node a colour of its own, by name. The themes `neutral` and `forest` keep the light colours for these parts.
 

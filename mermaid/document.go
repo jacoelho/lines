@@ -35,6 +35,17 @@ func (d *document) next() *cursor {
 	return line
 }
 
+// joinNext adds the next line to a statement with a text that goes on there. It refuses to when a comment stands between
+// the two, because that is no part of the text.
+func (d *document) joinNext(line *cursor) bool {
+	next := d.next()
+	if next == nil || strings.Contains(string(d.src[line.end:next.at]), "%%") {
+		return false
+	}
+	line.end = next.end
+	return true
+}
+
 type edgeCount struct{ read, most int }
 
 func (n *edgeCount) add() error {

@@ -121,3 +121,23 @@ Settings: `treemap.showValues` and `treemap.valueFormat`.
 ![Design, business and code as circles that overlap](images/venn.png)
 
 A diagram has at most eight sets. The areas follow the sizes in the text as well as circles can. A set much smaller than the largest one has a circle of a minimum size, larger than its share. When the sizes contradict each other, the areas are a compromise. A terminal shows a list of the sets and of what they share.
+
+## Mind map
+
+![The plan of a community garden, with four branches](images/mindmap.png)
+
+Icons and classes are read and not drawn.
+
+Settings: `mindmap.colorBy`.
+
+## Fishbone (Ishikawa)
+
+![The causes of late parcels along a spine](images/ishikawa.png)
+
+## Cynefin framework
+
+![The questions of a support team in five domains](images/cynefin.png)
+
+The domain in the middle shows all its items.
+
+Settings: `cynefin.showDomainDescriptions`.

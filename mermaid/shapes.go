@@ -51,4 +51,5 @@ var shapeNames = map[string]flowchart.Shape{
 	"odd": flowchart.Asymmetric, "rect_left_inv_arrow": flowchart.Asymmetric,
 	"lin-doc": flowchart.LinedDocument, "lined-document": flowchart.LinedDocument,
 	"ellipse": flowchart.Ellipse,
+	"cloud":   flowchart.Cloud, "bang": flowchart.Bang,
 }

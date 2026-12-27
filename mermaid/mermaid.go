@@ -105,6 +105,13 @@ var grammars = map[string]grammar{
 	"treemap-beta":    treemapGrammar,
 	"venn":            vennGrammar,
 	"venn-beta":       vennGrammar,
+	"mindmap":         mindmapGrammar,
+	"ishikawa":        ishikawaGrammar,
+	"ishikawa-beta":   ishikawaGrammar,
+	"cynefin":         cynefinGrammar,
+	"cynefin:":        cynefinGrammar,
+	"cynefin-beta":    cynefinGrammar,
+	"cynefin-beta:":   cynefinGrammar,
 }
 
 // Parse reads one diagram and its theme. The dynamic type of the diagram is the Diagram of a package below diagram, such

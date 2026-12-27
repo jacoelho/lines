@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/jacoelho/lines/diagram"
 )
 
 // Wrap splits text at its line breaks and then, when limit is above 0, so that lines are at most limit
@@ -71,4 +73,21 @@ func Limits(texts []string, width func(string) int) []int {
 		}
 	}
 	return limits
+}
+
+// WrapWidths lists the widths at which to try to wrap texts: that of some letters, and in a medium with a width also the
+// narrower ones that Limits returns.
+func WrapWidths(m diagram.Medium, texts []string, letters int, role diagram.TextRole) []int {
+	width := func(text string) int { return m.Measure(text, role).Width }
+	usual := width(strings.Repeat("n", letters))
+	widths := []int{usual}
+	if m.MaxWidth == 0 {
+		return widths
+	}
+	for _, limit := range Limits(texts, width) {
+		if limit < usual {
+			widths = append(widths, limit)
+		}
+	}
+	return widths
 }

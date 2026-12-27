@@ -14,14 +14,13 @@ type source string
 type offset int
 
 func (s source) fail(r Reason, at offset, text string) *Error {
+	return &Error{Reason: r, Line: strings.Count(string(s[:at]), "\n") + 1, Column: s.column(at), Text: text}
+}
+
+// column counts the characters from the start of the line, from 1.
+func (s source) column(at offset) int {
 	before := string(s[:at])
-	lineStart := strings.LastIndexByte(before, '\n') + 1
-	return &Error{
-		Reason: r,
-		Line:   strings.Count(before, "\n") + 1,
-		Column: utf8.RuneCountInString(before[lineStart:]) + 1,
-		Text:   text,
-	}
+	return utf8.RuneCountInString(before[strings.LastIndexByte(before, '\n')+1:]) + 1
 }
 
 // lineAround returns the line that holds at, without the space around it.

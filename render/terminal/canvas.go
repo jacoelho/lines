@@ -281,7 +281,7 @@ func (c *canvas) box(b diagram.Box) {
 	border := drawn(diagram.Line{Style: b.Style})
 	x1, y1 := r.X+r.Width-1, r.Y+r.Height-1
 	c.run(c.path([]diagram.Point{{X: r.X, Y: r.Y}, {X: x1, Y: r.Y}, {X: x1, Y: y1}, {X: r.X, Y: y1}, {X: r.X, Y: r.Y}}), border)
-	if b.Shape == diagram.Rounded || b.Shape == diagram.Stadium || b.Shape == diagram.Circle {
+	if slices.Contains(softCorners, b.Shape) {
 		for _, p := range []diagram.Point{{X: r.X, Y: r.Y}, {X: x1, Y: r.Y}, {X: x1, Y: y1}, {X: r.X, Y: y1}} {
 			c.at(p).corner = soft
 		}

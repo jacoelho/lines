@@ -59,6 +59,8 @@ func TestEveryShapeIsDrawnAndSignedInTheTerminal(t *testing.T) {
 		{"left brace", flowchart.LeftBrace, diagram.LeftBrace, true},
 		{"right brace", flowchart.RightBrace, diagram.RightBrace, true},
 		{"braces", flowchart.Braces, diagram.Braces, true},
+		{"cloud", flowchart.Cloud, diagram.Cloud, true},
+		{"bang", flowchart.Bang, diagram.Bang, true},
 	}
 	documents, signs := map[string]string{}, map[string]string{}
 	for _, tt := range tests {
