@@ -63,6 +63,38 @@ func ellipse(centre Point, rx, ry float64) Path {
 	}
 }
 
+// arc adds the clockwise part of a circle between the end of p and a point. The two points can be at slightly different
+// distances from the centre, because both are whole numbers.
+func (p Path) arc(centre, to Point) Path {
+	last := p[len(p)-1].Points
+	from := last[len(last)-1]
+	a, b := from.minus(centre), to.minus(centre)
+	start, turn := math.Atan2(a.Y, a.X), math.Atan2(b.Y, b.X)-math.Atan2(a.Y, a.X)
+	if turn < 0 {
+		turn += 2 * math.Pi
+	}
+	steps := int(math.Ceil(turn / (math.Pi / 2)))
+	if steps == 0 {
+		return append(p, Segment{LineTo, []Point{to}})
+	}
+	step := turn / float64(steps)
+	k := 4.0 / 3 * math.Tan(step/4)
+	at := func(i int) Point {
+		part := float64(i) / float64(steps)
+		sin, cos := math.Sincos(start + float64(turn*part))
+		return Point{cos, sin}.times(a.length() + float64((b.length()-a.length())*part))
+	}
+	for i := range steps {
+		u, v := at(i), at(i+1)
+		end := centre.add(v)
+		if i == steps-1 {
+			end = to
+		}
+		p = append(p, Segment{CurveTo, []Point{centre.add(u.add(Point{-u.Y, u.X}.times(k))), centre.add(v.add(Point{v.Y, -v.X}.times(k))), end}})
+	}
+	return p
+}
+
 func roundedRect(r diagram.Rect, radius float64) Path {
 	x0, y0, x1, y1 := edges(r)
 	k := radius * (1 - quarterCircleControl)

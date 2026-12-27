@@ -1020,9 +1020,9 @@
       "track": "native_engine_sizing",
       "input_sha256": "5eeb3fe9d2ebde52ba438271cc0d11801adb12e1a72c9aafecb5c095a76f86a9",
       "geometry_sha256": "b52331ef6faa49aedb669a29a2ce6f66ffaa52e46b065372dc753e157c31b8e4",
-      "native_sha256": "84da1786d70f9bcaaf057b1e0496a2b18266f5cc3516434a4f95150bf54baf2a",
+      "native_sha256": "9f7fd654081120998936c6af78330327e154d9d3d05eaf76b4b4beacd192712d",
       "native_image": "golden/lines__shape_text_stress.png",
-      "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+      "source_revision": "f1b2ae136e49f26a3329b43402fbbbd0b7a67327",
       "ratings": {
         "connections": 4,
         "text": 2,
@@ -1031,11 +1031,9 @@
         "balance": 3
       },
       "review": {
-        "reviewer": "ChatGPT",
-        "reviewed_at": "2026-12-24",
-        "kind": "provisional_assistant_review",
-        "reason": "First and last text lines visibly cross the diamond border; circle/hexagon fit; distinct fork/join.",
-        "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+        "reviewer": "Claude (assistant review)",
+        "reason": "Only the outline of the large circle differs: its curve is drawn with more steps and looks smoother. Boxes, texts, lines and arrows are where they were, and the first and last text lines still cross the border of the diamond, so all five ratings stay.",
+        "reviewed_at": "2026-12-27"
       },
       "metrics": {
         "proper_crossings": 0,
@@ -1088,7 +1086,56 @@
           "reason": "Text fits, but Request sits among branches and the diamond completion route detours around the perimeter.",
           "rating_kind": "provisional_assistant_review"
         }
-      }
+      },
+      "history": [
+        {
+          "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+          "ratings": {
+            "connections": 4,
+            "text": 2,
+            "structure": 4,
+            "routing": 4,
+            "balance": 3
+          },
+          "geometry_sha256": "b52331ef6faa49aedb669a29a2ce6f66ffaa52e46b065372dc753e157c31b8e4",
+          "native_sha256": "84da1786d70f9bcaaf057b1e0496a2b18266f5cc3516434a4f95150bf54baf2a",
+          "review": {
+            "reviewer": "ChatGPT",
+            "reviewed_at": "2026-12-24",
+            "kind": "provisional_assistant_review",
+            "reason": "First and last text lines visibly cross the diamond border; circle/hexagon fit; distinct fork/join.",
+            "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+          },
+          "metrics": {
+            "proper_crossings": 0,
+            "crossings_common_endpoint": 0,
+            "node_box_overlap_pairs": 0,
+            "edge_foreign_leaf_hits": 0,
+            "attachment_outside_tolerance": 0,
+            "node_label_boxes_outside": 1,
+            "label_label_overlap_pairs": 0,
+            "label_foreign_edge_hits": 0,
+            "label_foreign_node_hits": 0,
+            "node_ink_boxes_outside": 2,
+            "painted_marker_tip_outside_tolerance": 0,
+            "marker_intrusions": 0,
+            "marker_marker_overlap_pairs": 0,
+            "marker_label_overlap_pairs": 0,
+            "polyline_bends": 5,
+            "median_stretch": 1.1297220271272757,
+            "content_width": 1021.5,
+            "content_height": 493.5,
+            "content_area": 504110.25,
+            "aligned_leaf_fraction": 1.0,
+            "duplicate_attachment_pairs": 0,
+            "shared_route_pairs": 0,
+            "unrelated_shared_route_pairs": 0,
+            "shared_route_pair_length": 0,
+            "max_attachment_residual": 0.0,
+            "max_painted_marker_tip_residual": 0.0
+          }
+        }
+      ]
     },
     {
       "case": "labelled_workflow_native",

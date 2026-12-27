@@ -118,6 +118,7 @@ When the drawing has a defect, such as an edge that runs through a box, the comm
 | Class | `diagram/class` | `classDiagram` |
 | State | `diagram/state` | `stateDiagram-v2`, `stateDiagram` |
 | Entity relationship | `diagram/entity` | `erDiagram` |
+| Pie chart | `diagram/pie` | `pie` |
 
 ### Sequence
 
@@ -134,6 +135,12 @@ When the drawing has a defect, such as an edge that runs through a box, the comm
 ### Entity relationship
 
 ![Customers, orders, order lines and products as tables](docs/images/entity.png)
+
+### Pie chart
+
+![The parts of the time that a release takes](docs/images/pie.png)
+
+A terminal has no circle, so it shows a bar for each part.
 
 The Mermaid text of each image is beside it in [docs/images](docs/images).
 
@@ -176,6 +183,9 @@ These variables have an effect with every theme:
 - **All kinds:** `background`, `textColor`, `lineColor`, `primaryColor`, `primaryBorderColor`, `primaryTextColor`, `tertiaryColor`, `tertiaryBorderColor`, `mainBkg`, `nodeBorder`, `nodeTextColor`, `clusterBkg`, `clusterBorder`, `noteBkgColor`
 - **Sequence:** `actorBkg`, `actorBorder`, `actorTextColor`, `signalColor`, `signalTextColor`
 - **Entity relationship:** `rowOdd`, `rowEven`
+- **Pie chart:** `pie1` to `pie9`, where the slices after the eighth share the last one
+
+The themes `neutral` and `forest` keep the light colours for the slices of a pie chart.
 
 Other variables are read and have no effect.
 
@@ -193,7 +203,7 @@ d := diagram.Themed{Diagram: chart, Theme: diagram.Theme{Background: diagram.RGB
 
 ## Know the limits
 
-- **Mermaid syntax:** `mermaid.Parse` refuses text that it does not support. The error is a `*mermaid.Error` with the line, the column and the statement. Settings that change only how Mermaid draws, such as `look`, `layout`, `fontFamily` and the spacing of a kind, are read and have no effect. So are the settings of another kind of diagram. Two settings change the drawing: `sequence.mirrorActors` and `class.hierarchicalNamespaces`.
+- **Mermaid syntax:** `mermaid.Parse` refuses text that it does not support. The error is a `*mermaid.Error` with the line, the column and the statement. Settings that change only how Mermaid draws, such as `look`, `layout`, `fontFamily` and the spacing of a kind, are read and have no effect. So are the settings of another kind of diagram. Three settings change the drawing: `sequence.mirrorActors`, `class.hierarchicalNamespaces` and `pie.highlightSlice`.
 - **Large graphs:** time depends on the graph's structure and layout direction. Many edges that end at one node can take much longer than a sparse graph with the same number of nodes. See the [performance investigation](docs/performance/README.md) for measured workloads and reference comparisons. The context passed to `Render` can stop the work. A drawing that would need too much memory, such as a chain of thousands of nodes, is refused with a `*diagram.LimitError`, which names the quantity, the amount and the limit.
 - **Fonts:** Chinese, Japanese and Korean text in a PNG needs a font in `Options.Fonts`. Without one, `png.Render` and `png.Draw` return a `*png.GlyphError`.
 - **Layout:** some drawings keep a defect, such as an edge that runs through a box. The output then returns a `*diagram.DefectsError`, which lists each one, together with the complete drawing. Your program decides whether to use that drawing.
@@ -201,7 +211,7 @@ d := diagram.Themed{Diagram: chart, Theme: diagram.Theme{Background: diagram.RGB
 ## Read more
 
 - [Architecture](ARCHITECTURE.md): phases, packages and design decisions
-- [Gallery](docs/gallery): 23 diagrams that show each feature. `go run docs/gallery/gallery.go` draws them on one page, `docs/gallery/gallery.html`
+- [Gallery](docs/gallery): 24 diagrams that show each feature. `go run docs/gallery/gallery.go` draws them on one page, `docs/gallery/gallery.html`
 
 Run `make check` to check formatting, lint and tests. Run `go run docs/images/samples.go` to draw the images on this page again.
 

@@ -54,7 +54,7 @@ const maxCells = 10_000_000
 // Render arranges a diagram in whole cells. A drawing that does not fit Options.Width keeps its natural size,
 // which Size states.
 //
-// It returns the errors of Arrange, and a *diagram.LimitError for a drawing of more than ten million cells. With a
+// It returns the errors of Arrange, a *diagram.InvalidError for a scene with areas, which cells cannot show, and a *diagram.LimitError for a drawing of more than ten million cells. With a
 // *diagram.DefectsError the drawing is complete, and with any other error there is none.
 func Render(ctx context.Context, d diagram.Diagram, o Options) (Drawing, error) {
 	if o.TextWidth == nil {
@@ -77,6 +77,9 @@ func Render(ctx context.Context, d diagram.Diagram, o Options) (Drawing, error) 
 	}, o.Layout)
 	if err != nil {
 		return Drawing{}, err
+	}
+	if len(scene.Areas) > 0 {
+		return Drawing{}, &diagram.InvalidError{ID: scene.Areas[0].ID, Reason: "a terminal cannot draw an area"}
 	}
 	if err := limit.CheckArea(diagram.Cells, scene.Size.Width, scene.Size.Height, maxCells); err != nil {
 		return Drawing{}, err

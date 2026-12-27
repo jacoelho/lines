@@ -51,7 +51,20 @@ type cell struct {
 	corner     corner
 	text       string
 	cover      cover
-	ink, paper diagram.Color
+	ink, paper tint
+}
+
+// tint is a fixed colour, that of a series of data or, as the zero value, the one the terminal has.
+type tint struct {
+	fixed  diagram.Color
+	series uint8 // from 1, 0 for none
+}
+
+func tintOf(s diagram.Style, own diagram.Color) tint {
+	if i, ok := s.SeriesColor(); ok && own == (diagram.Color{}) {
+		return tint{series: uint8(i + 1)}
+	}
+	return tint{fixed: own}
 }
 
 type corner int
@@ -150,7 +163,9 @@ func (c *canvas) join(p diagram.Point, a arms, l diagram.Line) {
 	cell := c.at(p)
 	if cell.arms == 0 {
 		cell.stroke = l.Stroke
-		cell.ink = l.Style.Stroke
+		if cell.text == "" {
+			cell.ink = tintOf(l.Style, l.Style.Stroke)
+		}
 	} else if cell.stroke != l.Stroke {
 		cell.stroke = diagram.Solid
 	}
@@ -188,7 +203,7 @@ func (c *canvas) end(cells []diagram.Point, b diagram.Box, m diagram.Marker, l d
 		heading = toward(cells[1], cells[0])
 	}
 	if sign := c.marker(m, heading); sign != "" {
-		*c.at(p) = cell{text: sign, ink: l.Style.Stroke, paper: c.at(p).paper}
+		*c.at(p) = cell{text: sign, ink: tintOf(l.Style, l.Style.Stroke), paper: c.at(p).paper}
 		return
 	}
 	c.join(p, heading, l)
@@ -210,13 +225,19 @@ func (c *canvas) marker(m diagram.Marker, heading arms) string {
 }
 
 func (c *canvas) box(b diagram.Box) {
-	r := b.Rect
-	for y := r.Y; y < r.Y+r.Height; y++ {
-		for x := r.X; x < r.X+r.Width; x++ {
-			*c.at(diagram.Point{X: x, Y: y}) = cell{paper: b.Style.Fill}
+	r, unicode := b.Rect, c.o.Characters == Unicode
+	filled := cell{paper: tintOf(b.Style, b.Style.Fill)}
+	if b.Shape == diagram.Bar || b.Shape == diagram.Activation {
+		filled = cell{text: "#", ink: filled.paper}
+		if unicode {
+			filled.text = "█"
 		}
 	}
-	unicode := c.o.Characters == Unicode
+	for y := r.Y; y < r.Y+r.Height; y++ {
+		for x := r.X; x < r.X+r.Width; x++ {
+			*c.at(diagram.Point{X: x, Y: y}) = filled
+		}
+	}
 	middle := diagram.Point{X: r.X + (r.Width-1)/2, Y: r.Y + (r.Height-1)/2}
 	switch b.Shape {
 	case diagram.StartDot, diagram.EndDot:
@@ -227,15 +248,6 @@ func (c *canvas) box(b diagram.Box) {
 		c.at(middle).text = sign
 		return
 	case diagram.Bar, diagram.Activation:
-		for y := r.Y; y < r.Y+r.Height; y++ {
-			for x := r.X; x < r.X+r.Width; x++ {
-				sign := "#"
-				if unicode {
-					sign = "█"
-				}
-				c.at(diagram.Point{X: x, Y: y}).text = sign
-			}
-		}
 		return
 	}
 	if r.Width < 2 || r.Height < 2 {
@@ -267,7 +279,7 @@ func (c *canvas) text(t diagram.Text) {
 			n := c.o.TextWidth(cluster)
 			for k := range n {
 				p := c.at(diagram.Point{X: x + k, Y: t.Rect.Y + i})
-				*p = cell{text: cluster, ink: t.Style.Text, paper: p.paper}
+				*p = cell{text: cluster, ink: tint{fixed: t.Style.Text}, paper: p.paper}
 				if k > 0 {
 					p.text, p.cover = "", hidden
 				}
@@ -286,7 +298,7 @@ func (c *canvas) lines() []string {
 			last--
 		}
 		var b strings.Builder
-		var ink, paper diagram.Color
+		var ink, paper tint
 		for _, cell := range row[:last] {
 			if cell.cover == hidden {
 				continue
@@ -297,7 +309,7 @@ func (c *canvas) lines() []string {
 			}
 			b.WriteString(c.sign(cell))
 		}
-		if ink != (diagram.Color{}) || paper != (diagram.Color{}) {
+		if ink != (tint{}) || paper != (tint{}) {
 			b.WriteString("\x1b[0m")
 		}
 		rows[y] = b.String()
@@ -305,8 +317,14 @@ func (c *canvas) lines() []string {
 	return rows
 }
 
-func code(kind int, color diagram.Color) string {
-	r, g, b, ok := color.RGB()
+// seriesCodes are the colours of the terminal for series of data. The terminal sets them, so they suit its background.
+var seriesCodes = [diagram.SeriesColors]int{4, 3, 6, 11, 5, 2, 12, 1, 8}
+
+func code(kind int, t tint) string {
+	if t.series > 0 {
+		return fmt.Sprintf("\x1b[%d;5;%dm", kind, seriesCodes[t.series-1])
+	}
+	r, g, b, ok := t.fixed.RGB()
 	if !ok {
 		return ""
 	}

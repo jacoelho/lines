@@ -19,6 +19,8 @@ type Theme struct {
 	Text            Color
 	MessageText     Color // and the numbers of messages; a zero Color takes Text
 	MutedText       Color // labels of edges, and the less important text of a table or a class
+
+	Series [SeriesColors]Color // of data, by the index of the series; all series from the last one on share its colour
 }
 
 // Themed is a diagram with the colours in which to draw it. A terminal keeps its own colours.

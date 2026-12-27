@@ -11,6 +11,7 @@ import (
 
 	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/mermaid"
+	"github.com/jacoelho/lines/render/terminal"
 )
 
 func FuzzParsedTextIsAValidDiagram(f *testing.F) {
@@ -45,6 +46,10 @@ func FuzzParsedTextIsAValidDiagram(f *testing.F) {
 		_, err = d.Arrange(ctx, medium, diagram.Options{Seeds: []uint64{1}})
 		if invalid, ok := errors.AsType[*diagram.InvalidError](err); ok {
 			t.Errorf("Parse accepts the text, and Arrange refuses its diagram: %v\n%s", invalid, text)
+		}
+		_, err = terminal.Render(ctx, d, terminal.Options{Width: 40, Layout: diagram.Options{Seeds: []uint64{1}}})
+		if invalid, ok := errors.AsType[*diagram.InvalidError](err); ok {
+			t.Errorf("Parse accepts the text, and a terminal refuses its diagram: %v\n%s", invalid, text)
 		}
 	})
 }
