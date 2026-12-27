@@ -49,7 +49,7 @@ func improve(ctx context.Context, p *graph.Problem, d Drawing, maxWidth int) (Dr
 				return Drawing{}, err
 			}
 			if m := measure(p, next); fits(next.Size.Width, maxWidth) && m.improves(best) {
-				next.Defects = m.defects
+				next.Defects, next.even = m.defects, d.even
 				d, best, idle = next, m, 0
 				break
 			}
@@ -93,7 +93,8 @@ func straighten(p *graph.Problem, d Drawing, inside []diagram.Direction, l graph
 		item, other graph.ItemIndex
 		own, far    graph.Point
 	}{{link.From, link.To, points[0], points[n-1]}, {link.To, link.From, points[n-1], points[0]}} {
-		if p.Items[end.item].Kind != graph.Leaf || alongFlow(p, inside, end.item, flat) {
+		keepsPlace := d.even[end.item] && !p.Items[end.item].Rigid
+		if p.Items[end.item].Kind != graph.Leaf || keepsPlace || alongFlow(p, inside, end.item, flat) {
 			continue
 		}
 		box, other := d.Rects[end.item], d.Rects[end.other]

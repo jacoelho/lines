@@ -3,6 +3,7 @@ package layout
 import (
 	"math/rand/v2"
 	"slices"
+	"strconv"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -122,5 +123,28 @@ func TestOneSeedNeedsNoConcurrentUseOfTheMedium(t *testing.T) {
 		if t.Failed() {
 			return
 		}
+	}
+}
+
+// The middle of four is halfway between the two in the middle.
+func TestBoxStaysInTheMiddleOfTwoBranchesOnBothSides(t *testing.T) {
+	const step = 12
+	p := &graph.Problem{Gap: graph.Size{Width: 48, Height: 48}, Direction: diagram.Down}
+	for i, width := range []int{136, 68, 55, 158, 145, 129, 82, 134} {
+		p.Items = append(p.Items, graph.Item{ID: strconv.Itoa(i), Parent: graph.NoItem, Size: graph.Size{Width: width, Height: 48}})
+	}
+	for i, ends := range [][2]graph.ItemIndex{{0, 2}, {1, 2}, {2, 3}, {2, 4}, {4, 5}, {4, 6}, {7, 0}} {
+		p.Links = append(p.Links, graph.Link{ID: strconv.Itoa(i), From: ends[0], To: ends[1]})
+	}
+	d, err := Arrange(t.Context(), p, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	middle := func(item int) int { return d.Rects[item].X + d.Rects[item].Width/2 }
+	branches := []int{middle(0), middle(1), middle(3), middle(4)}
+	slices.Sort(branches)
+	want := (branches[1] + branches[2]) / 2
+	if off := middle(2) - want; max(off, -off) > step {
+		t.Errorf("the middle of the box is at %d, want within a step of %d between %v", middle(2), want, branches)
 	}
 }

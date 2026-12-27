@@ -57,15 +57,17 @@ func randomProblem(r *rand.Rand, gap graph.Size) *graph.Problem {
 
 func drawn(t *testing.T, p *graph.Problem) Drawing {
 	t.Helper()
-	rects, err := place.Place(t.Context(), p, place.Attempt{Seed: 1})
+	placed, err := place.Place(t.Context(), p, place.Attempt{Seed: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
-	routed, err := route.Route(t.Context(), p, rects, flows(p))
+	routed, err := route.Route(t.Context(), p, placed.Rects, flows(p))
 	if err != nil {
 		t.Fatal(err)
 	}
-	return trim(p, rects, routed)
+	d := trim(p, placed.Rects, routed)
+	d.even = placed.Even
+	return d
 }
 
 func TestImprovementsTakeOutBendsAndKeepTheArrangement(t *testing.T) {
@@ -242,8 +244,8 @@ func TestImprovementStopsWhenCancelled(t *testing.T) {
 		return graph.Item{ID: id, Parent: graph.NoItem, Size: graph.Size{Width: 60, Height: 48}}
 	}
 	p := &graph.Problem{
-		Items: []graph.Item{leaf("a"), leaf("b"), leaf("c")}, Direction: diagram.Right, Gap: graph.Size{Width: 24, Height: 24},
-		Links: []graph.Link{{ID: "ab", From: 0, To: 1}, {ID: "ac", From: 0, To: 2}},
+		Items: []graph.Item{leaf("a"), leaf("b"), leaf("c"), leaf("d")}, Direction: diagram.Right, Gap: graph.Size{Width: 24, Height: 24},
+		Links: []graph.Link{{ID: "ab", From: 0, To: 1}, {ID: "ac", From: 0, To: 2}, {ID: "ad", From: 0, To: 3}, {ID: "db", From: 3, To: 1}},
 	}
 	d := drawn(t, p)
 	ctx, cancel := context.WithCancel(t.Context())
