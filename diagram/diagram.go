@@ -70,12 +70,12 @@ type Accessible struct{ Title, Description string }
 
 // Nodes returns the rectangle of each box by ID, containers included. A participant of a sequence diagram can have
 // two boxes with one ID, and the first is the upper one. A slice of a pie has the rectangle of its square or bar in the
-// table, and none when its value is 0. The frames, their tabs, the notes and the bars of a sequence
+// table, and none when its value is 0. The rows of the flows of a Sankey diagram in a terminal are not among them. The frames, their tabs, the notes and the bars of a sequence
 // diagram have IDs that the arrangement makes, such as "note 1".
 func (s Scene) Nodes() map[string]Rect {
 	found := make(map[string]Rect, len(s.Boxes))
 	for _, b := range s.Boxes {
-		if _, known := found[b.ID]; !known {
+		if _, known := found[b.ID]; !known && b.ID != "" {
 			found[b.ID] = b.Rect
 		}
 	}
@@ -109,18 +109,28 @@ const (
 	StripeBand                 // every other row
 )
 
-// Area is a filled shape that is no box, such as a slice of a pie. Its outline goes from Start along the edges and
-// back to Start. A terminal cannot draw one.
+// Area is a filled shape that is no box, such as a slice of a pie or a flow between two nodes. Its outline goes from
+// Start along the edges and back to Start. A terminal cannot draw one.
 type Area struct {
-	ID    string
-	Layer int
-	Start Point
-	Edges []AreaEdge
-	Gap   bool // a gap in the colour of the background takes the place of the stroke
-	Style Style
+	ID     string
+	Layer  int
+	Start  Point
+	Edges  []AreaEdge
+	Finish Finish
+	Style  Style
 }
 
-// AreaEdge is one side of an area. Centre is that of the circle on which a side with a bend runs. A bend between two
+// Finish says how the edge and the fill of an area look.
+type Finish int
+
+// The finishes.
+const (
+	Stroked Finish = iota
+	Gapped         // a gap in the colour of the background takes the place of the stroke
+	Sheer          // what is below shows through the fill, and there is no stroke
+)
+
+// AreaEdge is one side of an area. Centre is that of the circle on which a clockwise side runs. Such a side between two
 // equal points has no length, so a full circle needs two sides.
 type AreaEdge struct {
 	To     Point
@@ -135,6 +145,7 @@ type Bend int
 const (
 	Straight Bend = iota
 	Clockwise
+	Wave // level at both ends, with the slope between them
 )
 
 // Line is a routed edge, or a line that joins no boxes.

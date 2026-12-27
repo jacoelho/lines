@@ -63,6 +63,14 @@ func ellipse(centre Point, rx, ry float64) Path {
 	}
 }
 
+// wave adds a curve that is level at the end of p and at a point.
+func (p Path) wave(to Point) Path {
+	last := p[len(p)-1].Points
+	from := last[len(last)-1]
+	middle := (from.X + to.X) / 2
+	return append(p, Segment{CurveTo, []Point{{middle, from.Y}, {middle, to.Y}, to}})
+}
+
 // arc adds the clockwise part of a circle between the end of p and a point. The two points can be at slightly different
 // distances from the centre, because both are whole numbers.
 func (p Path) arc(centre, to Point) Path {

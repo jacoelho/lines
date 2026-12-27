@@ -17,8 +17,6 @@ const (
 	swatch     = 12
 	leastNamed = 0.01  // of the turn: beside a thinner slice one could not see which text is for it
 	thinnest   = 0.007 // of the turn: a gap at both sides would hide most of a thinner slice
-	fewestBars = 10    // cells for the largest share
-	mostBars   = 40
 )
 
 // circle has the slices with their shares around them, and the table to the right.
@@ -47,10 +45,10 @@ func (d Diagram) circle(m diagram.Medium, total float64) diagram.Scene {
 			label.Rect = beside(middle, outside, label.Rect, labels)
 			labels = append(labels, label)
 		}
-		area := diagram.Area{ID: slice.Label, Start: at, Gap: true, Style: diagram.Style{Series: i + 1}}
+		area := diagram.Area{ID: slice.Label, Start: at, Finish: diagram.Gapped, Style: diagram.Style{Series: i + 1}}
 		rim := radius
 		if share < thinnest {
-			area.Layer, area.Gap = 1, false
+			area.Layer, area.Finish = 1, diagram.Stroked
 			rim -= 2 // the stroke would stand out of the circle
 		}
 		start, half, end := around(at, from, rim), around(at, middle, rim), around(at, to, rim)
@@ -209,7 +207,7 @@ func (d Diagram) table(m diagram.Medium, total float64) diagram.Scene {
 	}
 	wrap := 0
 	if bars && m.MaxWidth > 0 {
-		wrap = max(1, m.MaxWidth-gap-fewestBars-numbers)
+		wrap = max(1, m.MaxWidth-gap-lettering.FewestBars-numbers)
 	}
 	for i, slice := range d.Slices {
 		r, label := &rows[i], slice.Label
@@ -222,10 +220,7 @@ func (d Diagram) table(m diagram.Medium, total float64) diagram.Scene {
 	mark := swatch
 	markX, nameX := 0, swatch+gap/2
 	if bars {
-		mark = mostBars
-		if m.MaxWidth > 0 {
-			mark = min(mostBars, max(fewestBars, m.MaxWidth-names-gap-numbers))
-		}
+		mark = lettering.Bars(m, names+gap+numbers)
 		markX, nameX = names+gap, 0
 	}
 	sharesX := max(markX+mark, nameX+names) + gap

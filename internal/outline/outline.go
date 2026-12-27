@@ -47,6 +47,7 @@ var Series = [diagram.SeriesColors]Name{"series-1", "series-2", "series-3", "ser
 type Paint struct {
 	Theme Name
 	Fixed diagram.Color
+	Sheer bool // it has only the part Sheer of its colour
 }
 
 // Colors holds the value of each colour of the theme.
@@ -121,6 +122,9 @@ type Mark struct {
 	Width  float64
 	Dash   []float64
 }
+
+// Sheer is how much of its colour a sheer paint has.
+const Sheer = 0.4
 
 // Line is one line of text. X and Baseline are its start.
 type Line struct {
@@ -343,17 +347,26 @@ func placePoint(p diagram.Point) Point { return Point{float64(p.X + Margin), flo
 func areaMark(a diagram.Area) Mark {
 	path := Path{{MoveTo, []Point{placePoint(a.Start)}}}
 	for _, e := range a.Edges {
-		if e.Bend == diagram.Straight {
+		switch e.Bend {
+		case diagram.Straight:
 			path = append(path, Segment{LineTo, []Point{placePoint(e.To)}})
-		} else {
+		case diagram.Clockwise:
 			path = path.arc(placePoint(e.Centre), placePoint(e.To))
+		case diagram.Wave:
+			path = path.wave(placePoint(e.To))
 		}
 	}
-	stroke := strokeOf(NodeStroke, a.Style)
-	if a.Gap {
-		stroke = theme(Background)
+	path = append(path, Segment{Verb: Close})
+	mark := Mark{Path: path, Width: 2, Fill: fillOf(NodeFill, a.Style)}
+	switch a.Finish {
+	case diagram.Stroked:
+		mark.Stroke = strokeOf(NodeStroke, a.Style)
+	case diagram.Gapped:
+		mark.Stroke = theme(Background)
+	case diagram.Sheer:
+		mark.Fill.Sheer = true
 	}
-	return Mark{Path: append(path, Segment{Verb: Close}), Width: 2, Fill: fillOf(NodeFill, a.Style), Stroke: stroke}
+	return mark
 }
 
 func boxMarks(b diagram.Box) []Mark {

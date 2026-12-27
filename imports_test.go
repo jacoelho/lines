@@ -55,9 +55,10 @@ func TestPackagesImportOnlyWhatTheArchitectureAllows(t *testing.T) {
 		"diagram/flowchart": kind, "diagram/class": kind, "diagram/state": kind, "diagram/entity": kind,
 		"diagram/pie":      {"diagram", "internal/lettering", "internal/limit", "internal/validate"},
 		"diagram/xychart":  {"diagram", "internal/lettering", "internal/limit", "internal/validate"},
+		"diagram/sankey":   {"diagram", "internal/lettering", "internal/limit", "internal/validate"},
 		"diagram/sequence": {"diagram", "internal/lettering", "internal/limit", "internal/validate"},
 		"mermaid": {
-			"diagram", "diagram/flowchart", "diagram/sequence", "diagram/class", "diagram/state", "diagram/entity", "diagram/pie", "diagram/xychart",
+			"diagram", "diagram/flowchart", "diagram/sequence", "diagram/class", "diagram/state", "diagram/entity", "diagram/pie", "diagram/xychart", "diagram/sankey",
 			"internal/limit", "golang.org/x/image/colornames",
 		},
 		"render/svg": image, "render/png": append([]string{"internal/limit"}, image...),

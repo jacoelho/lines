@@ -8,11 +8,6 @@ import (
 	"github.com/jacoelho/lines/internal/lettering"
 )
 
-const (
-	fewestBars = 10 // cells for the whole range
-	mostBars   = 40
-)
-
 // Columns of a table that hold words.
 const (
 	places = iota
@@ -74,7 +69,7 @@ func (d Diagram) table(m diagram.Medium) diagram.Scene {
 	}
 	wrap := 0
 	if m.MaxWidth > 0 {
-		wrap = max(1, (m.MaxWidth-fewestBars-gap-numbers-columns*gap)/columns)
+		wrap = max(1, (m.MaxWidth-lettering.FewestBars-gap-numbers-columns*gap)/columns)
 	}
 	var widths [wordColumns]int
 	for _, r := range rows {
@@ -91,10 +86,7 @@ func (d Diagram) table(m diagram.Medium) diagram.Scene {
 			words += widths[c] + gap
 		}
 	}
-	bars := mostBars
-	if m.MaxWidth > 0 {
-		bars = min(mostBars, max(fewestBars, m.MaxWidth-words-gap-numbers))
-	}
+	bars := lettering.Bars(m, words+gap+numbers)
 	plotsX := widths[places] + gap
 	barsX := plotsX
 	if used[plots] {
