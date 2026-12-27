@@ -20,7 +20,8 @@ type nest[T any] struct {
 	open    []scope
 	classes styleSheet
 	takeID  func(*cursor) string
-	adding  string // the statement about styles that adds the boxes it names, empty for none
+	adding  string          // the statement about styles that adds the boxes it names, empty for none
+	edges   map[string]bool // IDs of edges, which that statement does not add
 }
 
 type box[T any] struct {
@@ -42,8 +43,11 @@ type scope struct {
 	statement cursor
 }
 
-func newNest[T any](takeID func(*cursor) string, adding string) nest[T] {
-	return nest[T]{byID: map[string]boxIndex{}, looks: map[string]look{}, classes: styleSheet{}, takeID: takeID, adding: adding}
+func newNest[T any](doc document, takeID func(*cursor) string, adding string) nest[T] {
+	return nest[T]{
+		byID: map[string]boxIndex{}, looks: map[string]look{}, takeID: takeID, adding: adding,
+		classes: styleSheet{byName: map[string]diagram.Style{}, ignored: doc.ignored},
+	}
 }
 
 // find returns the box with an ID, and adds it when the text names it for the first time.
@@ -148,7 +152,7 @@ func (n *nest[T]) restyle(c *cursor) error {
 	if err != nil {
 		return err
 	}
-	style, err := readStyle(c)
+	style, err := n.classes.read(c)
 	if err != nil {
 		return err
 	}
@@ -180,7 +184,7 @@ func (n *nest[T]) takeList(c *cursor, statement string) ([]string, error) {
 		if id == "" {
 			return nil, start.unexpected()
 		}
-		if statement == n.adding {
+		if statement == n.adding && !n.edges[id] {
 			n.find(id)
 		}
 		members = append(members, id)

@@ -199,7 +199,6 @@ func TestRefusedTextNamesItsPlace(t *testing.T) {
 		"loop":                    {"sankey\nA,B,1\nB,C,1\nC,A,1\nC,D,1\n", 4, 1, mermaid.Unsupported},
 		"unknown setting":         {"---\nconfig:\n  sankey:\n    color: red\n---\nsankey\nA,B,1\n", 4, 5, mermaid.Unsupported},
 		"unknown value of amount": {"---\nconfig:\n  sankey:\n    showValues: some\n---\nsankey\nA,B,1\n", 4, 5, mermaid.Unsupported},
-		"unusable colour":         {"---\nconfig:\n  sankey:\n    nodeColors:\n      A: sky\n---\nsankey\nA,B,1\n", 5, 10, mermaid.Unsupported},
 		"setting after a row":     {"sankey\nA,B,1 %%{init: {}}%%\n", 2, 7, mermaid.Unsupported},
 	} {
 		t.Run(name, func(t *testing.T) {

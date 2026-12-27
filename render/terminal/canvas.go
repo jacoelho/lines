@@ -115,11 +115,12 @@ func (c *canvas) scene(s diagram.Scene) {
 		}
 		for _, l := range s.Lines {
 			if l.Layer == layer {
-				c.run(c.path(l.Points), l)
+				c.run(c.path(l.Points), drawn(l))
 			}
 		}
 	}
 	for _, l := range s.Lines {
+		l = drawn(l)
 		cells := c.path(l.Points)
 		if b, ok := boxes[l.From]; ok {
 			c.end(cells, b, l.Tail, l)
@@ -132,6 +133,21 @@ func (c *canvas) scene(s diagram.Scene) {
 	for _, t := range s.Texts {
 		c.text(t)
 	}
+}
+
+// drawn returns a line with the stroke of its style. Cells show a pattern or a weight, not both.
+func drawn(l diagram.Line) diagram.Line {
+	switch {
+	case l.Style.Dash == diagram.ShortDash:
+		l.Stroke = diagram.Dotted
+	case l.Style.Dash == diagram.LongDash:
+		l.Stroke = diagram.Dashed
+	case l.Style.Weight == diagram.ThickWeight && (l.Stroke == diagram.Solid || l.Style.Dash == diagram.NoDash):
+		l.Stroke = diagram.Thick
+	case l.Style.Dash == diagram.NoDash && l.Stroke != diagram.Thick, l.Style.Weight != 0 && l.Stroke == diagram.Thick:
+		l.Stroke = diagram.Solid
+	}
+	return l
 }
 
 // The returned cells belong to the canvas until the next path.
@@ -247,13 +263,13 @@ func (c *canvas) box(b diagram.Box) {
 		}
 		c.at(middle).text = sign
 		return
-	case diagram.Bar, diagram.Activation:
+	case diagram.Bar, diagram.Activation, diagram.PlainText:
 		return
 	}
 	if r.Width < 2 || r.Height < 2 {
 		return
 	}
-	border := diagram.Line{Style: b.Style}
+	border := drawn(diagram.Line{Style: b.Style})
 	x1, y1 := r.X+r.Width-1, r.Y+r.Height-1
 	c.run(c.path([]diagram.Point{{X: r.X, Y: r.Y}, {X: x1, Y: r.Y}, {X: x1, Y: y1}, {X: r.X, Y: y1}, {X: r.X, Y: r.Y}}), border)
 	if b.Shape == diagram.Rounded || b.Shape == diagram.Stadium || b.Shape == diagram.Circle {

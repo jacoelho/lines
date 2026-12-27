@@ -39,6 +39,10 @@ func polygon(points ...Point) Path {
 	return append(polyline(points...), Segment{Verb: Close})
 }
 
+func rectangle(x0, y0, x1, y1 float64) Path {
+	return polygon(Point{x0, y0}, Point{x1, y0}, Point{x1, y1}, Point{x0, y1})
+}
+
 func polyline(points ...Point) Path {
 	p := Path{{MoveTo, points[:1]}}
 	for i := range points[1:] {

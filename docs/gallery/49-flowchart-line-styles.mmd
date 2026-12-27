@@ -1,0 +1,12 @@
+flowchart LR
+%% title: Flowchart: styles of lines
+%% check: The first link is thick and red. The second is dashed. All links are grey unless they say more. The box Draft has a dashed border and Final a thick one. Notes is beside Draft, without a line between the two.
+  draft[Draft]:::unsure --> review[Review] e1@-->|done| final[Final]:::sure
+  review -->|again| draft
+  notes[Notes] ~~~ draft
+  classDef unsure stroke-dasharray:5 5
+  classDef sure stroke-width:4px,stroke:#2471a3
+  classDef slow stroke-dasharray:9
+  class e1 slow
+  linkStyle default stroke:#7f8c8d
+  linkStyle 0 stroke:#c0392b,stroke-width:4px,color:#c0392b

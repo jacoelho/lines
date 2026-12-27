@@ -39,7 +39,7 @@ var stateGrammar = grammar{read: readStates, section: "state", looks: []string{
 }}
 
 func readStates(doc document) (diagram.Diagram, error) {
-	r := stateReader{doc: doc, nest: newNest[stateContent](takeStateID, "class")}
+	r := stateReader{doc: doc, nest: newNest[stateContent](doc, takeStateID, "class")}
 	if err := doc.afterKind.expectEnd(); err != nil {
 		return nil, err
 	}

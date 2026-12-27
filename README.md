@@ -45,7 +45,7 @@ func main() {
 	ctx := context.Background()
 	d, err := mermaid.Parse("flowchart LR\n  A[Read] --> B[Arrange] --> C[Render]", mermaid.Options{})
 	if ignored, ok := errors.AsType[*mermaid.IgnoredError](err); ok {
-		log.Print(ignored) // the diagram is complete, but some of its colours are not used
+		log.Print(ignored) // the diagram is complete, but some of its styles are not used
 	} else if err != nil {
 		log.Fatal(err)
 	}
@@ -203,9 +203,9 @@ The plots of an XY chart and the nodes of a Sankey diagram have the same colours
 
 Other variables are read and have no effect.
 
-A colour is a name, a hexadecimal number with three or six digits, `rgb(…)` or `hsl(…)`. Transparent colours are not supported. A theme name or a colour that cannot be used is ignored: `mermaid.Parse` returns the complete diagram together with a `*mermaid.IgnoredError`, which lists each such setting with its line and column. The `lines` command prints them as warnings. Put quotes around a colour that starts with `#` in front matter, because YAML reads `#` after a space as the start of a comment.
+A colour is a name, a hexadecimal number with three or six digits, `rgb(…)` or `hsl(…)`. Transparent colours are not supported. A theme name or a colour that cannot be used is ignored, and so is a property of a `style`, `classDef` or `linkStyle` statement other than `fill`, `stroke`, `color`, `stroke-width` and `stroke-dasharray`. A `stroke-width` of 0, a label on a shape without room for text and a shape for a subgraph are ignored too. `mermaid.Parse` then returns the complete diagram together with a `*mermaid.IgnoredError`, which lists each ignored part with its line and column. The `lines` command prints them as warnings. Put quotes around a colour that starts with `#` in front matter, because YAML reads `#` after a space as the start of a comment.
 
-Text that could not be read on its fill is drawn dark or white instead. A `color` in a `style` or `classDef` statement is always kept.
+Text that could not be read on its fill is drawn dark or white instead. A `color` in a `style`, `classDef` or `linkStyle` statement is always kept.
 
 A Go program sets the colours of any diagram with `diagram.Themed`:
 
@@ -225,7 +225,7 @@ d := diagram.Themed{Diagram: chart, Theme: diagram.Theme{Background: diagram.RGB
 ## Read more
 
 - [Architecture](ARCHITECTURE.md): phases, packages and design decisions
-- [Gallery](docs/gallery): 26 diagrams that show each feature. `go run docs/gallery/gallery.go` draws them on one page, `docs/gallery/gallery.html`
+- [Gallery](docs/gallery): diagrams that show each feature. `go run docs/gallery/gallery.go` draws them on one page, `docs/gallery/gallery.html`
 
 Run `make check` to check formatting, lint and tests. Run `go run docs/images/samples.go` to draw the images on this page again.
 

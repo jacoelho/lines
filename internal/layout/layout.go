@@ -289,6 +289,9 @@ func trim(p *graph.Problem, rects []graph.Rect, routed route.Result) Drawing {
 		cover(r)
 	}
 	for i, points := range d.Points {
+		if p.Links[i].Hidden {
+			continue
+		}
 		for k, q := range points {
 			if k > 0 && k < len(points)-1 {
 				cover(graph.Rect{X: q.X, Y: q.Y, Width: line.Width, Height: line.Height})
@@ -324,6 +327,9 @@ func named(p *graph.Problem, d Drawing) graph.Drawing {
 		}
 	}
 	for i, l := range p.Links {
+		if l.Hidden {
+			continue
+		}
 		g.Edges = append(g.Edges, graph.Edge{ID: l.ID, From: p.Items[l.From].ID, To: p.Items[l.To].ID, Points: d.Points[i]})
 		for _, r := range d.Texts[i] {
 			g.Labels = append(g.Labels, graph.Label{Owner: l.ID, Rect: r})

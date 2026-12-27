@@ -20,6 +20,7 @@ type document struct {
 	body      []cursor // by line, empty ones too, which count in the text of a note
 	settings  []setting
 	edges     edgeCount
+	ignored   *[]*Error // what the readers of styles cannot use
 
 	accessible diagram.Accessible
 }
@@ -72,7 +73,7 @@ func readDocument(src source) (document, error) {
 	if len(lines) == 0 {
 		return document{}, src.fail(Syntax, offset(len(src)), "")
 	}
-	doc := document{src: src, settings: settings, afterKind: lines[0], body: lines[1:]}
+	doc := document{src: src, settings: settings, afterKind: lines[0], body: lines[1:], ignored: new([]*Error)}
 	doc.kind = doc.afterKind.takeWhile(func(r rune) bool { return !unicode.IsSpace(r) && r != ';' })
 	return doc, nil
 }
@@ -306,6 +307,15 @@ func (s *setting) readScalar(c *cursor) error {
 var plainKey = regexp.MustCompile(`^[\pL\pN_-][^:#,"'{}\[\]\n]*`)
 
 func readKey(c *cursor) (string, error) {
+	key, err := readName(c)
+	if err == nil {
+		c.skipSpace()
+	}
+	return key, err
+}
+
+// readName takes a key and its colon.
+func readName(c *cursor) (string, error) {
 	var key string
 	if rest := c.rest(); strings.HasPrefix(rest, `"`) || strings.HasPrefix(rest, "'") {
 		quoted, err := takeString(c)
@@ -322,7 +332,6 @@ func readKey(c *cursor) (string, error) {
 	if key == "" || !c.take(":") {
 		return "", c.unexpected()
 	}
-	c.skipSpace()
 	return key, nil
 }
 
@@ -397,6 +406,123 @@ func readObject(c *cursor, path []string) ([]setting, error) {
 		if !c.take(",") && !strings.HasPrefix(c.rest(), "}") {
 			return nil, c.unexpected()
 		}
+	}
+}
+
+// joinObject extends a line to the closing brace of the object after its last ID, which can be some lines below.
+func (d *document) joinObject(line *cursor) {
+	var scan objectScan
+	for scan.line(line.rest()); scan.open; {
+		next := d.next()
+		if next == nil {
+			return
+		}
+		line.end = next.end
+		scan.take('\n')
+		scan.line(next.rest())
+	}
+}
+
+// objectScan finds the end of an object that follows an ID. A quote opens a text only where a key or a value starts,
+// so it can also be part of a plain value.
+type objectScan struct {
+	open    bool
+	lines   bool // a line has ended in the object, outside of a text
+	quote   byte
+	before  byte // the last character that is no space
+	escaped bool
+}
+
+func (s *objectScan) line(text string) {
+	if !s.open {
+		s.quote, s.before = 0, 0
+	}
+	for i := range len(text) {
+		if !s.open && s.quote == 0 && text[i] == '{' && i > 1 && text[i-1] == '@' && text[i-2] != ' ' {
+			s.open, s.before = true, '{'
+			continue
+		}
+		s.take(text[i])
+	}
+}
+
+func (s *objectScan) take(b byte) {
+	switch {
+	case s.escaped:
+		s.escaped = false
+	case s.quote == '"' && b == '\\':
+		s.escaped = true
+	case s.quote != 0:
+		if b == s.quote {
+			s.quote = 0
+		}
+	case !s.open:
+		if b == '"' {
+			s.quote = b
+		}
+	case (b == '"' || b == '\'') && strings.IndexByte("{:,\n", s.before) >= 0:
+		s.quote = b
+	case b == '}':
+		s.open = false
+	case b == '\n':
+		s.lines, s.before = true, b
+	case b != ' ' && b != '\t' && b != '\r':
+		s.before = b
+	}
+}
+
+var (
+	fieldOfLine   = regexp.MustCompile("^[^\\s,}\"'\\[{][^,}\\n]*")
+	fieldOnItsOwn = regexp.MustCompile("^[^\\s,}\"'\\[{][^}\\n]*")
+	blankToEnd    = regexp.MustCompile(`^[ \t\r]*\n`)
+)
+
+// readFields reads the object that follows the ID of a node or an edge. Commas are between its fields, or line ends
+// when it has more than one line.
+func readFields(c *cursor) ([]setting, error) {
+	if !c.take("{") {
+		return nil, c.unexpected()
+	}
+	plain := fieldOfLine
+	scan := objectScan{open: true, before: '{'}
+	for rest := c.rest(); scan.open && !scan.lines && rest != ""; rest = rest[1:] {
+		scan.take(rest[0])
+	}
+	if scan.lines {
+		plain = fieldOnItsOwn
+	}
+	var fields []setting
+	for {
+		c.skipSpace()
+		for strings.HasPrefix(c.rest(), "%%") {
+			c.takeWhile(func(r rune) bool { return r != '\n' })
+			c.skipSpace()
+		}
+		if c.take("}") {
+			return fields, nil
+		}
+		f := setting{at: c.at}
+		key, err := readName(c)
+		if err != nil {
+			return nil, err
+		}
+		if f.path = []string{key}; blankToEnd.MatchString(c.rest()) {
+			fields = append(fields, f)
+			continue
+		}
+		c.skipSpace()
+		f.valueAt = c.at
+		if m := c.takeMatch(plain); m != nil {
+			f.value = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(m[0]), ","))
+		} else if f.value, err = takeString(c); err != nil {
+			return nil, err
+		}
+		if strings.HasPrefix(f.value, "`") {
+			return nil, c.src.fail(Unsupported, f.valueAt, f.value)
+		}
+		fields = append(fields, f)
+		c.skipSpace()
+		c.take(",")
 	}
 }
 

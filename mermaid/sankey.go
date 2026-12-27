@@ -48,7 +48,8 @@ func readSankey(doc document) (diagram.Diagram, error) {
 		case colored:
 			color, ok := doc.src.colorOf(s)
 			if !ok {
-				return nil, doc.src.unusable(s)
+				*doc.ignored = append(*doc.ignored, doc.src.unusable(s))
+				continue
 			}
 			if d.Colors == nil {
 				d.Colors = map[string]diagram.Color{}
