@@ -1,0 +1,16 @@
+treeView
+%% title: Tree view: files with remarks
+%% check: Every node has one row, and its guide leads from its parent. Directories are bold and end with a slash. Checkout.tsx is highlighted. The remarks stand beside the names.
+  shop/
+    web/
+      Checkout.tsx :::highlight ## the page that this change is about
+      "price list.ts" ## prices with tax
+      styles/
+        theme.css
+    server/
+      main.go ## starts the program
+      orders/
+        store.go
+        store_test.go
+    .env ## not in the repository
+    README.md

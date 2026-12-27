@@ -1,0 +1,20 @@
+eventmodeling
+%% title: Event model of a shopping cart
+%% check: five lanes, a new flow from the external event, both inventory events lead to the read model
+tf 01 ui CartScreen
+tf 02 cmd AddItem [[NewItem]]
+tf 03 evt ItemAdded { price: 20.4 }
+
+rf 04 evt Supplier.StockCounted
+tf 05 pcr StockUpdater
+tf 06 cmd ChangeStock
+tf 07 evt Stock.StockChanged
+tf 08 rmo Availability ->> 03 ->> 07
+tf 09 ui ProductPage
+
+data NewItem {
+  product: 'tea'
+  options: {
+    size: 'large'
+  }
+}

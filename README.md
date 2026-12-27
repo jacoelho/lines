@@ -124,6 +124,9 @@ When the drawing has a defect, such as an edge that runs through a box, the comm
 | Timeline | `diagram/timeline` | `timeline` |
 | User journey | `diagram/journey` | `journey` |
 | Kanban | `diagram/kanban` | `kanban` |
+| Packet | `diagram/packet` | `packet`, `packet-beta` |
+| Tree view | `diagram/treeview` | `treeView`, `treeView-beta` |
+| Event model | `diagram/eventmodel` | `eventmodeling` |
 
 [Kinds of diagrams](docs/diagrams.md) shows a picture of each kind, what it looks like in a terminal, and the settings that change it.
 

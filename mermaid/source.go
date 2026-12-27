@@ -180,6 +180,11 @@ func label(written string) string {
 	if strings.Contains(text, "<") {
 		text = lineBreak.ReplaceAllString(text, "\n")
 	}
+	return characters(text)
+}
+
+// characters replaces codes such as #quot; and #35; by their characters.
+func characters(text string) string {
 	if !strings.Contains(text, "#") {
 		return text
 	}

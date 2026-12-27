@@ -36,7 +36,10 @@ lines/
 │   ├── sankey/             value, validation, arrangement of its own
 │   ├── timeline/           value, validation, arrangement of its own
 │   ├── journey/            value, validation, arrangement of its own
-│   └── kanban/             value, validation, arrangement of its own
+│   ├── kanban/             value, validation, arrangement of its own
+│   ├── packet/             value, validation, arrangement of its own
+│   ├── treeview/           value, validation, arrangement of its own
+│   └── eventmodel/         value, validation, arrangement of its own
 ├── mermaid/                text to diagram value, one file per kind
 ├── render/
 │   ├── svg/                scene to SVG

@@ -90,6 +90,11 @@ var grammars = map[string]grammar{
 	"timeline":        timelineGrammar,
 	"journey":         journeyGrammar,
 	"kanban":          kanbanGrammar,
+	"packet":          packetGrammar,
+	"packet-beta":     packetGrammar,
+	"treeView":        treeViewGrammar,
+	"treeView-beta":   treeViewGrammar,
+	"eventmodeling":   eventModelGrammar,
 }
 
 // Parse reads one diagram and its theme. The dynamic type of the diagram is the Diagram of a package below diagram, such

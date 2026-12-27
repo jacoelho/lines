@@ -67,3 +67,23 @@ A terminal shows a table, with a bar for the score of each task.
 ![The work on a kitchen as cards in four columns](images/kanban.png)
 
 Columns that do not fit the width continue below. `ticketBaseUrl` has no effect, because the outputs have no links.
+
+## Packet
+
+![The fields of a TCP header in rows of 32 bits](images/packet.png)
+
+A field with a long label can be wider than its number of bits.
+
+Settings: `packet.bitsPerRow`, `packet.bitOrder` and `packet.showBits`.
+
+## Tree view
+
+![The files and directories of a shop, with one file highlighted](images/treeview.png)
+
+Icons are read and not drawn.
+
+## Event model
+
+![Screens, commands, read models and events of a shop in lanes](images/eventmodel.png)
+
+Each frame has a column of its own, so a long model is wide. A terminal shows no lane borders and no colours; the word above the name of a frame tells its kind.
