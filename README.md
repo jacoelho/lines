@@ -120,6 +120,7 @@ When the drawing has a defect, such as an edge that runs through a box, the comm
 | Entity relationship | `diagram/entity` | `erDiagram` |
 | Pie chart | `diagram/pie` | `pie` |
 | XY chart | `diagram/xychart` | `xychart`, `xychart-beta` |
+| Sankey | `diagram/sankey` | `sankey`, `sankey-beta` |
 
 ### Sequence
 
@@ -148,6 +149,12 @@ A terminal has no circle, so it shows a bar for each part.
 ![The orders and the target of each month of half a year](docs/images/xychart.png)
 
 A terminal shows a table, with a bar and the exact number for each value.
+
+### Sankey
+
+![The revenue of a company, split into costs and profit](docs/images/sankey.png)
+
+A terminal shows a table of the nodes, with the flows out of each one below it.
 
 The Mermaid text of each image is beside it in [docs/images](docs/images).
 
@@ -192,7 +199,7 @@ These variables have an effect with every theme:
 - **Entity relationship:** `rowOdd`, `rowEven`
 - **Pie chart:** `pie1` to `pie9`, where the slices after the eighth share the last one
 
-The plots of an XY chart have the same colours as the slices of a pie chart, in the same order. The themes `neutral` and `forest` keep the light colours for both.
+The plots of an XY chart and the nodes of a Sankey diagram have the same colours as the slices of a pie chart, in the same order. After the eighth node, a Sankey diagram starts again with the first colour. Its setting `nodeColors` gives a node a colour of its own, by name. The themes `neutral` and `forest` keep the light colours for all three.
 
 Other variables are read and have no effect.
 
@@ -210,7 +217,7 @@ d := diagram.Themed{Diagram: chart, Theme: diagram.Theme{Background: diagram.RGB
 
 ## Know the limits
 
-- **Mermaid syntax:** `mermaid.Parse` refuses text that it does not support. The error is a `*mermaid.Error` with the line, the column and the statement. Settings that change only how Mermaid draws, such as `look`, `layout`, `fontFamily` and the spacing of a kind, are read and have no effect. So are the settings of another kind of diagram. These settings change the drawing: `sequence.mirrorActors`, `class.hierarchicalNamespaces`, `pie.highlightSlice`, `xyChart.showDataLabel` and `xyChart.chartOrientation`.
+- **Mermaid syntax:** `mermaid.Parse` refuses text that it does not support. The error is a `*mermaid.Error` with the line, the column and the statement. Settings that change only how Mermaid draws, such as `look`, `layout`, `fontFamily` and the spacing of a kind, are read and have no effect. So are the settings of another kind of diagram. These settings change the drawing: `sequence.mirrorActors`, `class.hierarchicalNamespaces`, `pie.highlightSlice`, `xyChart.showDataLabel`, `xyChart.chartOrientation`, `sankey.showValues`, `sankey.prefix` and `sankey.suffix`.
 - **Large graphs:** time depends on the graph's structure and layout direction. Many edges that end at one node can take much longer than a sparse graph with the same number of nodes. See the [performance investigation](docs/performance/README.md) for measured workloads and reference comparisons. The context passed to `Render` can stop the work. A drawing that would need too much memory, such as a chain of thousands of nodes, is refused with a `*diagram.LimitError`, which names the quantity, the amount and the limit.
 - **Fonts:** Chinese, Japanese and Korean text in a PNG needs a font in `Options.Fonts`. Without one, `png.Render` and `png.Draw` return a `*png.GlyphError`.
 - **Layout:** some drawings keep a defect, such as an edge that runs through a box. The output then returns a `*diagram.DefectsError`, which lists each one, together with the complete drawing. Your program decides whether to use that drawing.
@@ -218,7 +225,7 @@ d := diagram.Themed{Diagram: chart, Theme: diagram.Theme{Background: diagram.RGB
 ## Read more
 
 - [Architecture](ARCHITECTURE.md): phases, packages and design decisions
-- [Gallery](docs/gallery): 25 diagrams that show each feature. `go run docs/gallery/gallery.go` draws them on one page, `docs/gallery/gallery.html`
+- [Gallery](docs/gallery): 26 diagrams that show each feature. `go run docs/gallery/gallery.go` draws them on one page, `docs/gallery/gallery.html`
 
 Run `make check` to check formatting, lint and tests. Run `go run docs/images/samples.go` to draw the images on this page again.
 

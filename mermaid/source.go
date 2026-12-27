@@ -126,6 +126,9 @@ func (c *cursor) takeQuoted() (text string, found bool, err error) {
 	return label(text), true, nil
 }
 
+// beforeComment is the literal of a kind where %% is text only between quotes.
+var beforeComment = regexp.MustCompile(`^(?:"[^"]*"|[^"%]|%[^%])*`)
+
 // dropComment ends a statement before the %% that follows its text, and reports whether there was one. In what the
 // given pattern matches at the start of the statement, %% is text. It refuses a directive there, which would otherwise be
 // lost as a comment.

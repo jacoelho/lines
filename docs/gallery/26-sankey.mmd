@@ -1,0 +1,21 @@
+---
+title: Where the energy of a town goes
+config:
+  sankey:
+    suffix: " GWh"
+---
+sankey
+%% title: Sankey: flows between nodes
+%% check: Each ribbon is as high as its value and joins its two nodes. The ribbons at one side of a node follow each other without overlap. Every node has its name and its amount beside it.
+Solar,Grid,59.9
+Wind,Grid,289.4
+Gas,Power station,151.9
+Gas,Heating,48.6
+Coal,Power station,75.6
+Power station,Grid,112.5
+Power station,Losses,115
+Grid,Homes,207.2
+Grid,Industry,"195.6"
+Grid,"Rail, road and ""other"" transport",45.7
+Grid,Losses,13.3
+Heating,Homes,48.6

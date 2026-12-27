@@ -55,7 +55,6 @@ const (
 
 var (
 	chartWords = regexp.MustCompile(`^` + chartWord + `+(?:\s+` + chartWord + `+)*`)
-	chartText  = regexp.MustCompile(`^(?:"[^"]*"|[^"%]|%[^%])*`) // up to a comment
 	chartValue = regexp.MustCompile(`^` + chartNumber)
 	chartRange = regexp.MustCompile(`^(` + chartNumber + `)\s*-->\s*(` + chartNumber + `)$`)
 	// titledRange has the title that a range follows. Digits before the arrow are a number, also when they touch the title.
@@ -80,7 +79,7 @@ func readXYChart(doc document) (diagram.Diagram, error) {
 		r.chart.Orientation = chartOrientations.values[strings.ToLower(word[1])]
 	}
 	for line := &header; line != nil; line = doc.next() {
-		statements, err := doc.statements(line, nestedText, chartText)
+		statements, err := doc.statements(line, nestedText, beforeComment)
 		if err != nil {
 			return nil, err
 		}

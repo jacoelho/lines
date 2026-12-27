@@ -302,6 +302,9 @@ func (s *setting) readScalar(c *cursor) error {
 	return nil
 }
 
+// plainKey is a key that needs no quotes.
+var plainKey = regexp.MustCompile(`^[\pL\pN_-][^:#,"'{}\[\]\n]*`)
+
 func readKey(c *cursor) (string, error) {
 	var key string
 	if rest := c.rest(); strings.HasPrefix(rest, `"`) || strings.HasPrefix(rest, "'") {
@@ -311,7 +314,9 @@ func readKey(c *cursor) (string, error) {
 		}
 		key = quoted
 	} else {
-		key = c.takeWhile(isNameRune)
+		if m := c.takeMatch(plainKey); m != nil {
+			key = strings.TrimSpace(m[0])
+		}
 	}
 	c.skipSpace()
 	if key == "" || !c.take(":") {

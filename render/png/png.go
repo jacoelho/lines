@@ -145,11 +145,14 @@ type canvas struct {
 
 func (c *canvas) source(p outline.Paint) image.Image {
 	r, g, b, _ := p.Color(c.colors).RGB()
+	if p.Sheer {
+		return image.NewUniform(color.NRGBA{r, g, b, uint8(outline.Sheer * 0xff)})
+	}
 	return image.NewUniform(color.RGBA{r, g, b, 0xff})
 }
 
 func (c *canvas) fill(r image.Rectangle, p outline.Paint) {
-	imagedraw.Draw(c.image, r, c.source(p), image.Point{}, imagedraw.Src)
+	imagedraw.Draw(c.image, r, c.source(p), image.Point{}, imagedraw.Over)
 }
 
 func (c *canvas) mark(m outline.Mark) {

@@ -32,7 +32,8 @@ lines/
 │   ├── state/              value, validation, arrangement
 │   ├── entity/             value, validation, arrangement
 │   ├── pie/                value, validation, arrangement of its own
-│   └── xychart/            value, validation, arrangement of its own
+│   ├── xychart/            value, validation, arrangement of its own
+│   └── sankey/             value, validation, arrangement of its own
 ├── mermaid/                text to diagram value, one file per kind
 ├── render/
 │   ├── svg/                scene to SVG
@@ -57,7 +58,7 @@ lines/
 | `diagram` | The contract between kinds and outputs | Standard library |
 | `diagram/flowchart`, `class`, `state`, `entity` | What the diagram means, and how a node of that kind looks | `diagram`, `internal/figure`, `internal/layout/graph`, `internal/validate` |
 | `diagram/sequence` | The same, with positions from order alone, without seeds or a score | `diagram`, `internal/lettering`, `internal/limit`, `internal/validate` |
-| `diagram/pie`, `xychart` | The same, with positions from the values alone | `diagram`, `internal/lettering`, `internal/limit`, `internal/validate` |
+| `diagram/pie`, `xychart`, `sankey` | The same, with positions from the values alone | `diagram`, `internal/lettering`, `internal/limit`, `internal/validate` |
 | `mermaid` | Grammar and notation of text, positions in errors, the supported subset | The kinds, `diagram`, `internal/limit`, `golang.org/x/image/colornames` |
 | `render/svg`, `png` | Encoding, and in `png` the colours that a caller sets | `diagram`, `internal/outline`, `internal/typeface`, `golang.org/x/image`; `png` also `internal/limit` |
 | `render/terminal` | Cell width of text, box-drawing characters, colour codes | `diagram`, `internal/limit`, `golang.org/x/text/width` |
@@ -65,7 +66,7 @@ lines/
 | `internal/figure` | What the four graph kinds share: known edge ends, box contents, fitting a width, scene building | `diagram`, `internal/layout` and its `graph`, `internal/lettering`, `internal/limit`, `internal/validate` |
 | `internal/limit` | The check of an amount or an area against its limit, and the default limits of edges and elements | `diagram` |
 | `internal/validate` | What all kinds check, and the IDs of edges without one | `diagram` |
-| `internal/lettering` | Line breaks, size of text in a medium, whether a medium is a terminal, the title of a scene, moving a scene | `diagram` |
+| `internal/lettering` | Line breaks, size of text in a medium, whether a medium is a terminal, the title of a scene, moving a scene, the width of the bars in a terminal | `diagram` |
 | `internal/layout` | Seeds, parallel attempts, choice of the winner, its improvement | `diagram`, its subpackages |
 | `internal/layout/graph` | The graph to lay out, and its geometry | `diagram` |
 | `internal/layout/place`, `route`, `score` | One step of the layout each | `diagram`, `internal/layout/graph`; `place` and `route` also `internal/limit` |
@@ -76,7 +77,7 @@ lines/
 
 - A kind never imports an output.
 - `terminal` never imports fonts or PNG code, which keeps a program that draws only to the terminal small. There is no convenience package that imports every output, because it would undo this.
-- `sequence`, `pie` and `xychart` never link the graph layout, because their order or values alone give the positions.
+- `sequence`, `pie`, `xychart` and `sankey` never link the graph layout, because their order or values alone give the positions.
 
 ## Main types
 
@@ -168,7 +169,7 @@ Full-width distances are separate from packed predecessor and generation metadat
 
 ## Rules that hold everywhere
 
-- **Whole numbers in layout.** Positions, sizes and scores are integers. Go may fuse floating-point operations on some processors, which would let one seed win on arm64 and another on amd64. A pie chart computes angles and an XY chart computes heights in floating point. They round each position, so these positions are not promised to be equal either. PNG bytes are not promised to be equal, because the rasteriser in `golang.org/x/image` uses floating point.
+- **Whole numbers in layout.** Positions, sizes and scores are integers. Go may fuse floating-point operations on some processors, which would let one seed win on arm64 and another on amd64. A pie chart computes angles, and an XY chart and a Sankey diagram compute heights, in floating point. They round each position, so these positions are not promised to be equal either. PNG bytes are not promised to be equal, because the rasteriser in `golang.org/x/image` uses floating point.
 - **Values, not shared state.** Diagrams and scenes are plain data and are not changed after they are built. Only one seed attempt ever changes a layout graph.
 - **Order is explicit.** No decision depends on map iteration or on which goroutine ends first.
 - **Work is bounded.** Input size, elements of a chart, levels of namespaces, number of seeds, layers that edges pass, grid squares, terminal cells, placement steps and routing steps have limits. Above a limit on size, the result is a `*diagram.LimitError`. At most one goroutine runs per seed, also while layers are tried, and none outlives the call. Cancellation is checked inside placement and routing loops.
