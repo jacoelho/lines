@@ -6,10 +6,12 @@ import (
 	"errors"
 	imagepng "image/png"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/diagram/flowchart"
+	"github.com/jacoelho/lines/mermaid"
 	"github.com/jacoelho/lines/render/png"
 	"github.com/jacoelho/lines/render/svg"
 	"github.com/jacoelho/lines/render/terminal"
@@ -73,6 +75,32 @@ func TestDefectsComeWithTheSameDrawing(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestLabelsOfOneEdgeGiveEachDefectOnce(t *testing.T) {
+	d, err := mermaid.Parse(`classDiagram
+  A "111111111" --> "2222222222" A : wwwww
+  A "1" --> "2222222222222222222" A : wwwwwwwww
+  A "1111111111111111111111" --> "22222222222222222" A : wwwwwwwwwwww
+`, mermaid.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = svg.Render(t.Context(), d, svg.Options{})
+	unclear, ok := errors.AsType[*diagram.DefectsError](err)
+	if !ok {
+		t.Fatalf("got error %v, want the defects of three labels that have no room beside each other", err)
+	}
+	if !slices.ContainsFunc(unclear.Defects, func(d diagram.Defect) bool { return d.Kind == diagram.LabelsOverlap && d.IDs[0] == d.IDs[1] }) {
+		t.Fatalf("got the defects %v, want labels of one edge that overlap each other", unclear.Defects)
+	}
+	for i, defect := range unclear.Defects {
+		for _, other := range unclear.Defects[:i] {
+			if reflect.DeepEqual(defect, other) {
+				t.Errorf("%v is reported twice", defect)
+			}
+		}
 	}
 }
 

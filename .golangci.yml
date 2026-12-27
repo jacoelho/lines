@@ -233,7 +233,7 @@ linters:
       - path: ^cmd/
         linters:
           - gosec
-        text: "G304"
+        text: "G304|G703"
       # Test sources repeat words in diagram text.
       - path: _test\.go
         linters:

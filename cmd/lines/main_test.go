@@ -108,14 +108,18 @@ func TestReportsFailure(t *testing.T) {
 		code  int
 		want  string
 	}{
-		"bad diagram":       {nil, "flowchart LR\n  A[Read", 1, "2"},
-		"input too large":   {nil, source + strings.Repeat("%% comment\n", 5_000), 1, "input bytes"},
-		"missing input":     {[]string{filepath.Join(directory, "none.mmd")}, "", 1, "none.mmd"},
-		"unwritable output": {[]string{"-o", filepath.Join(directory, "none", "out.svg")}, source, 1, "out.svg"},
-		"unknown format":    {[]string{"-format", "gif"}, source, 2, "gif"},
-		"unknown extension": {[]string{"-o", filepath.Join(directory, "out.gif")}, source, 2, "gif"},
-		"unknown flag":      {[]string{"-unknown"}, source, 2, "unknown"},
-		"two inputs":        {[]string{"a.mmd", "b.mmd"}, source, 2, "b.mmd"},
+		"bad diagram":                       {nil, "flowchart LR\n  A[Read", 1, "2"},
+		"input too large":                   {nil, source + strings.Repeat("%% comment\n", 5_000), 1, "input is larger than 50000 bytes"},
+		"empty input name":                  {[]string{""}, source, 2, "file name is empty"},
+		"empty output name":                 {[]string{"-o", ""}, source, 2, "file name is empty"},
+		"empty output name beside a format": {[]string{"-format", "svg", "-o", ""}, source, 2, "file name is empty"},
+		"output is a directory":             {[]string{"-format", "svg", "-o", directory}, source, 1, directory},
+		"missing input":                     {[]string{filepath.Join(directory, "none.mmd")}, "", 1, "none.mmd"},
+		"unwritable output":                 {[]string{"-o", filepath.Join(directory, "none", "out.svg")}, source, 1, "out.svg"},
+		"unknown format":                    {[]string{"-format", "gif"}, source, 2, "gif"},
+		"unknown extension":                 {[]string{"-o", filepath.Join(directory, "out.gif")}, source, 2, "gif"},
+		"unknown flag":                      {[]string{"-unknown"}, source, 2, "unknown"},
+		"two inputs":                        {[]string{"a.mmd", "b.mmd"}, source, 2, "b.mmd"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
@@ -195,7 +199,7 @@ func TestDefectsAreWarningsBesideACompleteImage(t *testing.T) {
 	for name, f := range map[string]format{"svg": formatSVG, "png": formatPNG} {
 		t.Run(name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
-			if err := draw(t.Context(), defective{}, options{format: f}, &stdout, &stderr); err != nil {
+			if err := draw(t.Context(), defective{}, options{format: f, output: standard}, &stdout, &stderr); err != nil {
 				t.Fatal(err)
 			}
 			checkImage(t, name, stdout.Bytes())

@@ -211,6 +211,9 @@ func (d Defect) String() string {
 	if format == "" || len(d.IDs) != 2 {
 		return fmt.Sprintf("DefectKind(%d) %q", int(d.Kind), d.IDs)
 	}
+	if d.Kind == LabelsOverlap && d.IDs[0] == d.IDs[1] {
+		return fmt.Sprintf("labels of %q overlap each other", d.IDs[0])
+	}
 	return fmt.Sprintf(format, d.IDs[0], d.IDs[1])
 }
 
@@ -320,7 +323,7 @@ type DefectKind int
 const (
 	BoxesOverlap     DefectKind = iota + 1
 	BoxCoversLabel              // the label, then the box that hides text of it
-	LabelsOverlap               // text of one can hide the other
+	LabelsOverlap               // text of one can hide the other; both IDs are equal for two labels of one edge
 	EdgeCrossesLabel            // the label, then the edge; often the text can still be read
 	EdgeThroughBox              // the edge, then the box
 	EdgesOverlap                // two edges run over each other for a stretch

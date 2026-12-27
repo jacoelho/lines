@@ -18,6 +18,9 @@ func TestErrorsSayWhatIsWrong(t *testing.T) {
 		`2 defects: boxes "a" and "b" overlap; edges "a" and "b" overlap`: &diagram.DefectsError{
 			Defects: []diagram.Defect{defect(diagram.BoxesOverlap), defect(diagram.EdgesOverlap)},
 		},
+		`1 defect: labels of "a" overlap each other`: &diagram.DefectsError{
+			Defects: []diagram.Defect{{Kind: diagram.LabelsOverlap, IDs: []string{"a", "a"}}},
+		},
 		`3 defects: label of "a" is under box "b"; labels of "a" and "b" overlap; label of "a" is crossed by edge "b"`: &diagram.DefectsError{
 			Defects: []diagram.Defect{defect(diagram.BoxCoversLabel), defect(diagram.LabelsOverlap), defect(diagram.EdgeCrossesLabel)},
 		},

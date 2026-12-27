@@ -94,7 +94,11 @@ lines -o diagram.png diagram.mmd
 lines < diagram.mmd > diagram.svg
 ```
 
-The extension of the `-o` file selects the format, `svg` or `png`. `-format` sets it explicitly. Without either, the command writes SVG to standard output. Flags come before the input file. Only you can read a file that `-o` creates.
+The extension of the `-o` file selects the format, `svg` or `png`. `-format` sets it explicitly. Without either, the command writes SVG to standard output. Flags come before the input file. Only you can read a file that `-o` creates. A file that already exists is replaced only when the new image is complete. It keeps its permissions, on Unix also its owner and group, and on Linux also its access control list. Other attributes are lost, such as Finder tags and the access control lists of macOS and Windows.
+
+The command fails and keeps the old image when it cannot replace the file like this: when the directory does not allow new files, when you may not give a file to the old owner or group, or when the file is a mount point of its own, as in some containers. Another hard link to the file keeps the old image.
+
+Without an input file, or with `-`, the command reads standard input. `-o -` writes to standard output. An empty file name is an error.
 
 When the drawing has a defect, such as an edge that runs through a box, the command still writes the image and exits with status 0. It prints one warning for each defect to standard error.
 
