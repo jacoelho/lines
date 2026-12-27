@@ -48,18 +48,20 @@ func (e *Error) Error() string {
 // grammar is what one kind of diagram makes of a document.
 type grammar struct {
 	read    func(document) (diagram.Diagram, error)
-	accepts func(setting) bool // settings of the kind alone, nil for none
+	section string             // of the settings, which holds those of the kind
+	looks   []string           // settings of the section that have no effect
+	accepts func(setting) bool // settings that change what the diagram says, nil for none
 }
 
 var grammars = map[string]grammar{
-	"flowchart":       {read: readFlowchart},
-	"graph":           {read: readFlowchart},
-	"sequenceDiagram": {read: readSequence, accepts: acceptsSequenceSetting},
-	"classDiagram":    {read: readClasses},
-	"classDiagram-v2": {read: readClasses},
-	"stateDiagram":    {read: readStates},
-	"stateDiagram-v2": {read: readStates},
-	"erDiagram":       {read: readEntities},
+	"flowchart":       flowchartGrammar,
+	"graph":           flowchartGrammar,
+	"sequenceDiagram": sequenceGrammar,
+	"classDiagram":    classGrammar,
+	"classDiagram-v2": classGrammar,
+	"stateDiagram":    stateGrammar,
+	"stateDiagram-v2": stateGrammar,
+	"erDiagram":       entityGrammar,
 }
 
 // Parse reads one diagram. Its dynamic type is flowchart.Diagram, sequence.Diagram, class.Diagram,
@@ -75,7 +77,7 @@ func Parse(text string, o Options) (diagram.Diagram, error) {
 		return nil, err
 	}
 	kind, known := grammars[doc.kind]
-	if err := doc.configure(kind.accepts); err != nil {
+	if err := doc.configure(kind); err != nil {
 		return nil, err
 	}
 	doc.edges.most = o.MaxEdges

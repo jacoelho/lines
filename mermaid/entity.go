@@ -16,20 +16,25 @@ type entityReader struct {
 	relations []entity.Relation
 }
 
+var entityGrammar = grammar{read: readEntities, section: "er", looks: []string{
+	"titleTopMargin", "diagramPadding", "padding", "minEntityWidth", "minEntityHeight", "entityPadding", "wrappingWidth",
+	"nodeSpacing", "rankSpacing", "stroke", "fill", "markdownAlwaysOn",
+}}
+
 func readEntities(doc document) (diagram.Diagram, error) {
 	r := entityReader{doc: doc, nest: newNest[entity.Entity](quotedID(`"`), "")}
 	if err := doc.afterKind.expectEnd(); err != nil {
 		return nil, err
 	}
-	for i := range doc.body {
-		if err := r.statement(&doc.body[i]); err != nil {
+	for line := r.doc.next(); line != nil; line = r.doc.next() {
+		if err := r.statement(line); err != nil {
 			return nil, err
 		}
 	}
 	if err := r.nest.expectClosed(0); err != nil {
 		return nil, err
 	}
-	d := entity.Diagram{Title: doc.title, Direction: r.direction, Relations: r.relations}
+	d := entity.Diagram{Title: doc.title, Accessible: r.doc.accessible, Direction: r.direction, Relations: r.relations}
 	for i, b := range r.nest.boxes {
 		e := b.content
 		e.ID, e.Style = b.id, r.nest.styleOf(boxIndex(i))
@@ -37,8 +42,6 @@ func readEntities(doc document) (diagram.Diagram, error) {
 	}
 	return d, nil
 }
-
-var refusedEntityStatement = regexp.MustCompile(`^acc(Title|Descr)\s*[:{]`)
 
 func (r *entityReader) statement(c *cursor) error {
 	if c.done() {
@@ -57,8 +60,8 @@ func (r *entityReader) statement(c *cursor) error {
 		e.Attributes = append(e.Attributes, a)
 		return nil
 	}
-	if refusedEntityStatement.MatchString(c.rest()) {
-		return c.refuse()
+	if found, err := r.doc.readAccessible(c); found {
+		return err
 	}
 	if c.takeWord("direction") {
 		direction, err := readDirection(c)

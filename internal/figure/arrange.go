@@ -392,8 +392,21 @@ func (a *arranger) symbolSize(b Box) graph.Size {
 	return graph.Size{Width: a.m.Padding.Width * 2, Height: a.m.Padding.Height * 2}
 }
 
+// The layers of a scene. Edges run over containers and bars, and end below all other boxes.
+const (
+	edgeLayer = iota
+	nodeLayer
+)
+
+func layerOf(s diagram.Shape) int {
+	if s == diagram.Container || s == diagram.Bar {
+		return edgeLayer
+	}
+	return nodeLayer
+}
+
 func (a *arranger) scene(p *graph.Problem, d layout.Drawing, edgeTexts [][]diagram.Text) diagram.Scene {
-	s := diagram.Scene{Size: diagram.Size(d.Size)}
+	s := diagram.Scene{Size: diagram.Size(d.Size), Accessible: a.f.Accessible}
 	grid := graph.Grid(p.Gap)
 	for i, b := range a.f.Boxes {
 		if b.Kind == graph.Group {
@@ -402,7 +415,7 @@ func (a *arranger) scene(p *graph.Problem, d layout.Drawing, edgeTexts [][]diagr
 		r := diagram.Rect(d.Rects[i])
 		content := a.boxes[i]
 		s.Boxes = append(s.Boxes, diagram.Box{
-			ID: b.ID, Parent: p.HolderID(graph.ItemIndex(i)), Rect: r, Shape: b.Shape, Style: b.Style,
+			ID: b.ID, Parent: p.HolderID(graph.ItemIndex(i)), Layer: layerOf(b.Shape), Rect: r, Shape: b.Shape, Style: b.Style,
 			Bands: stretched(content, r.Height),
 		})
 		dx, dy := (r.Width-content.size.Width)/2, (r.Height-content.size.Height)/2
@@ -420,7 +433,9 @@ func (a *arranger) scene(p *graph.Problem, d layout.Drawing, edgeTexts [][]diagr
 			if lettering.InCells(a.m) {
 				right--
 			}
-			s.Lines = append(s.Lines, diagram.Line{Points: []diagram.Point{{X: r.X, Y: r.Y + y}, {X: right, Y: r.Y + y}}, Style: b.Style})
+			s.Lines = append(s.Lines, diagram.Line{
+				Layer: nodeLayer, Points: []diagram.Point{{X: r.X, Y: r.Y + y}, {X: right, Y: r.Y + y}}, Thin: true, Style: b.Style,
+			})
 		}
 		if b.Dividers != NoDividers {
 			s.Lines = append(s.Lines, a.groupDividers(d, graph.ItemIndex(i), grid)...)
@@ -475,7 +490,7 @@ func (a *arranger) groupDividers(d layout.Drawing, container graph.ItemIndex, gr
 			x := (d.Rects[last].Right() + d.Rects[i].X) / 2
 			top := box.Y + grid.Y + a.boxes[container].size.Height
 			placed = append(placed, diagram.Line{
-				Points: []diagram.Point{{X: x, Y: top}, {X: x, Y: box.Bottom() - grid.Y}}, Stroke: diagram.Dashed,
+				Points: []diagram.Point{{X: x, Y: top}, {X: x, Y: box.Bottom() - grid.Y}}, Stroke: diagram.Dashed, Thin: true,
 			})
 		}
 		last = graph.ItemIndex(i)

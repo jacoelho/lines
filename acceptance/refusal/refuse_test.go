@@ -51,8 +51,8 @@ func TestRefusedTextNamesItsPlace(t *testing.T) {
 			reason: mermaid.Unsupported, line: 1, whole: "gantt",
 		},
 		{
-			name:   "theme in init",
-			text:   "%%{init: {\"theme\": \"dark\"}}%%\nflowchart LR\napi --> db\n",
+			name:   "unknown setting in init",
+			text:   "%%{init: {\"flavour\": \"dark\"}}%%\nflowchart LR\napi --> db\n",
 			reason: mermaid.Unsupported, line: 1,
 		},
 		{
@@ -61,13 +61,13 @@ func TestRefusedTextNamesItsPlace(t *testing.T) {
 			reason: mermaid.Unsupported, line: 1,
 		},
 		{
-			name:   "theme in front matter",
-			text:   "---\ntitle: Orders\nconfig:\n  theme: dark\n---\nflowchart LR\napi --> db\n",
+			name:   "unknown setting in front matter",
+			text:   "---\ntitle: Orders\nconfig:\n  flavour: dark\n---\nflowchart LR\napi --> db\n",
 			reason: mermaid.Unsupported, line: 4,
 		},
 		{
-			name:   "wrap under sequence",
-			text:   "---\nconfig:\n  sequence:\n    wrap: true\n---\nsequenceDiagram\nBob->>Alice: Hi\n",
+			name:   "unknown setting under sequence",
+			text:   "---\nconfig:\n  sequence:\n    flavour: true\n---\nsequenceDiagram\nBob->>Alice: Hi\n",
 			reason: mermaid.Unsupported, line: 4,
 		},
 	} {

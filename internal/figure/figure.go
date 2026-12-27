@@ -13,10 +13,11 @@ import (
 
 // Figure is a diagram without the meaning of its kind.
 type Figure struct {
-	Title     string
-	Direction diagram.Direction
-	Boxes     []Box // by graph.ItemIndex, a container before what it holds
-	Edges     []Edge
+	Title      string
+	Accessible diagram.Accessible
+	Direction  diagram.Direction
+	Boxes      []Box // by graph.ItemIndex, a container before what it holds
+	Edges      []Edge
 }
 
 // Box is a node or container before its placement.

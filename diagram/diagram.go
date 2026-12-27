@@ -48,14 +48,22 @@ const (
 	Written                      // as text beside the end
 )
 
-// Scene is a finished arrangement. Every element carries the ID it had in the diagram.
+// Scene is a finished arrangement. Every element carries the ID it had in the diagram. An element covers those of a
+// lower layer. In one layer lines cover boxes, and a line with a text covers the lines without one. In a terminal,
+// texts and line ends are above everything, a line leaves the signs of a bar or a dot visible, and two lines on one cell
+// join. In an image, a text outside its box is above everything.
 type Scene struct {
-	Size    Size
-	Boxes   []Box // a container comes before the boxes inside it
-	Lines   []Line
-	Texts   []Text
-	Defects []Defect // the places that are hard to read
+	Size       Size
+	Accessible Accessible
+	Boxes      []Box // a container comes before the boxes inside it
+	Lines      []Line
+	Texts      []Text   // each is drawn with the element that owns it
+	Defects    []Defect // the places that are hard to read
 }
+
+// Accessible describes a drawing to people who do not see it. An SVG document holds both texts, and no output draws
+// them.
+type Accessible struct{ Title, Description string }
 
 // Nodes returns the rectangle of each box by ID, containers included. A participant of a sequence diagram can have
 // two boxes with one ID, and the first is the upper one. The frames, notes and bars of a sequence diagram have IDs
@@ -74,6 +82,7 @@ func (s Scene) Nodes() map[string]Rect {
 type Box struct {
 	ID     string
 	Parent string // ID of the container, empty at the top level
+	Layer  int
 	Rect   Rect
 	Shape  Shape
 	Style  Style
@@ -96,12 +105,14 @@ const (
 	StripeBand                 // every other row
 )
 
-// Line is a routed edge.
+// Line is a routed edge, or a line that joins no boxes.
 type Line struct {
 	ID       string
-	From, To string
+	From, To string // empty for an end that is at no box
+	Layer    int
 	Points   []Point // from the border of From to the border of To
 	Stroke   Stroke
+	Thin     bool   // as a line that divides a box or marks a position
 	Tail     Marker // at From
 	Head     Marker // at To
 	Style    Style
@@ -109,7 +120,7 @@ type Line struct {
 
 // Text is a placed label of one or more lines.
 type Text struct {
-	Owner string // ID of the box or line it belongs to, empty for the title
+	Owner string // ID of the box or line it belongs to, empty for a text of the whole drawing, such as the title
 	Rect  Rect
 	Lines []string
 	Role  TextRole

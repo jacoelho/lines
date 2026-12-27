@@ -79,6 +79,8 @@ lines/
 
 `diagram.Diagram` is the interface between kinds and outputs: `Arrange(ctx, Medium, Options) (Scene, error)`. A `Medium` holds a text measuring function, gaps, padding, the room that line ends need, where the outline of a shape leaves its rectangle, and a maximum width, all in whole units. A `Scene` holds placed boxes, lines and texts, each with the ID it had in the input, and the defects that remain.
 
+A kind gives each box and line a layer, and an output draws the layers from the lowest to the highest. The kind knows whether a line runs behind a box, as an edge does, or in front of it, as the divider of a table does. An output knows only the shapes. Within one layer its order is fixed: boxes, lines, and then lines with a text.
+
 ```go
 d, err := mermaid.Parse(text, mermaid.Options{})
 img, err := svg.Render(ctx, d, svg.Options{})
@@ -189,6 +191,8 @@ A seeded search is only as good as its score. Its weights have not been checked 
 | One generic graph type for all kinds | Sequence diagrams are not graphs, and class or entity rules would leak into every other kind |
 | A syntax tree and an intermediate form between text and diagram value | They would serve imports, variables and globs, which Mermaid does not have |
 | Each Mermaid grammar inside the package of its kind | Comments, entity codes and front matter are shared, and callers who use Go values would carry the parsers |
+| One ordered list of elements in a scene | Layers state the same order, and a reader that needs only the boxes would have to pick them out |
+| A list of the settings that `Parse` ignored | The ignored settings change nothing that a diagram says, and a setting that does is an error |
 | A theme for SVG in Go | A page already sets the colours through the CSS variables |
 | Registering kinds or outputs at start-up | Hidden global state; a Go import already selects what is linked |
 | Public layout interface for other engines | There is one engine, and opening it would freeze its types |

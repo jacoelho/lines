@@ -1,9 +1,12 @@
 package mermaid
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 	"unicode"
+
+	"github.com/jacoelho/lines/diagram"
 
 	"github.com/jacoelho/lines/internal/limit"
 )
@@ -17,6 +20,18 @@ type document struct {
 	body      []cursor // by line, empty ones too, which count in the text of a note
 	settings  []setting
 	edges     edgeCount
+
+	accessible diagram.Accessible
+}
+
+// next takes the next line of the body, and returns nil after the last one.
+func (d *document) next() *cursor {
+	if len(d.body) == 0 {
+		return nil
+	}
+	line := &d.body[0]
+	d.body = d.body[1:]
+	return line
 }
 
 type edgeCount struct{ read, most int }
@@ -78,18 +93,24 @@ type setting struct {
 	path  []string
 	value string
 	at    offset
+
+	unread bool // the value is a list or a text of several lines, which only a setting without effect can have
 }
 
 func (s setting) name() string { return strings.Join(s.path, ".") }
 
-// configure reads the settings that every kind has, and refuses others that the kind does not accept.
-func (d *document) configure(accepts func(setting) bool) error {
+// configure reads the title, and refuses a setting that would change what a diagram of this kind says.
+func (d *document) configure(g grammar) error {
 	for _, s := range d.settings {
 		switch name := s.name(); {
+		case g.ignores(s):
+		case s.unread:
+			return d.src.fail(Unsupported, s.at, d.src.lineAround(s.at))
 		case name == "title":
 			d.title = s.value
 		case name == "config" && s.value == "":
-		case accepts == nil || !accepts(s):
+		case g.accepts != nil && g.accepts(s):
+		default:
 			return d.src.fail(Unsupported, s.at, d.src.lineAround(s.at))
 		}
 	}
@@ -125,16 +146,27 @@ func readFrontMatter(src source, at offset) ([]setting, offset, error) {
 			open = open[:len(open)-1]
 		}
 	}
-	for at = nextLine(src, first); int(at) < len(src); at = nextLine(src, at) {
-		line := lineFrom(src, at)
-		if line.rest() == "---" {
-			closeTo(0)
-			return settings, nextLine(src, at), nil
+	at = nextLine(src, first)
+	closing := at
+	for ; int(closing) < len(src); closing = nextLine(src, closing) {
+		if line := lineFrom(src, closing); line.rest() == "---" && line.at-closing <= opening.at-first {
+			break
 		}
+	}
+	for ; at < closing; at = nextLine(src, at) {
+		line := lineFrom(src, at)
 		if onlyComment(&line) {
 			continue
 		}
 		in := indent(line.at - at)
+		if n := len(open); n > 0 && !open[n-1].used {
+			last := &open[n-1]
+			item := in >= last.indent && (line.rest() == "-" || strings.HasPrefix(line.rest(), "- "))
+			if item || last.setting.unread && in > last.indent {
+				last.setting.unread = true
+				continue
+			}
+		}
 		closeTo(in)
 		s := setting{at: line.at}
 		if len(open) > 0 {
@@ -149,47 +181,93 @@ func readFrontMatter(src source, at offset) ([]setting, offset, error) {
 		switch {
 		case onlyComment(&line):
 			open = append(open, level{indent: in, setting: s})
-		case strings.HasPrefix(line.rest(), "{"):
-			inner, err := readObject(&line, s.path)
+		case blockText.MatchString(line.rest()):
+			s.unread = true
+			open = append(open, level{indent: in, setting: s})
+		case strings.ContainsAny(line.rest()[:1], "[{"):
+			value := newCursor(src, line.at, closing)
+			inner, err := s.read(&value)
 			if err != nil {
 				return nil, 0, err
 			}
-			if err := line.expectEnd(); err != nil {
-				return nil, 0, err
-			}
 			settings = append(settings, inner...)
+			at = value.at
+			if after := lineFrom(src, at); !onlyComment(&after) {
+				return nil, 0, after.unexpected()
+			}
 		default:
-			if s.value, err = readScalar(&line); err != nil {
+			if err := s.readScalar(&line); err != nil {
 				return nil, 0, err
 			}
 			settings = append(settings, s)
 		}
 	}
-	return nil, 0, opening.unexpected()
+	if int(closing) >= len(src) {
+		return nil, 0, opening.unexpected()
+	}
+	closeTo(0)
+	return settings, nextLine(src, closing), nil
+}
+
+// blockText starts a text that takes the lines below it.
+var blockText = regexp.MustCompile(`^[|>][-+0-9]*(?:\s+#.*)?$`)
+
+func skipList(c *cursor) error {
+	open := *c
+	for depth := 0; !c.done(); {
+		sign := c.src[c.at]
+		c.at++
+		switch sign {
+		case '[':
+			depth++
+		case ']':
+			depth--
+		}
+		if depth == 0 {
+			return nil
+		}
+		if !strings.ContainsRune("[]{},: \t\n", rune(sign)) {
+			continue
+		}
+		c.skipComments()
+		if rest := c.rest(); strings.ContainsRune("[{,:", rune(sign)) && (strings.HasPrefix(rest, `"`) || strings.HasPrefix(rest, "'")) {
+			if _, err := takeString(c); err != nil {
+				return err
+			}
+		}
+	}
+	return open.unexpected()
+}
+
+// skipComments skips the space and the comments before the next value.
+func (c *cursor) skipComments() {
+	for c.skipSpace(); strings.HasPrefix(c.rest(), "#"); c.skipSpace() {
+		c.takeWhile(func(r rune) bool { return r != '\n' })
+	}
 }
 
 // onlyComment reports whether a line of settings has nothing left but a comment.
 func onlyComment(c *cursor) bool { return c.done() || strings.HasPrefix(c.rest(), "#") }
 
 // readScalar reads a plain or quoted value and drops a comment after it.
-func readScalar(c *cursor) (string, error) {
+func (s *setting) readScalar(c *cursor) error {
 	first := c.rest()[:1]
-	if first == `"` || first == "'" {
-		value, err := takeString(c)
-		if err != nil {
-			return "", err
+	if strings.ContainsAny(first, "\"'") {
+		if err := s.readValue(c); err != nil {
+			return err
 		}
 		c.skipSpace()
 		if !onlyComment(c) {
-			return "", c.unexpected()
+			return c.unexpected()
 		}
-		return value, nil
+		return nil
 	}
-	if strings.ContainsAny(first, "|>&*![") {
-		return "", c.refuse()
+	if strings.ContainsAny(first, "|>&*!") {
+		return c.refuse()
 	}
 	value, _, _ := strings.Cut(c.rest(), " #")
-	return strings.TrimSpace(value), nil
+	s.value = strings.TrimSpace(value)
+	return nil
 }
 
 func readKey(c *cursor) (string, error) {
@@ -211,15 +289,20 @@ func readKey(c *cursor) (string, error) {
 	return key, nil
 }
 
+var (
+	doubleQuoted = regexp.MustCompile(`^"((?:[^"\\]|\\.)*)"`)
+	singleQuoted = regexp.MustCompile(`^'((?:[^']|'')*)'`)
+	unescape     = strings.NewReplacer(`\"`, `"`, `\\`, `\`)
+)
+
 func takeString(c *cursor) (string, error) {
-	open := *c
-	quote := c.rest()[:1]
-	c.take(quote)
-	value, closed := c.takeUntil(quote)
-	if !closed {
-		return "", open.unexpected()
+	if m := c.takeMatch(doubleQuoted); m != nil {
+		return unescape.Replace(m[1]), nil
 	}
-	return value, nil
+	if m := c.takeMatch(singleQuoted); m != nil {
+		return strings.ReplaceAll(m[1], "''", "'"), nil
+	}
+	return "", c.unexpected()
 }
 
 // readDirective reads %%{init: {...}}%%, which may cover several lines, and returns the offset after it.
@@ -232,10 +315,14 @@ func readDirective(src source, at offset) ([]setting, offset, error) {
 	}
 	end := at + offset(length+len(closing))
 	c := newCursor(src, at+offset(len("%%{")), end-offset(len(closing)))
-	if name := c.takeWhile(unicode.IsLetter); name != "init" && name != "initialize" {
+	name := c.takeWhile(unicode.IsLetter)
+	c.skipSpace()
+	switch {
+	case name == "wrap" && c.done():
+		return []setting{{path: []string{"config", "wrap"}, value: "true", at: whole.at}}, end, nil
+	case name != "init" && name != "initialize":
 		return nil, 0, whole.refuse()
 	}
-	c.skipSpace()
 	if !c.take(":") {
 		return nil, 0, c.unexpected()
 	}
@@ -254,7 +341,7 @@ func readObject(c *cursor, path []string) ([]setting, error) {
 	}
 	var settings []setting
 	for {
-		c.skipSpace()
+		c.skipComments()
 		if c.take("}") {
 			return settings, nil
 		}
@@ -264,35 +351,39 @@ func readObject(c *cursor, path []string) ([]setting, error) {
 			return nil, err
 		}
 		s.path = append(slices.Clone(path), key)
-		if strings.HasPrefix(c.rest(), "{") {
-			inner, err := readObject(c, s.path)
-			if err != nil {
-				return nil, err
-			}
-			settings = append(settings, inner...)
-		} else {
-			if s.value, err = readValue(c); err != nil {
-				return nil, err
-			}
-			settings = append(settings, s)
+		inner, err := s.read(c)
+		if err != nil {
+			return nil, err
 		}
-		c.skipSpace()
+		settings = append(settings, inner...)
+		c.skipComments()
 		if !c.take(",") && !strings.HasPrefix(c.rest(), "}") {
 			return nil, c.unexpected()
 		}
 	}
 }
 
-func readValue(c *cursor) (string, error) {
+// read returns the setting with its value, or the settings of an object.
+func (s setting) read(c *cursor) ([]setting, error) {
+	if strings.HasPrefix(c.rest(), "{") {
+		return readObject(c, s.path)
+	}
+	err := s.readValue(c)
+	return []setting{s}, err
+}
+
+func (s *setting) readValue(c *cursor) (err error) {
 	switch rest := c.rest(); {
 	case strings.HasPrefix(rest, `"`), strings.HasPrefix(rest, "'"):
-		return takeString(c)
+		s.value, err = takeString(c)
+		return err
 	case strings.HasPrefix(rest, "["):
-		return "", c.src.fail(Unsupported, c.at, rest)
+		s.unread = true
+		return skipList(c)
 	}
-	value := c.takeWhile(func(r rune) bool { return r != ',' && r != '}' && !unicode.IsSpace(r) })
-	if value == "" {
-		return "", c.unexpected()
+	s.value = c.takeWhile(func(r rune) bool { return r != ',' && r != '}' && !unicode.IsSpace(r) })
+	if s.value == "" {
+		return c.unexpected()
 	}
-	return value, nil
+	return nil
 }

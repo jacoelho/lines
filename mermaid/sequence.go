@@ -25,13 +25,25 @@ type openFrame struct {
 	statement cursor
 }
 
+var sequenceGrammar = grammar{read: readSequence, section: "sequence", accepts: acceptsSequenceSetting, looks: []string{
+	"diagramMarginX", "diagramMarginY", "actorMargin", "width", "height", "boxMargin", "boxTextMargin", "noteMargin",
+	"messageMargin", "messageAlign", "noteAlign", "bottomMarginAdj", "rightAngles", "wrapPadding", "labelBoxWidth",
+	"labelBoxHeight", "activationWidth", "actorFontSize", "actorFontFamily", "actorFontWeight", "noteFontSize",
+	"noteFontFamily", "noteFontWeight", "messageFontSize", "messageFontFamily", "messageFontWeight",
+	"forceMenus",
+}}
+
 func readSequence(doc document) (diagram.Diagram, error) {
 	r := sequenceReader{doc: doc, diagram: sequence.Diagram{Title: doc.title, Rows: rowsOf(doc.settings)}, active: map[string]activations{}}
 	if err := doc.afterKind.expectEnd(); err != nil {
 		return nil, err
 	}
-	for _, line := range doc.body {
-		for _, statement := range line.split(flatText) {
+	for line := r.doc.next(); line != nil; line = r.doc.next() {
+		statements, err := r.doc.statements(line, flatText)
+		if err != nil {
+			return nil, err
+		}
+		for _, statement := range statements {
 			if err := r.read(&statement); err != nil {
 				return nil, err
 			}
@@ -40,6 +52,7 @@ func readSequence(doc document) (diagram.Diagram, error) {
 	if n := len(r.open); n > 0 {
 		return nil, r.open[n-1].statement.unexpected()
 	}
+	r.diagram.Accessible = r.doc.accessible
 	return r.diagram, nil
 }
 
@@ -48,14 +61,8 @@ const mirrorActors = "config.sequence.mirrorActors"
 var rowsByMirroring = map[string]sequence.Rows{"true": sequence.TopAndBottom, "false": sequence.TopOnly}
 
 func acceptsSequenceSetting(s setting) bool {
-	switch s.name() {
-	case "config.sequence":
-		return s.value == ""
-	case mirrorActors:
-		_, known := rowsByMirroring[s.value]
-		return known
-	}
-	return false
+	_, known := rowsByMirroring[s.value]
+	return known && s.name() == mirrorActors
 }
 
 // rowsOf returns the rows that the last setting asks for, and both without one.
@@ -80,7 +87,7 @@ func (r *sequenceReader) add(s sequence.Step) {
 }
 
 var (
-	refusedSequenceStatement = regexp.MustCompile(`^(actor|create|destroy|box|rect|links?|properties|details)\s|^acc(Title|Descr)\s*[:{]`)
+	refusedSequenceStatement = regexp.MustCompile(`^(actor|create|destroy|box|rect|links?|properties|details)\s`)
 	frameStart               = regexp.MustCompile(`^(loop|alt|opt|par|critical|break)(?:\s+|$)`)
 	sectionStart             = regexp.MustCompile(`^(else|and|option)(?:\s+|$)`)
 	declaration              = regexp.MustCompile(`^participant\s+(.+?)(?:\s+as\s+(.+))?$`)

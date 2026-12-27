@@ -18,8 +18,9 @@ const StartEnd = "[*]"
 
 // Diagram is a state diagram. IDs are unique over the states of all regions.
 type Diagram struct {
-	Title     string
-	Direction diagram.Direction
+	Title      string
+	Accessible diagram.Accessible
+	Direction  diagram.Direction
 	Region
 }
 
@@ -74,7 +75,7 @@ const (
 
 // Arrange places the state diagram for a medium.
 func (d Diagram) Arrange(ctx context.Context, m diagram.Medium, o diagram.Options) (diagram.Scene, error) {
-	f := builder{Title: d.Title, Direction: d.Direction, used: map[string]struct{}{}}
+	f := builder{Title: d.Title, Accessible: d.Accessible, Direction: d.Direction, used: map[string]struct{}{}}
 	f.reserve(d.Region)
 	if err := f.addRegion(graph.NoItem, d.Region, ""); err != nil {
 		return diagram.Scene{}, err

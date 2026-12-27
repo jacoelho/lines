@@ -32,6 +32,12 @@ type openNote struct {
 	statement cursor
 }
 
+var stateGrammar = grammar{read: readStates, section: "state", looks: []string{
+	"titleTopMargin", "diagramPadding", "padding", "dividerMargin", "sizeUnit", "textHeight", "titleShift", "noteMargin",
+	"forkWidth", "forkHeight", "miniPadding", "fontSizeFactor", "labelHeight", "edgeLengthFactor", "compositTitleSize",
+	"radius", "wrappingWidth", "minNodeWidth", "nodeSpacing", "rankSpacing", "defaultRenderer", "markdownAlwaysOn",
+}}
+
 func readStates(doc document) (diagram.Diagram, error) {
 	r := stateReader{doc: doc, nest: newNest[stateContent](takeStateID, "class")}
 	if err := doc.afterKind.expectEnd(); err != nil {
@@ -39,8 +45,8 @@ func readStates(doc document) (diagram.Diagram, error) {
 	}
 	root := r.nest.unnamed()
 	r.nest.enter(root, doc.afterKind)
-	for i := range doc.body {
-		if err := r.statement(&doc.body[i]); err != nil {
+	for line := r.doc.next(); line != nil; line = r.doc.next() {
+		if err := r.statement(line); err != nil {
 			return nil, err
 		}
 	}
@@ -51,7 +57,7 @@ func readStates(doc document) (diagram.Diagram, error) {
 		return nil, err
 	}
 	r.nest.leave()
-	return state.Diagram{Title: doc.title, Direction: r.direction, Region: r.region(r.nest.inside(), root)}, nil
+	return state.Diagram{Title: doc.title, Accessible: r.doc.accessible, Direction: r.direction, Region: r.region(r.nest.inside(), root)}, nil
 }
 
 func takeStateID(c *cursor) string {
@@ -59,7 +65,7 @@ func takeStateID(c *cursor) string {
 }
 
 var (
-	refusedStateStatement = regexp.MustCompile(`^(click|scale|hide)\s|^acc(Title|Descr)\s*[:{]|^[^:"]*\[H\*?\]`)
+	refusedStateStatement = regexp.MustCompile(`^(click|scale|hide)\s|^[^:"]*\[H\*?\]`)
 	noteStart             = regexp.MustCompile(`^note\s+(right|left)\s+of\s+`)
 	stateKind             = regexp.MustCompile(`^(?:<<(choice|fork|join)>>|\[\[(choice|fork|join)\]\])`)
 	stateKinds            = map[string]state.Kind{"choice": state.Choice, "fork": state.Fork, "join": state.Join}
@@ -76,9 +82,13 @@ func (r *stateReader) statement(c *cursor) error {
 		r.note = nil
 		return nil
 	}
-	switch {
-	case c.done():
+	if c.done() {
 		return nil
+	}
+	if found, err := r.doc.readAccessible(c); found {
+		return err
+	}
+	switch {
 	case refusedStateStatement.MatchString(c.rest()):
 		return c.refuse()
 	case c.rest() == "}" && len(r.nest.open) > 1:

@@ -34,9 +34,17 @@ type flowchartReader struct {
 	edges     []flowchart.Edge
 }
 
+var flowchartGrammar = grammar{read: readFlowchart, section: "flowchart", looks: []string{
+	"titleTopMargin", "diagramPadding", "padding", "curve", "defaultRenderer", "nodeSpacing", "rankSpacing", "wrappingWidth",
+	"minNodeWidth", "subGraphTitleMargin", "stepDuration",
+}}
+
 func readFlowchart(doc document) (diagram.Diagram, error) {
 	r := flowchartReader{doc: doc, nest: newNest[element](takeNodeID, "style")}
-	statements := doc.afterKind.split(nestedText)
+	statements, err := r.doc.statements(&doc.afterKind, nestedText)
+	if err != nil {
+		return nil, err
+	}
 	doc.afterKind.skipSpace()
 	if !strings.HasPrefix(doc.afterKind.rest(), ";") && len(statements) > 0 {
 		direction, err := readDirection(&statements[0])
@@ -46,8 +54,12 @@ func readFlowchart(doc document) (diagram.Diagram, error) {
 		r.direction = direction
 		statements = statements[1:]
 	}
-	for _, line := range doc.body {
-		statements = append(statements, line.split(nestedText)...)
+	for line := r.doc.next(); line != nil; line = r.doc.next() {
+		more, err := r.doc.statements(line, nestedText)
+		if err != nil {
+			return nil, err
+		}
+		statements = append(statements, more...)
 	}
 	for i := range statements {
 		if err := r.statement(&statements[i]); err != nil {
@@ -74,7 +86,7 @@ func readDirection(c *cursor) (diagram.Direction, error) {
 	return direction, c.expectEnd()
 }
 
-var refusedFlowchartStatement = regexp.MustCompile(`^(click|linkStyle)\s|^acc(Title|Descr)\s*[:{]`)
+var refusedFlowchartStatement = regexp.MustCompile(`^(click|linkStyle)\s`)
 
 func (r *flowchartReader) statement(c *cursor) error {
 	switch {
@@ -407,7 +419,7 @@ func takeEdgeLabel(c *cursor) (string, error) {
 func (r *flowchartReader) diagram() flowchart.Diagram {
 	nodes, containers := r.content(r.nest.inside(), topLevel)
 	return flowchart.Diagram{
-		Title: r.doc.title, Direction: r.direction,
+		Title: r.doc.title, Accessible: r.doc.accessible, Direction: r.direction,
 		Nodes: nodes, Containers: containers, Edges: slices.Clip(r.edges),
 	}
 }

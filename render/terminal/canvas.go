@@ -85,29 +85,28 @@ func (c *canvas) at(p diagram.Point) *cell {
 
 func (c *canvas) scene(s diagram.Scene) {
 	boxes := make(map[string]diagram.Box, len(s.Boxes))
+	var layers []int
 	for _, b := range s.Boxes {
 		boxes[b.ID] = b
-		if b.Shape == diagram.Container {
-			c.box(b)
-		}
-	}
-	// A solid line without ends divides a box, so it is drawn over it.
-	divides := func(l diagram.Line) bool { return l.From == "" && l.To == "" && l.Stroke == diagram.Solid }
-	for _, l := range s.Lines {
-		if !divides(l) {
-			c.run(c.path(l.Points), l)
-		}
-	}
-	for _, b := range s.Boxes {
-		if b.Shape != diagram.Container {
-			c.box(b)
-		}
+		layers = append(layers, b.Layer)
 	}
 	for _, l := range s.Lines {
-		if divides(l) {
-			c.run(c.path(l.Points), l)
-			continue
+		layers = append(layers, l.Layer)
+	}
+	slices.Sort(layers)
+	for _, layer := range slices.Compact(layers) {
+		for _, b := range s.Boxes {
+			if b.Layer == layer {
+				c.box(b)
+			}
 		}
+		for _, l := range s.Lines {
+			if l.Layer == layer {
+				c.run(c.path(l.Points), l)
+			}
+		}
+	}
+	for _, l := range s.Lines {
 		cells := c.path(l.Points)
 		if b, ok := boxes[l.From]; ok {
 			c.end(cells, b, l.Tail, l)

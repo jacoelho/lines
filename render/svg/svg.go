@@ -27,7 +27,8 @@ type Image struct {
 }
 
 // Render arranges a diagram and returns it as an SVG document. Colours of the theme are CSS variables whose
-// names start with --lines-, and each node and edge is an element with its ID in data-id.
+// names start with --lines-, and each node and edge is an element with its ID in data-id. Several
+// elements can have the same ID, such as the two boxes of a participant.
 //
 // It returns the errors of Arrange. With a *diagram.DefectsError the document is complete, and with any other error
 // there is none.
@@ -42,8 +43,18 @@ func Render(ctx context.Context, d diagram.Diagram, o Options) (Image, error) {
 	}
 	picture := outline.Draw(scene, face)
 	var w writer
-	w.printf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" font-family="%s, sans-serif">`,
-		picture.Size.Width, picture.Size.Height, picture.Size.Width, picture.Size.Height, escape(quoted(face.Families)))
+	role := ""
+	if scene.Accessible.Title != "" {
+		role = ` role="img"`
+	}
+	w.printf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" font-family="%s, sans-serif"%s>`,
+		picture.Size.Width, picture.Size.Height, picture.Size.Width, picture.Size.Height, escape(quoted(face.Families)), role)
+	if title := scene.Accessible.Title; title != "" {
+		w.printf("<title>%s</title>", escape(title))
+	}
+	if description := scene.Accessible.Description; description != "" {
+		w.printf("<desc>%s</desc>", escape(description))
+	}
 	w.printf(`<rect width="100%%" height="100%%" fill="%s"/>`, paint(outline.Paint{Theme: outline.Background}))
 	for _, e := range picture.Elements {
 		if err := ctx.Err(); err != nil {

@@ -14,6 +14,7 @@ import (
 // Diagram is a flowchart. IDs are unique over nodes and containers.
 type Diagram struct {
 	Title      string
+	Accessible diagram.Accessible
 	Direction  diagram.Direction
 	Nodes      []Node
 	Containers []Container
@@ -22,7 +23,7 @@ type Diagram struct {
 
 // Arrange places the flowchart for a medium.
 func (d Diagram) Arrange(ctx context.Context, m diagram.Medium, o diagram.Options) (diagram.Scene, error) {
-	f := figure.Figure{Title: d.Title, Direction: d.Direction}
+	f := figure.Figure{Title: d.Title, Accessible: d.Accessible, Direction: d.Direction}
 	if err := addContent(&f, graph.NoItem, d.Nodes, d.Containers); err != nil {
 		return diagram.Scene{}, err
 	}
