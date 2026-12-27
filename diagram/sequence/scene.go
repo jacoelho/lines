@@ -26,13 +26,32 @@ func (l *layout) scene() diagram.Scene {
 	frameIDs := make([]string, len(l.frames))
 	var headers []diagram.Rect
 	var dividers []diagram.Line
+	for i, g := range l.groups {
+		left, right := l.x[g.first]-l.before[g.first]-l.groupPadding(), l.x[g.last]+l.after[g.last]+l.groupPadding()
+		b := diagram.Box{
+			ID: id("group"), Shape: diagram.Container, Rect: rect(left, 0, right-left, l.bottom()),
+			Style: diagram.Style{Fill: l.d.Groups[i].Fill}, Transparency: l.d.Groups[i].Transparency,
+		}
+		s.Boxes = append(s.Boxes, b)
+		if label := l.labels[i]; len(label.lines) > 0 {
+			s.Texts = append(s.Texts, label.text(b.ID, left+(right-left-label.width)/2, l.space.border, diagram.LabelText))
+		}
+	}
 	for i, f := range l.frames {
-		frameIDs[i] = id(frameWords[f.kind])
+		word := frameWords[f.kind]
+		if len(f.sections) == 0 {
+			word = "region"
+		}
+		frameIDs[i] = id(word)
 		b := diagram.Box{ID: frameIDs[i], Shape: diagram.Container, Rect: rect(f.left, f.top, f.right-f.left, f.bottom-f.top)}
+		b.Style.Fill, b.Transparency = f.region.Fill, f.region.Transparency
 		if f.parent != noFrame {
 			b.Parent = frameIDs[f.parent]
 		}
 		s.Boxes = append(s.Boxes, b)
+		if len(f.sections) == 0 {
+			continue
+		}
 		put := func(x across, y down, t block, role diagram.TextRole) {
 			if len(t.lines) == 0 {
 				return
@@ -61,14 +80,14 @@ func (l *layout) scene() diagram.Scene {
 			put(part.labelX, y, part.label, diagram.LabelText)
 		}
 	}
-	bottom := l.y
-	l.participants(&s, 0)
 	for c := range l.columns {
-		l.lifeline(&s, l.x[c], l.row, bottom, headers)
+		c := columnIndex(c)
+		l.place(&s, c, l.born[c]-l.row, below)
+		l.lifeline(&s, c, headers)
 		for _, b := range l.bars[c] {
 			s.Boxes = append(s.Boxes, diagram.Box{
 				ID: id(l.columns[c].ID + " active"), Layer: messageLayer, Shape: diagram.Activation,
-				Rect: rect(l.barX(columnIndex(c), b), b.top, l.space.barWidth, b.bottom-b.top),
+				Rect: rect(l.barX(c, b), b.top, l.space.barWidth, b.bottom-b.top),
 			})
 		}
 	}
@@ -86,11 +105,26 @@ func (l *layout) scene() diagram.Scene {
 		s.Texts = append(s.Texts, l.within(b, n.text, diagram.MemberText))
 	}
 	if l.d.Rows == TopAndBottom {
-		l.participants(&s, bottom)
+		for c := range l.columns {
+			if l.ended[c] == 0 {
+				l.place(&s, columnIndex(c), l.y, above)
+			}
+		}
+	}
+	fit(&s, l.bottom())
+	return s
+}
+
+// bottom is where the drawing ends.
+func (l *layout) bottom() down {
+	bottom := l.y
+	if l.d.Rows == TopAndBottom {
 		bottom += l.row
 	}
-	fit(&s, bottom)
-	return s
+	if len(l.groups) > 0 {
+		bottom += l.space.border
+	}
+	return bottom
 }
 
 // namer returns a function that makes IDs which no participant and no message has.
@@ -120,16 +154,12 @@ func (l *layout) within(b diagram.Box, t block, role diagram.TextRole) diagram.T
 	}}
 }
 
-func (l *layout) participants(s *diagram.Scene, y down) {
-	for i, p := range l.columns {
-		b := diagram.Box{ID: p.ID, Layer: nodeLayer, Rect: rect(l.x[i]-l.names[i].width/2, y, l.names[i].width, l.row)}
-		s.Boxes = append(s.Boxes, b)
-		s.Texts = append(s.Texts, l.within(b, l.names[i], diagram.LabelText))
+// lifeline draws a line that leaves out the texts of frames, with a cross where a destroyed participant ends.
+func (l *layout) lifeline(s *diagram.Scene, c columnIndex, headers []diagram.Rect) {
+	x, top, bottom, end := l.x[c], l.born[c], l.y, diagram.NoMarker
+	if l.ended[c] > 0 {
+		bottom, end = l.ended[c], diagram.CrossMarker
 	}
-}
-
-// lifeline draws a line that leaves out the texts of frames.
-func (l *layout) lifeline(s *diagram.Scene, x across, top, bottom down, headers []diagram.Rect) {
 	var hidden []diagram.Rect
 	for _, r := range headers {
 		if r.X-1 <= int(x) && int(x) <= r.X+r.Width {
@@ -137,20 +167,26 @@ func (l *layout) lifeline(s *diagram.Scene, x across, top, bottom down, headers 
 		}
 	}
 	slices.SortFunc(hidden, func(a, b diagram.Rect) int { return a.Y - b.Y })
-	add := func(from, to down) {
+	add := func(from, to down, end diagram.Marker) {
 		if to -= down(l.space.cell); from < to {
-			s.Lines = append(s.Lines, diagram.Line{Points: []diagram.Point{point(x, from), point(x, to)}, Role: diagram.GuideLine})
+			s.Lines = append(s.Lines, diagram.Line{Points: []diagram.Point{point(x, from), point(x, to)}, Role: diagram.GuideLine, Head: end})
 		}
 	}
 	for _, r := range hidden {
-		add(top, down(r.Y))
+		if down(r.Y) >= bottom {
+			break
+		}
+		if down(r.Y+r.Height) <= top {
+			continue
+		}
+		add(top, down(r.Y), diagram.NoMarker)
 		top = down(r.Y + r.Height)
 	}
-	add(top, bottom)
+	add(top, bottom, end)
 }
 
 func (l *layout) drawMessage(s *diagram.Scene, m message) {
-	line := diagram.Line{ID: m.id, Layer: messageLayer, From: l.columns[m.from].ID, To: l.columns[m.to].ID, Stroke: m.stroke, Head: m.head}
+	line := diagram.Line{ID: m.id, Layer: messageLayer, From: l.columns[m.from].ID, To: l.columns[m.to].ID, Stroke: m.stroke, Tail: m.tail, Head: m.head}
 	var x across
 	if m.from == m.to {
 		first, last := l.edge(m.from, m.first, rightwards), l.edge(m.to, m.last, rightwards)
@@ -164,6 +200,11 @@ func (l *layout) drawMessage(s *diagram.Scene, m message) {
 			start, end = leftwards, rightwards
 		}
 		a, b := l.edge(m.from, m.first, start), l.edge(m.to, m.last, end)
+		if h := l.names[m.to]; m.creates && m.from < m.to {
+			b = l.x[m.to] - h.width/2 - across(l.space.cell)
+		} else if m.creates {
+			b = l.x[m.to] - h.width/2 + h.width
+		}
 		line.Points = []diagram.Point{point(a, m.first), point(b, m.last)}
 		x = min(a, b) + (max(a, b)-min(a, b)+across(l.space.cell)-m.label.width)/2
 	}

@@ -1,0 +1,23 @@
+erDiagram
+%% title: Entity: subgraphs and relations in words
+%% check: Each subgraph has a border around its entities and a title, a relation can end at a subgraph, and a relation in words has the same signs at its ends as one in symbols.
+  subgraph people [Customers and staff]
+    CUSTOMER {
+      int id PK
+      string name
+    }
+    subgraph access [Access]
+      direction LR
+      ACCOUNT only one to one or more SESSION : opens
+    end
+    CUSTOMER one to zero or one ACCOUNT : has
+  end
+  subgraph "Order handling"
+    ORDER {
+      int id PK
+      int customer FK
+    }
+    ORDER ||--|{ LINE : contains
+  end
+  CUSTOMER 1 to 0+ ORDER : places
+  AUDIT many(0) optionally to 1 people : watches

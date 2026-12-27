@@ -1,4 +1,4 @@
-// Package class describes class diagrams: classes in namespaces, joined by relations.
+// Package class describes class diagrams: classes in namespaces, joined by relations, and notes.
 package class
 
 import (
@@ -20,6 +20,7 @@ type Diagram struct {
 	Classes    []Class
 	Namespaces []Namespace
 	Relations  []Relation
+	Notes      []Note
 }
 
 // Class shows its annotation and label, then its attributes, then its methods. Attributes and methods have a
@@ -40,6 +41,14 @@ type Namespace struct {
 	Label      string // empty shows the ID
 	Classes    []Class
 	Namespaces []Namespace
+	Notes      []Note
+}
+
+// Note is a remark. One for a class stands beside that class, wherever the note is listed, and a dashed line joins the
+// two. One without a class stands alone where it is listed.
+type Note struct {
+	Class string // an ID, empty for a note alone
+	Text  string
 }
 
 // Relation joins two classes, and From comes first along the direction of the diagram. Mermaid "Animal <|-- Cat" is a
@@ -86,8 +95,11 @@ var (
 // Arrange places the class diagram for a medium.
 func (d Diagram) Arrange(ctx context.Context, m diagram.Medium, o diagram.Options) (diagram.Scene, error) {
 	f := figure.Figure{Title: d.Title, Accessible: d.Accessible, Direction: d.Direction}
-	addContent(&f, graph.NoItem, d.Classes, d.Namespaces)
-	isClass := separateIDs(f.Boxes)
+	b := newBuilder(&f, d)
+	if err := b.add(graph.NoItem, d.Classes, d.Namespaces, d.Notes); err != nil {
+		return diagram.Scene{}, err
+	}
+	b.renameNamespaces()
 	for _, r := range d.Relations {
 		name := validate.EdgeName(r.ID, r.From, r.To)
 		stroke, err := validate.Lookup(strokes, r.Line, name)
@@ -103,7 +115,7 @@ func (d Diagram) Arrange(ctx context.Context, m diagram.Medium, o diagram.Option
 			return diagram.Scene{}, err
 		}
 		for _, end := range []string{r.From, r.To} {
-			if !isClass[end] {
+			if !b.isClass[end] {
 				return diagram.Scene{}, &diagram.InvalidError{ID: name, Reason: fmt.Sprintf("no class has the ID %q", end)}
 			}
 		}
@@ -119,36 +131,77 @@ func (d Diagram) Arrange(ctx context.Context, m diagram.Medium, o diagram.Option
 	return f.Arrange(ctx, m, o)
 }
 
-func addContent(f *figure.Figure, parent graph.ItemIndex, classes []Class, namespaces []Namespace) {
+// builder adds the notes under IDs that no class and no namespace has.
+type builder struct {
+	*figure.Figure
+	names   figure.Names
+	isClass map[string]bool
+	notes   map[string]figure.Notes // by class
+}
+
+func newBuilder(f *figure.Figure, d Diagram) builder {
+	b := builder{Figure: f, names: figure.Names{}, isClass: map[string]bool{}, notes: map[string]figure.Notes{}}
+	b.reserve(d.Classes, d.Namespaces, d.Notes)
+	return b
+}
+
+func (b builder) reserve(classes []Class, namespaces []Namespace, notes []Note) {
 	for _, c := range classes {
-		f.Add(figure.Box{ID: c.ID, Parent: parent, Style: c.Style, Sections: sections(c)})
+		b.names.Add(c.ID)
+		b.isClass[c.ID] = true
+	}
+	for _, n := range notes {
+		if n.Class != "" {
+			b.notes[n.Class] = figure.Notes{Right: append(b.notes[n.Class].Right, n.Text)}
+		}
 	}
 	for _, n := range namespaces {
-		self := f.Add(figure.Box{
-			ID: n.ID, Parent: parent, Kind: graph.Container, Shape: diagram.Container,
-			Sections: figure.Label(cmp.Or(n.Label, n.ID)),
-		})
-		addContent(f, self, n.Classes, n.Namespaces)
+		b.names.Add(n.ID)
+		b.reserve(n.Classes, n.Namespaces, n.Notes)
 	}
 }
 
-// separateIDs gives a namespace with the ID of a class another one, and returns which IDs are those of classes. Two
-// namespaces with one ID keep one.
-func separateIDs(boxes []figure.Box) map[string]bool {
-	isClass := make(map[string]bool, len(boxes))
-	for _, b := range boxes {
-		isClass[b.ID] = isClass[b.ID] || b.Kind != graph.Container
+func (b builder) add(parent graph.ItemIndex, classes []Class, namespaces []Namespace, notes []Note) error {
+	for _, c := range classes {
+		add := func(place graph.ItemIndex) error {
+			b.Add(figure.Box{ID: c.ID, Parent: place, Style: c.Style, Sections: sections(c)})
+			return nil
+		}
+		if err := b.AddBetween(parent, c.ID, b.notes[c.ID], b.names, add); err != nil {
+			return err
+		}
 	}
-	for i := range boxes {
-		b := &boxes[i]
-		if b.Kind != graph.Container || !isClass[b.ID] {
+	for _, n := range notes {
+		switch {
+		case n.Class == "":
+			b.AddNote(parent, b.names.Unused("note"), n.Text)
+		case !b.isClass[n.Class]:
+			return &diagram.InvalidError{ID: n.Class, Reason: fmt.Sprintf("no class has this ID, which the note %q names", n.Text)}
+		}
+	}
+	for _, n := range namespaces {
+		self := b.Add(figure.Box{
+			ID: n.ID, Parent: parent, Kind: graph.Container, Shape: diagram.Container,
+			Sections: figure.Label(cmp.Or(n.Label, n.ID)),
+		})
+		if err := b.add(self, n.Classes, n.Namespaces, n.Notes); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// renameNamespaces gives a namespace with the ID of a class another one. Two namespaces with one ID keep one.
+func (b builder) renameNamespaces() {
+	for i := range b.Boxes {
+		box := &b.Boxes[i]
+		if box.Kind != graph.Container || !b.isClass[box.ID] {
 			continue
 		}
-		for taken := true; taken; _, taken = isClass[b.ID] {
-			b.ID = "namespace " + b.ID
+		for taken := true; taken; _, taken = b.names[box.ID] {
+			box.ID = "namespace " + box.ID
 		}
 	}
-	return isClass
 }
 
 func sections(c Class) []figure.Section {

@@ -10,11 +10,15 @@ Each section shows one kind, how a terminal draws it when that differs, and the 
 
 ![A login, with messages between a browser, a server and a database](images/sequence.png)
 
-Settings: `sequence.mirrorActors`.
+Participants can be actors, databases, queues and other symbols. Boxes group them, regions colour a part of the messages, and a participant can appear and end during the diagram. A terminal shows the kind of a participant as a small sign beside its name.
+
+Settings: `sequence.mirrorActors` and `sequence.showSequenceNumbers`.
 
 ## Class
 
 ![An interface with two classes that implement it, and a canvas that shows shapes](images/class.png)
+
+Notes stand beside their class, or alone.
 
 Settings: `class.hierarchicalNamespaces`.
 
@@ -22,9 +26,13 @@ Settings: `class.hierarchicalNamespaces`.
 
 ![The states of a document, from draft to published](images/state.png)
 
+A composite state can have a direction of its own.
+
 ## Entity relationship
 
 ![Customers, orders, order lines and products as tables](images/entity.png)
+
+Subgraphs group entities, and a relation can be written in words, such as `one or more to only one`.
 
 ## Pie chart
 

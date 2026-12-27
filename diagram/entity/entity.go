@@ -1,4 +1,4 @@
-// Package entity describes entity-relationship diagrams: tables of attributes, joined by relations.
+// Package entity describes entity-relationship diagrams: tables of attributes, joined by relations, in containers.
 package entity
 
 import (
@@ -12,12 +12,13 @@ import (
 	"github.com/jacoelho/lines/internal/validate"
 )
 
-// Diagram is an entity-relationship diagram. IDs are unique over entities.
+// Diagram is an entity-relationship diagram. IDs are unique over entities and containers.
 type Diagram struct {
 	Title      string
 	Accessible diagram.Accessible
 	Direction  diagram.Direction
 	Entities   []Entity
+	Containers []Container
 	Relations  []Relation
 }
 
@@ -26,6 +27,16 @@ type Entity struct {
 	ID         string
 	Label      string // empty shows the ID
 	Attributes []Attribute
+	Style      diagram.Style
+}
+
+// Container holds entities and further containers, so that a box has one parent and no cycle can be written.
+type Container struct {
+	ID         string
+	Label      string            // empty shows the ID
+	Direction  diagram.Direction // Free takes that of the parent
+	Entities   []Entity
+	Containers []Container
 	Style      diagram.Style
 }
 
@@ -46,7 +57,7 @@ const (
 	UniqueKey
 )
 
-// Relation joins two entities. An empty ID becomes "from->to", then "from->to#2" for the next one.
+// Relation joins two entities or containers. An empty ID becomes "from->to", then "from->to#2" for the next one.
 type Relation struct {
 	ID                             string
 	From, To                       string
@@ -92,12 +103,8 @@ var signs = map[Cardinality]struct {
 // Arrange places the entity diagram for a medium.
 func (d Diagram) Arrange(ctx context.Context, m diagram.Medium, o diagram.Options) (diagram.Scene, error) {
 	f := figure.Figure{Title: d.Title, Accessible: d.Accessible, Direction: d.Direction}
-	for _, e := range d.Entities {
-		content, err := sections(e)
-		if err != nil {
-			return diagram.Scene{}, err
-		}
-		f.Add(figure.Box{ID: e.ID, Parent: graph.NoItem, Style: e.Style, Sections: content, Look: figure.Table})
+	if err := addContent(&f, graph.NoItem, d.Entities, d.Containers); err != nil {
+		return diagram.Scene{}, err
 	}
 	for _, r := range d.Relations {
 		name := validate.EdgeName(r.ID, r.From, r.To)
@@ -123,6 +130,26 @@ func (d Diagram) Arrange(ctx context.Context, m diagram.Medium, o diagram.Option
 		f.Edges = append(f.Edges, edge)
 	}
 	return f.Arrange(ctx, m, o)
+}
+
+func addContent(f *figure.Figure, parent graph.ItemIndex, entities []Entity, containers []Container) error {
+	for _, e := range entities {
+		content, err := sections(e)
+		if err != nil {
+			return err
+		}
+		f.Add(figure.Box{ID: e.ID, Parent: parent, Style: e.Style, Sections: content, Look: figure.Table})
+	}
+	for _, c := range containers {
+		self := f.Add(figure.Box{
+			ID: c.ID, Parent: parent, Kind: graph.Container, Shape: diagram.Container, Style: c.Style,
+			Sections: figure.Label(cmp.Or(c.Label, c.ID)), Direction: c.Direction,
+		})
+		if err := addContent(f, self, c.Entities, c.Containers); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func sections(e Entity) ([]figure.Section, error) {

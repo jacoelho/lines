@@ -10,10 +10,11 @@ type Diagram struct {
 	Numbering    Numbering
 	Rows         Rows
 	Participants []Participant
+	Groups       []Group
 	Steps        []Step
 }
 
-// Numbering says whether messages are counted from 1.
+// Numbering says whether messages are counted from 1. A Number among the steps changes that for the messages after it.
 type Numbering int
 
 // The ways to number messages.
@@ -35,9 +36,34 @@ const (
 type Participant struct {
 	ID    string
 	Label string // empty shows the ID
+	Kind  ParticipantKind
 }
 
-// Step is a Message, Note, Activation or Frame.
+// ParticipantKind is what a participant stands for. An image shows it as a symbol, and a terminal as a sign before the
+// label.
+type ParticipantKind int
+
+// The kinds of participant.
+const (
+	Plain ParticipantKind = iota
+	Actor
+	Boundary
+	Control
+	Entity
+	Database
+	Collections
+	Queue
+)
+
+// Group is a box around participants that stand side by side. A participant is in one group at most.
+type Group struct {
+	Label        string
+	Participants []string
+	Fill         diagram.Color
+	Transparency int // of the fill, as a percentage
+}
+
+// Step is a Message, Note, Activation, Frame, Region or Number.
 type Step interface{ step() }
 
 // Message goes from one participant to another, or to itself. An empty ID becomes "from->to", then
@@ -47,8 +73,21 @@ type Message struct {
 	From, To string
 	Text     string
 	Line     Line
+	Tail     Tail
 	Head     Head
+	Creates  bool // To appears with this message, and no earlier step uses it
+	Destroys Destroyed
 }
+
+// Destroyed says which participant of a message ends with it. No later step uses that one, except to end an activation.
+type Destroyed int
+
+// The participants that can end.
+const (
+	NoParticipant Destroyed = iota
+	Receiver
+	Sender
+)
 
 // Line is the pattern of a message line.
 type Line int
@@ -67,6 +106,16 @@ const (
 	HeadArrow Head = iota
 	HeadNone
 	HeadCross
+	HeadOpen
+)
+
+// Tail is the sign at the sending end of a message.
+type Tail int
+
+// The tails.
+const (
+	TailNone Tail = iota
+	TailArrow
 )
 
 // Note is a remark beside or over participants.
@@ -126,7 +175,19 @@ const (
 	Break
 )
 
+// Region is a coloured ground behind steps.
+type Region struct {
+	Fill         diagram.Color
+	Transparency int // of the fill, as a percentage
+	Steps        []Step
+}
+
+// Number counts the messages after it from Start, with Step between two of them. The zero value ends the numbers.
+type Number struct{ Start, Step int }
+
 func (Message) step()    {}
 func (Note) step()       {}
 func (Activation) step() {}
 func (Frame) step()      {}
+func (Region) step()     {}
+func (Number) step()     {}

@@ -1,0 +1,32 @@
+sequenceDiagram
+%% title: Sequence: kinds of participant, boxes and regions
+%% check: Each symbol has its name under it. The box Shop holds Web and Orders, and Billing has a box of its own. The region is behind its messages. Worker starts at its first message and ends with a cross. Numbers go 10, 15, 20, stop, and go on.
+  actor C as Customer
+  box Aqua Shop
+    participant W@{ "type": "boundary" } as Web
+    participant O@{ "type": "control" } as Orders
+  end
+  box Billing
+    participant D@{ "type": "database" } as Ledger
+  end
+  participant Q@{ "type": "queue", "alias": "Mail queue" }
+  participant S@{ "type": "collections" } as Archive
+  participant E@{ "type": "entity" } as Invoice
+  autonumber 10 5
+  C->>W: Order
+  W->>+O: Check
+  rect rgba(100, 149, 237, 0.2)
+    O<<->>D: Compare prices
+    O-)Q: Confirm by mail
+    rect rgb(255, 240, 200)
+      D--)S: Keep a copy
+    end
+  end
+  autonumber off
+  create participant K as Worker
+  O->>K: wrap: Pack the order
+  K->>E: Print
+  autonumber
+  destroy K
+  K-->>O: Packed
+  O-->>-C: Sent

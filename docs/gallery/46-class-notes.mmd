@@ -1,0 +1,22 @@
+classDiagram
+%% title: Class: notes and annotations
+%% check: The notes for Order and Printer stand beside their classes with a dashed line. The note about the shop stands alone inside the namespace, which shows the title Web shop, and the general note stands outside. The annotation is above the name of its class.
+  note "Prices are in euros"
+  class Printer <<interface>> {
+    +print(text)
+  }
+  namespace shop["Web shop"] {
+    class Order <<entity>> {
+      +int id
+      +pay() bool
+    }
+    class Line
+    note "Orders are kept<br>for ten years"
+  }
+  class PaperPrinter
+  Order *-- Line : holds
+  Order ..> Printer
+  Printer <|.. PaperPrinter
+  note for Order "An order cannot\nchange after payment"
+  note for Printer "One printer in each office"
+  note for Printer "Blue ink only"

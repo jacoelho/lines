@@ -7,25 +7,34 @@ import (
 
 // wantRoom asks for the distances that steps need, which depend on the activations beside them.
 func (l *layout) wantRoom() {
+	before := func(c columnIndex, by across) { l.before[c] = max(l.before[c], by) }
+	after := func(c columnIndex, by across) {
+		l.after[c] = max(l.after[c], by)
+		l.want(c, c+1, by+l.space.beside)
+	}
 	for c, bars := range l.bars {
 		if len(bars) > 0 {
-			c := columnIndex(c)
-			l.want(c, c+1, l.reach(c, 0, l.y, rightwards)+l.space.beside)
+			after(columnIndex(c), l.reach(columnIndex(c), 0, l.y, rightwards))
 		}
 	}
 	for _, m := range l.messages {
 		if m.from == m.to {
 			from := max(l.space.barWidth, l.reach(m.from, m.first, m.last, rightwards))
-			l.want(m.from, m.from+1, l.loopText(from)+m.label.width+l.space.beside)
+			after(m.from, l.loopText(from)+m.label.width)
 			continue
 		}
 		left, right := min(m.from, m.to), max(m.from, m.to)
 		bars := l.reach(left, m.first, m.last, rightwards) + l.reach(right, m.first, m.last, leftwards)
-		l.want(left, right, max(m.label.width, l.space.beside)+max(2*l.space.beside, bars))
+		by := max(m.label.width, l.space.beside) + max(2*l.space.beside, bars)
+		if m.creates {
+			by += l.names[m.to].width / 2
+		}
+		l.want(left, right, by)
 	}
 	for _, n := range l.notes {
 		bottom := n.y + n.text.height
 		wantBefore := func(left across) {
+			before(n.first, left)
 			if n.first > 0 {
 				l.want(n.first-1, n.first, l.besideColumn(n.first-1, n.y, bottom)+left)
 			}
@@ -34,16 +43,44 @@ func (l *layout) wantRoom() {
 		case n.side == LeftOf:
 			wantBefore(n.text.width + l.space.beside)
 		case n.side == RightOf:
-			l.want(n.last, n.last+1, l.besideColumn(n.last, n.y, bottom)+n.text.width+l.space.beside)
+			after(n.last, l.besideColumn(n.last, n.y, bottom)+n.text.width)
 		case n.first == n.last:
 			wantBefore(n.text.width / 2)
-			l.want(n.last, n.last+1, n.text.width/2+l.space.beside)
+			after(n.last, n.text.width/2)
 		default:
 			wantBefore(l.space.beside)
 			l.want(n.first, n.last, n.text.width-2*l.space.beside)
 		}
 	}
+	l.separateGroups()
 }
+
+// separateGroups makes each group as wide as its label, and keeps what belongs to a group from what is beside it.
+func (l *layout) separateGroups() {
+	for i, g := range l.groups {
+		wide := l.labels[i].width
+		if g.first == g.last {
+			l.before[g.first], l.after[g.first] = max(l.before[g.first], wide/2), max(l.after[g.first], wide-wide/2)
+			continue
+		}
+		l.want(g.first, g.last, wide-l.before[g.first]-l.after[g.last])
+	}
+	for c := range columnIndex(max(0, len(l.columns)-1)) {
+		left, right := l.groupOf[c], l.groupOf[c+1]
+		if left == right {
+			continue
+		}
+		by := l.after[c] + across(l.m.Gap.Width) + l.before[c+1]
+		for _, g := range []groupIndex{left, right} {
+			if g != noGroup {
+				by += l.groupPadding()
+			}
+		}
+		l.want(c, c+1, by)
+	}
+}
+
+func (l *layout) groupPadding() across { return 2 * l.space.inset }
 
 // besideColumn is the distance from a lifeline to what stands on its right, which leaves the activations free.
 func (l *layout) besideColumn(c columnIndex, top, bottom down) across {
@@ -71,6 +108,10 @@ func (l *layout) settle() {
 		}
 		left, right := min(m.from, m.to), max(m.from, m.to)
 		l.widen(m.in, l.x[left]-l.space.beside, l.x[right]+l.besideColumn(right, m.first, m.last))
+		if m.creates {
+			width := l.names[m.to].width
+			l.widen(m.in, l.x[m.to]-width/2, l.x[m.to]-width/2+width)
+		}
 	}
 	for _, n := range l.notes {
 		x := l.noteX(n)
@@ -81,6 +122,11 @@ func (l *layout) settle() {
 			f.left, f.right = l.x[0]-l.space.beside, l.x[len(l.x)-1]+l.space.beside
 		}
 		f.left, f.right = f.left-l.space.inset, f.right+l.space.inset
+		if len(f.sections) == 0 {
+			l.frames[i] = f
+			l.widen(f.parent, f.left, f.right)
+			continue
+		}
 		tab := extent{f.word.width + l.space.tab, f.word.height}
 		f.wordX = l.besideBars(f.left+cmp.Or(l.space.tab, 2*l.space.inset), f.sections[0].y, tab)
 		f.tabRight = f.wordX + tab.width

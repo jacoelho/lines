@@ -9,11 +9,19 @@ import (
 	"github.com/jacoelho/lines/diagram/entity"
 )
 
+// entityElement is what an ID names: an entity, or a subgraph once a statement opens one with that ID.
+type entityElement struct {
+	value      entity.Entity
+	isSubgraph bool
+	direction  diagram.Direction
+}
+
 type entityReader struct {
-	doc       document
-	direction diagram.Direction
-	nest      nest[entity.Entity]
-	relations []entity.Relation
+	doc          document
+	direction    diagram.Direction
+	nest         nest[entityElement]
+	inAttributes bool
+	relations    []entity.Relation
 }
 
 var entityGrammar = grammar{read: readEntities, section: "er", looks: []string{
@@ -24,7 +32,7 @@ var entityGrammar = grammar{read: readEntities, section: "er", looks: []string{
 }}
 
 func readEntities(doc document) (diagram.Diagram, error) {
-	r := entityReader{doc: doc, nest: newNest[entity.Entity](doc, quotedID(`"`), "")}
+	r := entityReader{doc: doc, nest: newNest[entityElement](doc, quotedID(`"`), "")}
 	if err := doc.afterKind.expectEnd(); err != nil {
 		return nil, err
 	}
@@ -36,44 +44,97 @@ func readEntities(doc document) (diagram.Diagram, error) {
 	if err := r.nest.expectClosed(0); err != nil {
 		return nil, err
 	}
-	d := entity.Diagram{Title: doc.title, Accessible: r.doc.accessible, Direction: r.direction, Relations: r.relations}
-	for i, b := range r.nest.boxes {
-		e := b.content
-		e.ID, e.Style = b.id, r.nest.styleOf(boxIndex(i))
-		d.Entities = append(d.Entities, e)
+	entities, containers := r.content(r.nest.inside(), topLevel)
+	return entity.Diagram{
+		Title: doc.title, Accessible: r.doc.accessible, Direction: r.direction,
+		Entities: entities, Containers: containers, Relations: r.relations,
+	}, nil
+}
+
+func (r *entityReader) content(inside map[boxIndex][]boxIndex, parent boxIndex) ([]entity.Entity, []entity.Container) {
+	var entities []entity.Entity
+	var containers []entity.Container
+	for _, i := range inside[parent] {
+		id, e, style := r.nest.boxes[i].id, r.nest.content(i), r.nest.styleOf(i)
+		if !e.isSubgraph {
+			e.value.ID, e.value.Style = id, style
+			entities = append(entities, e.value)
+			continue
+		}
+		c := entity.Container{ID: id, Label: e.value.Label, Direction: e.direction, Style: style}
+		c.Entities, c.Containers = r.content(inside, i)
+		containers = append(containers, c)
 	}
-	return d, nil
+	return entities, containers
 }
 
 func (r *entityReader) statement(c *cursor) error {
 	if c.done() {
 		return nil
 	}
-	if len(r.nest.open) > 0 {
-		if c.rest() == "}" {
-			r.nest.leave()
-			return nil
-		}
-		a, err := readAttribute(c)
-		if err != nil {
-			return err
-		}
-		e := r.nest.content(r.nest.current())
-		e.Attributes = append(e.Attributes, a)
-		return nil
+	if r.inAttributes {
+		return r.attribute(c)
 	}
 	if found, err := r.doc.readAccessible(c); found {
 		return err
 	}
+	if len(r.nest.open) > 0 && c.rest() == "end" {
+		r.nest.leave()
+		return nil
+	}
+	if c.takeWord("subgraph") {
+		return r.openSubgraph(c)
+	}
 	if c.takeWord("direction") {
 		direction, err := readDirection(c)
-		r.direction = direction
+		if self := r.nest.current(); self != topLevel {
+			r.nest.content(self).direction = direction
+		} else {
+			r.direction = direction
+		}
 		return err
 	}
 	if found, err := r.nest.styleStatement(c); found {
 		return err
 	}
 	return r.entityOrRelation(c)
+}
+
+// openSubgraph reads "id" or "id [title]" after subgraph.
+func (r *entityReader) openSubgraph(c *cursor) error {
+	start := *c
+	self, err := r.nest.take(c)
+	if err != nil {
+		return err
+	}
+	e := r.nest.content(self)
+	if e.isSubgraph || len(e.value.Attributes) > 0 {
+		return start.unexpected()
+	}
+	e.isSubgraph = true
+	if c.skipSpace(); c.take("[") {
+		if e.value.Label, err = takeLabel(c, "]"); err != nil {
+			return err
+		}
+	}
+	r.nest.adopt(r.nest.current(), self)
+	r.nest.enter(self, start)
+	return c.expectEnd()
+}
+
+func (r *entityReader) attribute(c *cursor) error {
+	if c.rest() == "}" {
+		r.inAttributes = false
+		r.nest.leave()
+		return nil
+	}
+	a, err := readAttribute(c)
+	if err != nil {
+		return err
+	}
+	e := &r.nest.content(r.nest.current()).value
+	e.Attributes = append(e.Attributes, a)
+	return nil
 }
 
 var keys = map[string]entity.Key{"PK": entity.PrimaryKey, "FK": entity.ForeignKey, "UK": entity.UniqueKey}
@@ -110,18 +171,22 @@ func readAttribute(c *cursor) (entity.Attribute, error) {
 	return a, c.expectEnd()
 }
 
-var (
-	entityLink = regexp.MustCompile(`^(\|o|\|\||\}o|\}\|)(--|\.\.|\.-|-\.)(o\||\|\||o\{|\|\{)`)
+const cardinalityPattern = `(\|o|o\||\|\||\}o|o\{|\}\||\|\{|` +
+	`one or (?:zero|more|many)\b|zero or (?:one|more|many)\b|only one\b|one\b|many\([01]\)|many\b|[01]\+|1\b)`
 
-	leftCardinality = map[string]entity.Cardinality{
-		"|o": entity.ZeroOrOne, "||": entity.ExactlyOne, "}o": entity.ZeroOrMore, "}|": entity.OneOrMore,
-	}
-	rightCardinality = map[string]entity.Cardinality{
-		"o|": entity.ZeroOrOne, "||": entity.ExactlyOne, "o{": entity.ZeroOrMore, "|{": entity.OneOrMore,
-	}
-)
+var entityLink = regexp.MustCompile(
+	`(?i)^` + cardinalityPattern + `\s*(--|\.\.|\.-|-\.|to\b|optionally to\b)\s*` + cardinalityPattern)
 
-// entityOrRelation reads "A ||--o{ B : text", 'A["Label"] {' or "A".
+var cardinalities = map[string]entity.Cardinality{
+	"|o": entity.ZeroOrOne, "o|": entity.ZeroOrOne, "one or zero": entity.ZeroOrOne, "zero or one": entity.ZeroOrOne,
+	"||": entity.ExactlyOne, "only one": entity.ExactlyOne, "one": entity.ExactlyOne, "1": entity.ExactlyOne,
+	"}o": entity.ZeroOrMore, "o{": entity.ZeroOrMore, "zero or more": entity.ZeroOrMore, "zero or many": entity.ZeroOrMore,
+	"many": entity.ZeroOrMore, "many(0)": entity.ZeroOrMore, "0+": entity.ZeroOrMore,
+	"}|": entity.OneOrMore, "|{": entity.OneOrMore, "one or more": entity.OneOrMore, "one or many": entity.OneOrMore,
+	"many(1)": entity.OneOrMore, "1+": entity.OneOrMore,
+}
+
+// entityOrRelation reads "A ||--o{ B : text", "A one to zero or more B : text", 'A["Label"] {' or "A".
 func (r *entityReader) entityOrRelation(c *cursor) error {
 	left, err := r.takeEntity(c)
 	if err != nil {
@@ -131,6 +196,8 @@ func (r *entityReader) entityOrRelation(c *cursor) error {
 	switch {
 	case c.done():
 		return nil
+	case strings.HasPrefix(c.rest(), "{") && r.nest.content(left).isSubgraph:
+		return c.unexpected()
 	case c.take("{"):
 		if c.skipSpace(); c.take("}") {
 			return c.expectEnd()
@@ -138,6 +205,7 @@ func (r *entityReader) entityOrRelation(c *cursor) error {
 		if !c.done() {
 			return c.refuse()
 		}
+		r.inAttributes = true
 		r.nest.enter(left, *c)
 		return nil
 	}
@@ -156,10 +224,10 @@ func (r *entityReader) entityOrRelation(c *cursor) error {
 	}
 	relation := entity.Relation{
 		From: r.nest.boxes[left].id, To: r.nest.boxes[right].id,
-		FromCardinality: leftCardinality[m[1]], ToCardinality: rightCardinality[m[3]],
+		FromCardinality: cardinalities[strings.ToLower(m[1])], ToCardinality: cardinalities[strings.ToLower(m[3])],
 		Label: strings.Trim(text, `"`),
 	}
-	if m[2] != "--" {
+	if line := strings.ToLower(m[2]); line != "--" && line != "to" {
 		relation.Kind = entity.NonIdentifying
 	}
 	r.relations = append(r.relations, relation)
@@ -171,8 +239,9 @@ func (r *entityReader) takeEntity(c *cursor) (boxIndex, error) {
 	if err != nil {
 		return 0, err
 	}
+	r.nest.mention(i)
 	if c.take("[") {
-		if r.nest.content(i).Label, err = takeLabel(c, "]"); err != nil {
+		if r.nest.content(i).value.Label, err = takeLabel(c, "]"); err != nil {
 			return 0, err
 		}
 	}

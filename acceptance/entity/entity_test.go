@@ -116,3 +116,46 @@ func TestCardinalityStandsAtItsOwnEntity(t *testing.T) {
 		}
 	}
 }
+
+func TestSubgraphHoldsItsEntitiesAndMeetsRelations(t *testing.T) {
+	for _, direction := range []string{"TB", "LR", "RL", "BT"} {
+		t.Run(direction, func(t *testing.T) {
+			d := parse(t, "erDiagram\n  direction "+direction+"\n  subgraph sales [Sales team]\n    CUSTOMER ||--o{ ORDER : places\n"+
+				"    subgraph stock\n      ITEM\n    end\n  end\n  AUDIT one to many sales : watches\n  ORDER one to 1+ ITEM : lists\n")
+			s := arrange(t, d)
+			sales, stock := box(t, s, "sales").Rect, box(t, s, "stock").Rect
+			for id, want := range map[string][2]bool{
+				"CUSTOMER": {true, false}, "ORDER": {true, false}, "ITEM": {true, true}, "AUDIT": {false, false},
+			} {
+				r := box(t, s, id).Rect
+				if got := [2]bool{within(r, sales), within(r, stock)}; got != want {
+					t.Errorf("%s at %+v is in sales %+v and in stock %+v: %v, want %v", id, r, sales, stock, got, want)
+				}
+			}
+			if !within(stock, sales) {
+				t.Errorf("stock %+v is outside sales %+v", stock, sales)
+			}
+			if _, _, atSales := between(t, s, "AUDIT", "sales"); !onBorder(atSales.at, sales) || atSales.marker != diagram.ZeroOrMoreMarker {
+				t.Errorf("the relation ends at sales with %+v, want zero or more on the border of %+v", atSales, sales)
+			}
+			o := renderAll(t, d)
+			picture, image := strings.Join(o.terminal.Lines, "\n"), string(o.svg.Data)
+			for _, text := range []string{"Sales team", "stock", "CUSTOMER", "ORDER", "ITEM", "AUDIT", "watches", "places", "lists", "1..*"} {
+				if !strings.Contains(picture, text) {
+					t.Errorf("%q is missing in the terminal:\n%s", text, picture)
+				}
+				if text != "1..*" && text != "Sales team" && !strings.Contains(image, text) {
+					t.Errorf("%q is missing in the SVG", text)
+				}
+			}
+			if !strings.Contains(image, "Sales") {
+				t.Error("the title of sales is missing in the SVG")
+			}
+		})
+	}
+}
+
+func within(inner, outer diagram.Rect) bool {
+	return inner.X >= outer.X && inner.Y >= outer.Y &&
+		inner.X+inner.Width <= outer.X+outer.Width && inner.Y+inner.Height <= outer.Y+outer.Height
+}

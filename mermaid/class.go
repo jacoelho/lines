@@ -16,6 +16,7 @@ import (
 type classContent struct {
 	isNamespace bool
 	value       class.Class
+	notes       []class.Note // in a namespace
 }
 
 type classReader struct {
@@ -25,6 +26,7 @@ type classReader struct {
 	nest       nest[classContent]
 	namespaces map[string]boxIndex // apart from the classes, which can have the same IDs
 	relations  []class.Relation
+	notes      []class.Note // in no namespace
 }
 
 var classGrammar = grammar{read: readClasses, section: "class", looks: []string{
@@ -63,13 +65,13 @@ func readClasses(doc document) (diagram.Diagram, error) {
 	classes, namespaces := r.content(r.nest.inside(), topLevel)
 	return class.Diagram{
 		Title: doc.title, Accessible: r.doc.accessible, Direction: r.direction,
-		Classes: classes, Namespaces: namespaces, Relations: r.relations,
+		Classes: classes, Namespaces: namespaces, Relations: r.relations, Notes: r.notes,
 	}, nil
 }
 
 func isWordRune(r rune) bool { return unicode.In(r, unicode.L, unicode.N, unicode.M) || r == '_' }
 
-var refusedClassStatement = regexp.MustCompile(`^(note|click|link|callback)\s`)
+var refusedClassStatement = regexp.MustCompile(`^(click|link|callback)\s`)
 
 func (r *classReader) statement(c *cursor) error {
 	if c.done() {
@@ -103,6 +105,8 @@ func (r *classReader) statement(c *cursor) error {
 		return r.openNamespace(c)
 	case c.takeWord("class"):
 		return r.declare(c)
+	case c.takeWord("note"):
+		return r.note(c)
 	case c.takeWord("classDef"):
 		return r.nest.classes.define(c)
 	case c.takeWord("style"):
@@ -162,7 +166,7 @@ func (r *classReader) openNamespace(c *cursor) error {
 		if err != nil {
 			return err
 		}
-		if r.mode == nested && label != "" {
+		if label != "" {
 			content.value.Label = label
 		}
 	}
@@ -192,6 +196,13 @@ func (r *classReader) declare(c *cursor) error {
 		return err
 	}
 	c.skipSpace()
+	if strings.HasPrefix(c.rest(), "<<") {
+		name, err := readAnnotation(c)
+		if err != nil {
+			return err
+		}
+		r.nest.content(i).value.Annotation = name
+	}
 	if !c.take("{") {
 		return c.expectEnd()
 	}
@@ -246,18 +257,54 @@ func (r *classReader) assignClasses(c *cursor) error {
 }
 
 func (r *classReader) annotate(c *cursor) error {
-	start := *c
-	c.take("<<")
-	name, closed := c.takeUntil(">>")
-	if !closed {
-		return start.unexpected()
+	name, err := readAnnotation(c)
+	if err != nil {
+		return err
 	}
-	c.skipSpace()
 	i, err := r.takeClass(c)
 	if err != nil {
 		return err
 	}
-	r.nest.content(i).value.Annotation = strings.TrimSpace(name)
+	r.nest.content(i).value.Annotation = name
+	return c.expectEnd()
+}
+
+func readAnnotation(c *cursor) (string, error) {
+	start := *c
+	c.take("<<")
+	name, closed := c.takeUntil(">>")
+	if !closed {
+		return "", start.unexpected()
+	}
+	c.skipSpace()
+	return strings.TrimSpace(name), nil
+}
+
+// note reads '"Text"' or 'for A "Text"' after note.
+func (r *classReader) note(c *cursor) error {
+	var n class.Note
+	c.skipSpace()
+	if c.takeWord("for") {
+		i, err := r.takeClass(c)
+		if err != nil {
+			return err
+		}
+		n.Class = r.nest.boxes[i].id
+		c.skipSpace()
+	}
+	text, quoted, err := c.takeQuoted()
+	if err != nil {
+		return err
+	}
+	if !quoted {
+		return c.unexpected()
+	}
+	n.Text = strings.ReplaceAll(text, `\n`, "\n")
+	notes := &r.notes
+	if self := r.nest.current(); self != topLevel {
+		notes = &r.nest.content(self).notes
+	}
+	*notes = append(*notes, n)
 	return c.expectEnd()
 }
 
@@ -366,7 +413,7 @@ func (r *classReader) content(inside map[boxIndex][]boxIndex, parent boxIndex) (
 			classes = append(classes, value)
 			continue
 		}
-		n := class.Namespace{ID: id, Label: content.value.Label}
+		n := class.Namespace{ID: id, Label: content.value.Label, Notes: content.notes}
 		n.Classes, n.Namespaces = r.content(inside, i)
 		namespaces = append(namespaces, n)
 	}
