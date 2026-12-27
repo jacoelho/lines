@@ -137,6 +137,8 @@ When the drawing has a defect, such as an edge that runs through a box, the comm
 | Cynefin framework | `diagram/cynefin` | `cynefin`, `cynefin-beta` |
 | Git graph | `diagram/gitgraph` | `gitGraph` |
 | Wardley map | `diagram/wardley` | `wardley`, `wardley-beta` |
+| Railroad | `diagram/railroad` | `railroad`, `railroad-ebnf`, `railroad-abnf`, `railroad-peg` |
+| Info | `diagram/flowchart` | `info` |
 
 [Kinds of diagrams](docs/diagrams.md) shows a picture of each kind, what it looks like in a terminal, and the settings that change it.
 
