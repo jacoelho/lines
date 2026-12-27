@@ -31,13 +31,18 @@ type classReader struct {
 	relations []class.Relation
 }
 
+var classGrammar = grammar{read: readClasses, section: "class", looks: []string{
+	"titleTopMargin", "diagramPadding", "padding", "dividerMargin", "textHeight", "defaultRenderer", "nodeSpacing", "rankSpacing",
+	"hideEmptyMembersBox",
+}}
+
 func readClasses(doc document) (diagram.Diagram, error) {
 	r := classReader{doc: doc, nest: newNest[classContent](quotedID("`"), "")}
 	if err := doc.afterKind.expectEnd(); err != nil {
 		return nil, err
 	}
-	for i := range doc.body {
-		if err := r.statement(&doc.body[i]); err != nil {
+	for line := r.doc.next(); line != nil; line = r.doc.next() {
+		if err := r.statement(line); err != nil {
 			return nil, err
 		}
 	}
@@ -46,14 +51,14 @@ func readClasses(doc document) (diagram.Diagram, error) {
 	}
 	classes, namespaces := r.content(r.nest.inside(), topLevel)
 	return class.Diagram{
-		Title: doc.title, Direction: r.direction,
+		Title: doc.title, Accessible: r.doc.accessible, Direction: r.direction,
 		Classes: classes, Namespaces: namespaces, Relations: r.relations,
 	}, nil
 }
 
 func isWordRune(r rune) bool { return unicode.In(r, unicode.L, unicode.N, unicode.M) || r == '_' }
 
-var refusedClassStatement = regexp.MustCompile(`^(note|click|link|callback)\s|^acc(Title|Descr)\s*[:{]`)
+var refusedClassStatement = regexp.MustCompile(`^(note|click|link|callback)\s`)
 
 func (r *classReader) statement(c *cursor) error {
 	if c.done() {
@@ -66,6 +71,9 @@ func (r *classReader) statement(c *cursor) error {
 		}
 		r.addMember(self, c.rest())
 		return nil
+	}
+	if found, err := r.doc.readAccessible(c); found {
+		return err
 	}
 	switch {
 	case refusedClassStatement.MatchString(c.rest()):

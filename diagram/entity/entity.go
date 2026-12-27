@@ -14,10 +14,11 @@ import (
 
 // Diagram is an entity-relationship diagram. IDs are unique over entities.
 type Diagram struct {
-	Title     string
-	Direction diagram.Direction
-	Entities  []Entity
-	Relations []Relation
+	Title      string
+	Accessible diagram.Accessible
+	Direction  diagram.Direction
+	Entities   []Entity
+	Relations  []Relation
 }
 
 // Entity is a table with a row for each attribute.
@@ -90,7 +91,7 @@ var signs = map[Cardinality]struct {
 
 // Arrange places the entity diagram for a medium.
 func (d Diagram) Arrange(ctx context.Context, m diagram.Medium, o diagram.Options) (diagram.Scene, error) {
-	f := figure.Figure{Title: d.Title, Direction: d.Direction}
+	f := figure.Figure{Title: d.Title, Accessible: d.Accessible, Direction: d.Direction}
 	for _, e := range d.Entities {
 		content, err := sections(e)
 		if err != nil {

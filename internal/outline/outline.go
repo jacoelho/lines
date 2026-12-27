@@ -170,40 +170,43 @@ func Draw(s diagram.Scene, t *typeface.Typeface) Picture {
 		})
 		return found
 	}
-	var above []Element
+	elements := make([]placedElement, 0, len(s.Boxes)+len(s.Lines))
+	var labelled []placedElement
 	for _, b := range s.Boxes {
 		b.Rect = Place(b.Rect)
 		boxes[b.ID] = b
 		e := Element{ID: b.ID, Marks: append(boxMarks(b), bandMarks(b)...), Texts: takeInside(b)}
-		if b.Shape == diagram.Container || b.Shape == diagram.Bar {
-			p.Elements = append(p.Elements, e)
-		} else {
-			above = append(above, e)
-		}
+		elements = append(elements, placedElement{b.Layer, e})
 	}
-	var labels []Element
 	for _, l := range s.Lines {
 		e := Element{ID: l.ID, Marks: lineMarks(l, boxes)}
-		if l.From == "" && l.To == "" && l.Stroke == diagram.Solid {
-			above = append(above, e)
-			continue
-		}
 		if l.ID != "" {
 			e.Marks = append(e.Marks, covers[l.ID]...)
 			e.Texts = take(l.ID)
 		}
 		if len(e.Texts) > 0 {
-			labels = append(labels, e)
-		} else {
-			p.Elements = append(p.Elements, e)
+			labelled = append(labelled, placedElement{l.Layer, e})
+			continue
+		}
+		elements = append(elements, placedElement{l.Layer, e})
+	}
+	elements = append(elements, labelled...)
+	slices.SortStableFunc(elements, func(a, b placedElement) int { return cmp.Compare(a.layer, b.layer) })
+	p.Elements = slices.Grow(p.Elements, len(elements))
+	for _, e := range elements {
+		p.Elements = append(p.Elements, e.Element)
+	}
+	for _, text := range s.Texts {
+		if rest := take(text.Owner); len(rest) > 0 {
+			p.Elements = append(p.Elements, Element{ID: text.Owner, Texts: rest})
 		}
 	}
-	p.Elements = append(p.Elements, labels...)
-	p.Elements = append(p.Elements, above...)
-	if title := take(""); len(title) > 0 {
-		p.Elements = append(p.Elements, Element{Texts: title})
-	}
 	return p
+}
+
+type placedElement struct {
+	layer int
+	Element
 }
 
 // ground returns the colour behind a rectangle, which is that of the smallest container around it.
@@ -453,7 +456,7 @@ func lineMarks(l diagram.Line, boxes map[string]diagram.Box) []Mark {
 	case diagram.Thick:
 		m.Width = 3.5
 	}
-	if l.From == "" && l.To == "" {
+	if l.Thin {
 		m.Width = 1
 	}
 	return append(append([]Mark{m}, tail...), head...)

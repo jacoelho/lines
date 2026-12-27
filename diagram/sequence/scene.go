@@ -13,6 +13,9 @@ func rect(x across, y down, width across, height down) diagram.Rect {
 
 func point(x across, y down) diagram.Point { return diagram.Point{X: int(x), Y: int(y)} }
 
+// nodeLayer holds the boxes that cover lifelines and messages.
+const nodeLayer = 1
+
 // scene draws from the settled columns, and then moves everything so that it starts at 0.
 func (l *layout) scene() diagram.Scene {
 	var s diagram.Scene
@@ -41,7 +44,7 @@ func (l *layout) scene() diagram.Scene {
 				put(f.wordX, y, f.word, diagram.NameText)
 			} else {
 				dividers = append(dividers, diagram.Line{
-					Points: []diagram.Point{point(f.left, y), point(f.right-across(l.space.cell), y)}, Stroke: diagram.Dashed,
+					Points: []diagram.Point{point(f.left, y), point(f.right-across(l.space.cell), y)}, Stroke: diagram.Dashed, Thin: true,
 				})
 				y += l.space.border
 			}
@@ -65,7 +68,7 @@ func (l *layout) scene() diagram.Scene {
 	}
 	for _, n := range l.notes {
 		r := rect(l.noteX(n), n.y, l.noteWidth(n), n.text.height)
-		b := diagram.Box{ID: id("note"), Shape: diagram.Note, Rect: r}
+		b := diagram.Box{ID: id("note"), Layer: nodeLayer, Shape: diagram.Note, Rect: r}
 		if n.in != noFrame {
 			b.Parent = frameIDs[n.in]
 		}
@@ -109,7 +112,7 @@ func (l *layout) within(b diagram.Box, t block, role diagram.TextRole) diagram.T
 
 func (l *layout) participants(s *diagram.Scene, y down) {
 	for i, p := range l.columns {
-		b := diagram.Box{ID: p.ID, Rect: rect(l.x[i]-l.names[i].width/2, y, l.names[i].width, l.row)}
+		b := diagram.Box{ID: p.ID, Layer: nodeLayer, Rect: rect(l.x[i]-l.names[i].width/2, y, l.names[i].width, l.row)}
 		s.Boxes = append(s.Boxes, b)
 		s.Texts = append(s.Texts, l.within(b, l.names[i], diagram.LabelText))
 	}
@@ -126,7 +129,7 @@ func (l *layout) lifeline(s *diagram.Scene, x across, top, bottom down, headers 
 	slices.SortFunc(hidden, func(a, b diagram.Rect) int { return a.Y - b.Y })
 	add := func(from, to down) {
 		if to -= down(l.space.cell); from < to {
-			s.Lines = append(s.Lines, diagram.Line{Points: []diagram.Point{point(x, from), point(x, to)}, Stroke: diagram.Dashed})
+			s.Lines = append(s.Lines, diagram.Line{Points: []diagram.Point{point(x, from), point(x, to)}, Stroke: diagram.Dashed, Thin: true})
 		}
 	}
 	for _, r := range hidden {

@@ -37,11 +37,11 @@ func TestCharacterComesFromTheFirstFontThatHasIt(t *testing.T) {
 	}
 }
 
-func TestMissingCharacterOfTheTitleIsNamedAsSuch(t *testing.T) {
+func TestMissingCharacterOfTheTitleIsNamedWithTheTitle(t *testing.T) {
 	d := node("n")
 	d.Title = "数"
 	_, err := png.Render(t.Context(), d, png.Options{})
-	if want := "title: no font has '数'"; err == nil || err.Error() != want {
+	if want := `no font has '数' in "数"`; err == nil || err.Error() != want {
 		t.Errorf("got error %v, want %s", err, want)
 	}
 }

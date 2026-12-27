@@ -12,10 +12,7 @@ import (
 
 func readFlowchart(t *testing.T, text string) flowchart.Diagram {
 	t.Helper()
-	d, err := mermaid.Parse(text, mermaid.Options{})
-	if err != nil {
-		t.Fatalf("Parse failed: %v\n%s", err, text)
-	}
+	d := parse(t, text)
 	f, ok := d.(flowchart.Diagram)
 	if !ok {
 		t.Fatalf("Parse returned %T, want flowchart.Diagram", d)

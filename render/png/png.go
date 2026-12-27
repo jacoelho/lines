@@ -123,7 +123,7 @@ func Draw(ctx context.Context, d diagram.Diagram, o Options) (Drawing, error) {
 	for _, e := range picture.Elements {
 		for _, line := range e.Texts {
 			if r, missing := face.Missing(line.Text); missing {
-				return Drawing{}, &GlyphError{e.ID, r}
+				return Drawing{}, &GlyphError{ID: e.ID, Text: line.Text, Rune: r}
 			}
 		}
 	}
@@ -228,15 +228,16 @@ func (c *canvas) text(line outline.Line) {
 	}
 }
 
-// GlyphError reports a character that no font has. ID is empty for the title.
+// GlyphError reports a character that no font has, in one line of text. ID is empty for a text of the whole drawing, such
+// as the title.
 type GlyphError struct {
-	ID   string
-	Rune rune
+	ID, Text string
+	Rune     rune
 }
 
 func (e *GlyphError) Error() string {
 	if e.ID == "" {
-		return fmt.Sprintf("title: no font has %q", e.Rune)
+		return fmt.Sprintf("no font has %q in %q", e.Rune, e.Text)
 	}
-	return fmt.Sprintf("%q: no font has %q", e.ID, e.Rune)
+	return fmt.Sprintf("%q: no font has %q in %q", e.ID, e.Rune, e.Text)
 }

@@ -147,7 +147,7 @@ Each output arranges the diagram again for its own text sizes. A terminal drawin
 
 ## Know the limits
 
-- **Mermaid syntax:** `mermaid.Parse` refuses text that it does not support. The error is a `*mermaid.Error` with the line, the column and the statement.
+- **Mermaid syntax:** `mermaid.Parse` refuses text that it does not support. The error is a `*mermaid.Error` with the line, the column and the statement. Settings that change only how Mermaid draws, such as `theme`, `look`, `layout` and the spacing of a kind, are read and have no effect. So are the settings of another kind of diagram.
 - **Large graphs:** time depends on the graph's structure and layout direction. Many edges that end at one node can take much longer than a sparse graph with the same number of nodes. See the [performance investigation](docs/performance/README.md) for measured workloads and reference comparisons. The context passed to `Render` can stop the work. A drawing that would need too much memory, such as a chain of thousands of nodes, is refused with a `*diagram.LimitError`, which names the quantity, the amount and the limit.
 - **Fonts:** Chinese, Japanese and Korean text in a PNG needs a font in `Options.Fonts`. Without one, `png.Render` and `png.Draw` return a `*png.GlyphError`.
 - **Layout:** some drawings keep a defect, such as an edge that runs through a box. The output then returns a `*diagram.DefectsError`, which lists each one, together with the complete drawing. Your program decides whether to use that drawing.

@@ -1,0 +1,56 @@
+package mermaid
+
+import (
+	"regexp"
+	"strings"
+)
+
+var (
+	accessibleTitle       = regexp.MustCompile(`^accTitle\s*:\s*`)
+	accessibleDescription = regexp.MustCompile(`^accDescr\s*:\s*`)
+	accessibleBlock       = regexp.MustCompile(`^accDescr\s*\{\s*`)
+)
+
+// statements cuts a line at its semicolons, and reads accTitle or accDescr, which reach to the end of the line.
+func (d *document) statements(line *cursor, n nesting) ([]cursor, error) {
+	parts := line.split(n)
+	for i, rest := range parts {
+		rest.end = line.end
+		if found, err := d.readAccessible(&rest); found {
+			return parts[:i], err
+		}
+	}
+	return parts, nil
+}
+
+// readAccessible reads accTitle and accDescr, which every kind has where a statement can start. A description between
+// braces takes the lines up to the closing brace.
+func (d *document) readAccessible(line *cursor) (found bool, err error) {
+	if !strings.HasPrefix(line.rest(), "acc") { // most statements, without the cost of the patterns
+		return false, nil
+	}
+	at := line.at
+	switch {
+	case line.takeMatch(accessibleTitle) != nil:
+		d.accessible.Title = label(line.rest())
+		return true, nil
+	case line.takeMatch(accessibleDescription) != nil:
+		d.accessible.Description = label(line.rest())
+		return true, nil
+	case line.takeMatch(accessibleBlock) == nil:
+		return false, nil
+	}
+	open := *line
+	open.at = at
+	var lines []string
+	for ; line != nil; line = d.next() {
+		text, closed := line.takeUntil("}")
+		lines = append(lines, strings.TrimSpace(text))
+		if closed {
+			d.accessible.Description = label(strings.TrimSpace(strings.Join(lines, "\n")))
+			line.take(";")
+			return true, line.expectEnd()
+		}
+	}
+	return true, open.unexpected()
+}

@@ -26,6 +26,7 @@ func (d Diagram) Arrange(ctx context.Context, m diagram.Medium, o diagram.Option
 	if err != nil {
 		return diagram.Scene{}, err
 	}
+	s.Accessible = d.Accessible
 	lettering.AddTitle(&s, d.Title, m)
 	return s, nil
 }

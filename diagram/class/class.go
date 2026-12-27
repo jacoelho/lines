@@ -14,6 +14,7 @@ import (
 // Diagram is a class diagram. IDs are unique over classes and namespaces.
 type Diagram struct {
 	Title      string
+	Accessible diagram.Accessible
 	Direction  diagram.Direction
 	Classes    []Class
 	Namespaces []Namespace
@@ -84,7 +85,7 @@ var looks = map[Kind]look{
 
 // Arrange places the class diagram for a medium.
 func (d Diagram) Arrange(ctx context.Context, m diagram.Medium, o diagram.Options) (diagram.Scene, error) {
-	f := figure.Figure{Title: d.Title, Direction: d.Direction}
+	f := figure.Figure{Title: d.Title, Accessible: d.Accessible, Direction: d.Direction}
 	addContent(&f, graph.NoItem, d.Classes, d.Namespaces)
 	for _, r := range d.Relations {
 		look, err := validate.Lookup(looks, r.Kind, validate.EdgeName(r.ID, r.From, r.To))

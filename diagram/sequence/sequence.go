@@ -1,9 +1,12 @@
 // Package sequence describes sequence diagrams: participants side by side and what they exchange in time order.
 package sequence
 
+import "github.com/jacoelho/lines/diagram"
+
 // Diagram lists its steps in time order. A participant that is only used in a step is added when first used.
 type Diagram struct {
 	Title        string
+	Accessible   diagram.Accessible
 	Numbering    Numbering
 	Rows         Rows
 	Participants []Participant
