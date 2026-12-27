@@ -7,7 +7,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
 )
 
 // save writes a file that only its owner can read, or replaces one and keeps its permissions. A device, a named
@@ -54,7 +53,8 @@ func writeThrough(ctx context.Context, path string, data []byte) error {
 // namesDescriptor reports whether path stands for an open descriptor, whatever file that descriptor writes to.
 func namesDescriptor(path string) bool {
 	path = filepath.Clean(path)
-	return path == "/dev/stdout" || path == "/dev/stderr" || strings.HasPrefix(path, "/dev/fd/")
+	directory := filepath.Dir(path)
+	return path == "/dev/stdout" || path == "/dev/stderr" || directory == "/dev/fd" || directory == "/proc/self/fd"
 }
 
 // replace puts a complete file at path, or leaves what is there. The file gets the owner, group and permissions of

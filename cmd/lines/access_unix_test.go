@@ -64,23 +64,30 @@ func TestReplacedFileKeepsItsMode(t *testing.T) {
 }
 
 func TestNameOfADescriptorWritesToItsFile(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "redirected.svg")
-	redirected, err := os.Create(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer redirected.Close()
-	if code, stderr := drawTo(t, fmt.Sprintf("/dev/fd/%d", redirected.Fd())); code != 0 {
-		t.Fatalf("exit status %d: %s", code, stderr)
-	}
-	checkImage(t, "svg", readFile(t, path))
-	open, openErr := redirected.Stat()
-	named, err := os.Stat(path)
-	if openErr != nil || err != nil {
-		t.Fatal(openErr, err)
-	}
-	if !os.SameFile(open, named) {
-		t.Error("the descriptor no longer writes to the file")
+	for _, directory := range []string{"/dev/fd", "/proc/self/fd"} {
+		t.Run(directory, func(t *testing.T) {
+			if _, err := os.Stat(directory); err != nil {
+				t.Skip(err)
+			}
+			path := filepath.Join(t.TempDir(), "redirected.svg")
+			redirected, err := os.Create(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer redirected.Close()
+			if code, stderr := drawTo(t, fmt.Sprintf("%s/%d", directory, redirected.Fd())); code != 0 {
+				t.Fatalf("exit status %d: %s", code, stderr)
+			}
+			checkImage(t, "svg", readFile(t, path))
+			open, openErr := redirected.Stat()
+			named, err := os.Stat(path)
+			if openErr != nil || err != nil {
+				t.Fatal(openErr, err)
+			}
+			if !os.SameFile(open, named) {
+				t.Error("the descriptor no longer writes to the file")
+			}
+		})
 	}
 }
 
