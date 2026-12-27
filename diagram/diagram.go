@@ -48,10 +48,10 @@ const (
 	Written                      // as text beside the end
 )
 
-// Scene is a finished arrangement. Every element carries the ID it had in the diagram. An element covers those of a
-// lower layer. In one layer lines cover boxes, and a line with a text covers the lines without one. In a terminal,
-// texts and line ends are above everything, a line leaves the signs of a bar or a dot visible, and two lines on one cell
-// join. In an image, a text outside its box is above everything.
+// Scene is a finished arrangement. Every element carries the ID it had in the diagram, except a class namespace with
+// the ID of a class. An element covers those of a lower layer. In one layer lines cover boxes, and a line with a text
+// covers the lines without one. In a terminal, texts and line ends are above everything, a line leaves the signs of a
+// bar or a dot visible, and two lines on one cell join. In an image, a text outside its box is above everything.
 type Scene struct {
 	Size       Size
 	Accessible Accessible
@@ -67,8 +67,8 @@ type Scene struct {
 type Accessible struct{ Title, Description string }
 
 // Nodes returns the rectangle of each box by ID, containers included. A participant of a sequence diagram can have
-// two boxes with one ID, and the first is the upper one. The frames, notes and bars of a sequence diagram have IDs
-// that the arrangement makes, such as "note 1".
+// two boxes with one ID, and the first is the upper one. The frames, their tabs, the notes and the bars of a sequence
+// diagram have IDs that the arrangement makes, such as "note 1".
 func (s Scene) Nodes() map[string]Rect {
 	found := make(map[string]Rect, len(s.Boxes))
 	for _, b := range s.Boxes {
@@ -113,7 +113,7 @@ type Line struct {
 	Layer    int
 	Points   []Point // from the border of From to the border of To
 	Stroke   Stroke
-	Thin     bool   // as a line that divides a box or marks a position
+	Role     LineRole
 	Tail     Marker // at From
 	Head     Marker // at To
 	Style    Style
@@ -161,6 +161,7 @@ const (
 	Layers                          // that edges pass between their ends
 	GridSquares                     // of the grid that edges run on
 	Cells                           // of a terminal drawing
+	Levels                          // of namespaces inside each other
 )
 
 func (q Quantity) String() string {
@@ -177,6 +178,8 @@ func (q Quantity) String() string {
 		return "grid squares"
 	case Cells:
 		return "terminal cells"
+	case Levels:
+		return "levels of namespaces"
 	}
 	return fmt.Sprintf("Quantity(%d)", int(q))
 }
@@ -280,10 +283,22 @@ const (
 	Hexagon
 	Parallelogram
 	Container
-	Bar      // fork, join, activation
-	StartDot // filled circle
-	EndDot   // ringed circle
-	Note     // remark
+	Bar        // fork, join
+	StartDot   // filled circle
+	EndDot     // ringed circle
+	Note       // remark
+	Tab        // behind the word of a frame, in its corner
+	Activation // time in which a participant is active, on its lifeline
+)
+
+// LineRole says what a line is for, which sets its width and colour.
+type LineRole int
+
+// The roles of a line.
+const (
+	EdgeLine    LineRole = iota
+	DividerLine          // between the parts of a node
+	GuideLine            // lifeline, or between the parts of a container
 )
 
 // Stroke is the pattern of a line.
@@ -324,8 +339,10 @@ const (
 	TitleText
 	EdgeText
 	MemberText
-	NameText  // name of a class
-	MutedText // what is less important than the names beside it
+	NameText    // name of a class
+	MutedText   // what is less important than the names beside it
+	MessageText // of a line in a sequence diagram
+	NumberText  // of a message
 )
 
 // DefectKind says what makes a place hard to read.

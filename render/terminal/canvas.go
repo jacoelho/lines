@@ -226,7 +226,7 @@ func (c *canvas) box(b diagram.Box) {
 		}
 		c.at(middle).text = sign
 		return
-	case diagram.Bar:
+	case diagram.Bar, diagram.Activation:
 		for y := r.Y; y < r.Y+r.Height; y++ {
 			for x := r.X; x < r.X+r.Width; x++ {
 				sign := "#"

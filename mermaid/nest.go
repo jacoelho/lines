@@ -50,15 +50,15 @@ func newNest[T any](takeID func(*cursor) string, adding string) nest[T] {
 func (n *nest[T]) find(id string) boxIndex {
 	i, known := n.byID[id]
 	if !known {
-		i = n.unnamed()
-		n.boxes[i].id = id
+		i = n.add(id)
 		n.byID[id] = i
 	}
 	return i
 }
 
-func (n *nest[T]) unnamed() boxIndex {
-	n.boxes = append(n.boxes, box[T]{parent: topLevel})
+// add appends a box without making its ID known to find.
+func (n *nest[T]) add(id string) boxIndex {
+	n.boxes = append(n.boxes, box[T]{id: id, parent: topLevel})
 	return boxIndex(len(n.boxes) - 1)
 }
 

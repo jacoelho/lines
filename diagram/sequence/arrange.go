@@ -70,6 +70,15 @@ type block struct {
 	height down
 }
 
+func (b block) text(owner string, x across, y down, role diagram.TextRole) diagram.Text {
+	return diagram.Text{Owner: owner, Lines: b.lines, Role: role, Rect: rect(x, y, b.width, b.height)}
+}
+
+type extent struct {
+	width  across
+	height down
+}
+
 type frameIndex int
 
 const noFrame frameIndex = -1
@@ -78,8 +87,10 @@ type (
 	message struct {
 		id          string
 		from, to    columnIndex
+		number      block
 		text        block
-		textY       down
+		label       extent // of the number and the text beside it
+		labelY      down
 		first, last down // of the line, which differ for a loop
 		stroke      diagram.Stroke
 		head        diagram.Marker
@@ -105,6 +116,7 @@ type (
 		parent      frameIndex
 		word        block
 		wordX       across
+		tabRight    across
 		kind        FrameKind
 		sections    []section
 		top, bottom down
@@ -160,10 +172,12 @@ func (l *layout) block(text string, role diagram.TextRole) block {
 		return block{}
 	}
 	width := func(s string) int { return l.m.Measure(s, role).Width }
-	b := block{lines: lettering.Wrap(text, l.limit, width)}
-	size := lettering.Measure(l.m, b.lines, role)
-	b.width, b.height = across(size.Width), down(size.Height)
-	return b
+	return l.measured(lettering.Wrap(text, l.limit, width), role)
+}
+
+func (l *layout) measured(lines []string, role diagram.TextRole) block {
+	size := lettering.Measure(l.m, lines, role)
+	return block{lines: lines, width: across(size.Width), height: down(size.Height)}
 }
 
 func (l *layout) boxed(b block) block {
@@ -226,25 +240,30 @@ var (
 
 func (l *layout) message(s Message, in frameIndex) {
 	l.advance()
-	text := s.Text
-	if l.d.Numbering == Numbered {
-		text = strconv.Itoa(len(l.messages)+1) + " " + text
-	}
 	m := message{
-		id: l.messageIDs[len(l.messages)], from: l.byID[s.From], to: l.byID[s.To], text: l.block(text, diagram.EdgeText),
+		id: l.messageIDs[len(l.messages)], from: l.byID[s.From], to: l.byID[s.To], text: l.block(s.Text, diagram.MessageText),
 		stroke: strokes[s.Line], head: heads[s.Head], in: in,
+	}
+	m.label = extent{m.text.width, m.text.height}
+	if l.d.Numbering == Numbered {
+		number := strconv.Itoa(len(l.messages) + 1)
+		if len(m.text.lines) > 0 {
+			number += " " // the space of the number covers a lifeline between it and the text
+		}
+		m.number = l.measured([]string{number}, diagram.NumberText)
+		m.label = extent{m.number.width + m.text.width, max(m.number.height, m.text.height)}
 	}
 	thick := down(l.space.cell)
 	if m.from == m.to {
-		high := max(m.text.height, l.space.loopDepth+thick)
+		high := max(m.label.height, l.space.loopDepth+thick)
 		m.first = l.y + (high-l.space.loopDepth-thick)/2
 		m.last = m.first + l.space.loopDepth
-		m.textY = l.y + (high-m.text.height)/2
+		m.labelY = l.y + (high-m.label.height)/2
 		l.y += high
 	} else {
-		m.textY = l.y
-		m.first = l.y + m.text.height
-		if m.text.height > 0 {
+		m.labelY = l.y
+		m.first = l.y + m.label.height
+		if m.label.height > 0 {
 			m.first += l.space.underText
 		}
 		m.last = m.first
@@ -303,7 +322,7 @@ func (l *layout) frame(s Frame, in frameIndex) error {
 	l.advance()
 	self := frameIndex(len(l.frames))
 	l.frames = append(l.frames, frame{parent: in, kind: s.Kind, top: l.y, word: l.block(frameWords[s.Kind], diagram.NameText)})
-	l.y += l.space.border
+	l.y += l.space.tabAbove
 	for i, part := range s.Sections {
 		text := part.Label
 		if text != "" {
@@ -312,7 +331,7 @@ func (l *layout) frame(s Frame, in frameIndex) error {
 		sec := section{label: l.block(text, diagram.LabelText), y: l.y}
 		height := sec.label.height
 		if i == 0 {
-			height = max(height, l.frames[self].word.height)
+			height = max(height, l.frames[self].word.height) + l.space.tabUnder
 		} else {
 			l.y += l.space.row - down(l.space.cell)
 			sec.y = l.y

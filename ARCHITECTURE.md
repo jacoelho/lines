@@ -77,7 +77,7 @@ lines/
 
 ## Main types
 
-`diagram.Diagram` is the interface between kinds and outputs: `Arrange(ctx, Medium, Options) (Scene, error)`. A `Medium` holds a text measuring function, gaps, padding, the room that line ends need, where the outline of a shape leaves its rectangle, and a maximum width, all in whole units. A `Scene` holds placed boxes, lines and texts, each with the ID it had in the input, and the defects that remain.
+`diagram.Diagram` is the interface between kinds and outputs: `Arrange(ctx, Medium, Options) (Scene, error)`. A `Medium` holds a text measuring function, gaps, padding, the room that line ends need, where the outline of a shape leaves its rectangle, and a maximum width, all in whole units. A `Scene` holds placed boxes, lines and texts, each with the ID it had in the input (a namespace with the ID of a class gets another), and the defects that remain.
 
 A kind gives each box and line a layer, and an output draws the layers from the lowest to the highest. The kind knows whether a line runs behind a box, as an edge does, or in front of it, as the divider of a table does. An output knows only the shapes. Within one layer its order is fixed: boxes, lines, and then lines with a text.
 
@@ -166,7 +166,7 @@ Full-width distances are separate from packed predecessor and generation metadat
 - **Whole numbers in layout.** Positions, sizes and scores are integers. Go may fuse floating-point operations on some processors, which would let one seed win on arm64 and another on amd64. PNG bytes are not promised to be equal, because the rasteriser in `golang.org/x/image` uses floating point.
 - **Values, not shared state.** Diagrams and scenes are plain data and are not changed after they are built. Only one seed attempt ever changes a layout graph.
 - **Order is explicit.** No decision depends on map iteration or on which goroutine ends first.
-- **Work is bounded.** Input size, number of seeds, layers that edges pass, grid squares, terminal cells, placement steps and routing steps have limits. Above a limit on size, the result is a `*diagram.LimitError`. At most one goroutine runs per seed, also while layers are tried, and none outlives the call. Cancellation is checked inside placement and routing loops.
+- **Work is bounded.** Input size, levels of namespaces, number of seeds, layers that edges pass, grid squares, terminal cells, placement steps and routing steps have limits. Above a limit on size, the result is a `*diagram.LimitError`. At most one goroutine runs per seed, also while layers are tried, and none outlives the call. Cancellation is checked inside placement and routing loops.
 - **Errors name their place.** Reading errors carry line and column; validation errors carry the ID. A limit has no place, so its error carries the quantity, the amount and the limit. Text that `mermaid.Parse` accepts is never an invalid diagram.
 - **Defects are an error beside a complete drawing.** `Arrange` lists them in the scene as data. An output returns them as a `*diagram.DefectsError` together with the drawing, and never together with a failure. The caller must then decide whether to use the drawing. A list in the result was rejected, because a program that does not read it gets no sign of a defect.
 - **A theme that cannot be used is an error beside a complete diagram.** Colours do not change what a diagram says, so a mistake in one does not stop the drawing. `mermaid.Parse` returns the diagram with a `*mermaid.IgnoredError`, for the same reason as with defects. Refusing the text was rejected, because Mermaid accepts more colours than this library, such as transparent ones.
@@ -207,6 +207,8 @@ A seeded search is only as good as its score. Its weights have not been checked 
 | Tables of the distance from each row and column to the target box | The search is only [slightly faster with them](docs/performance/ROUND2.md#precompute-the-same-rectangle-estimate-by-axis), which does not justify the extra router state |
 | Boxes sized for their edges before placement | Boxes grow where no bend goes away |
 | Routing every edge again for each improvement tried | The same drawings take several times as long |
+| The parent or the whole always first in a class diagram | A diagram that names its classes in another order is turned around |
+| An error for a class and a namespace with one ID | Relations join classes only, so the ID is clear, and Mermaid draws both |
 | Layers whenever a diagram names no direction | A hub with many neighbours, or a mesh, is smaller and easier to follow when placed freely |
 | A layered drawing chosen by the weighted sum alone | It replaces a free drawing without taking out a bend |
 | Improving the drawing of every seed before the choice | It costs more, and another seed can win with more bends |

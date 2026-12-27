@@ -43,7 +43,7 @@ func readStates(doc document) (diagram.Diagram, error) {
 	if err := doc.afterKind.expectEnd(); err != nil {
 		return nil, err
 	}
-	root := r.nest.unnamed()
+	root := r.nest.add("")
 	r.nest.enter(root, doc.afterKind)
 	for line := r.doc.next(); line != nil; line = r.doc.next() {
 		if err := r.statement(line); err != nil {
@@ -119,7 +119,7 @@ func (r *stateReader) statement(c *cursor) error {
 }
 
 func (r *stateReader) addRegion(self boxIndex) boxIndex {
-	region := r.nest.unnamed()
+	region := r.nest.add("")
 	r.nest.boxes[region].parent = self
 	content := r.nest.content(self)
 	content.regions = append(content.regions, region)

@@ -162,9 +162,6 @@ func (pl *placer) sortLinks() {
 			}
 		}
 		group := pl.group(items[a].Parent)
-		if l.Flow == graph.Upstream {
-			a, b = b, a
-		}
 		pl.inner[group] = append(pl.inner[group], link{a, b, id})
 	}
 }

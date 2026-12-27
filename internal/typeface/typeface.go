@@ -32,12 +32,14 @@ const (
 )
 
 var styles = map[diagram.TextRole]Style{
-	diagram.LabelText:  {Size: 14, Line: 20},
-	diagram.TitleText:  {Size: 20, Line: 28},
-	diagram.EdgeText:   {Size: 12, Line: 16},
-	diagram.MemberText: {Size: 13, Line: 18},
-	diagram.NameText:   {Size: 14, Line: 20, Weight: Bold},
-	diagram.MutedText:  {Size: 13, Line: 18},
+	diagram.LabelText:   {Size: 14, Line: 20},
+	diagram.TitleText:   {Size: 20, Line: 28},
+	diagram.EdgeText:    {Size: 12, Line: 16},
+	diagram.MemberText:  {Size: 13, Line: 18},
+	diagram.MessageText: {Size: 13, Line: 18},
+	diagram.NumberText:  {Size: 13, Line: 18, Weight: Bold},
+	diagram.NameText:    {Size: 14, Line: 20, Weight: Bold},
+	diagram.MutedText:   {Size: 13, Line: 18},
 }
 
 // StyleOf returns the look of texts with a role.

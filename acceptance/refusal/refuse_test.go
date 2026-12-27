@@ -155,6 +155,26 @@ func TestSizeLimits(t *testing.T) {
 	checkLimit(t, everyPair(100, 100), diagram.LimitError{Quantity: diagram.Edges, Got: 5_001, Max: 5_000})
 }
 
+func TestNamespaceLevelsAreLimited(t *testing.T) {
+	levels := func(count int) string {
+		return "classDiagram\n  namespace " + strings.Repeat("a.", count-1) + "a {\n    class C\n  }\n"
+	}
+	if _, err := mermaid.Parse(levels(100), mermaid.Options{}); err != nil {
+		t.Errorf("100 levels: got error %v, want none", err)
+	}
+	checkLimit(t, levels(101), diagram.LimitError{Quantity: diagram.Levels, Got: 101, Max: 100})
+
+	beside := "---\nconfig:\n  class:\n    hierarchicalNamespaces: false\n---\n"
+	if _, err := mermaid.Parse(beside+levels(101), mermaid.Options{}); err != nil {
+		t.Errorf("one namespace beside no other: %v", err)
+	}
+	open := func(count int) string {
+		return beside + "classDiagram\n" + strings.Repeat("  namespace a {\n", count) + "  class C\n" + strings.Repeat("  }\n", count)
+	}
+	checkLimit(t, open(101), diagram.LimitError{Quantity: diagram.Levels, Got: 101, Max: 100})
+	checkLimit(t, "classDiagram\n"+strings.Repeat("namespace a {\n", 102), diagram.LimitError{Quantity: diagram.Levels, Got: 101, Max: 100})
+}
+
 func checkLimit(t *testing.T, text string, want diagram.LimitError) {
 	t.Helper()
 	d, err := mermaid.Parse(text, mermaid.Options{})

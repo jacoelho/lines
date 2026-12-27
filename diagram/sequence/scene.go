@@ -13,8 +13,11 @@ func rect(x across, y down, width across, height down) diagram.Rect {
 
 func point(x across, y down) diagram.Point { return diagram.Point{X: int(x), Y: int(y)} }
 
-// nodeLayer holds the boxes that cover lifelines and messages.
-const nodeLayer = 1
+// The layers above the frames and lifelines.
+const (
+	messageLayer = iota + 1 // and activations, which messages cross, over the tabs of frames
+	nodeLayer
+)
 
 // scene draws from the settled columns, and then moves everything so that it starts at 0.
 func (l *layout) scene() diagram.Scene {
@@ -34,17 +37,24 @@ func (l *layout) scene() diagram.Scene {
 			if len(t.lines) == 0 {
 				return
 			}
-			r := rect(x, y, t.width, t.height)
-			s.Texts = append(s.Texts, diagram.Text{Owner: b.ID, Lines: t.lines, Rect: r, Role: role})
-			headers = append(headers, r)
+			s.Texts = append(s.Texts, t.text(b.ID, x, y, role))
+			headers = append(headers, rect(x, y, t.width, t.height))
+		}
+		if l.space.tab > 0 {
+			tab := diagram.Box{
+				ID: id(b.ID + " word"), Parent: b.ID, Layer: messageLayer, Shape: diagram.Tab,
+				Rect: rect(f.left, f.top, f.tabRight-f.left, f.word.height+l.space.tabAbove+l.space.tabUnder),
+			}
+			s.Boxes = append(s.Boxes, tab)
+			s.Texts = append(s.Texts, f.word.text(tab.ID, f.wordX, f.sections[0].y, diagram.NameText))
+		} else {
+			put(f.wordX, f.sections[0].y, f.word, diagram.NameText)
 		}
 		for k, part := range f.sections {
 			y := part.y
-			if k == 0 {
-				put(f.wordX, y, f.word, diagram.NameText)
-			} else {
+			if k > 0 {
 				dividers = append(dividers, diagram.Line{
-					Points: []diagram.Point{point(f.left, y), point(f.right-across(l.space.cell), y)}, Stroke: diagram.Dashed, Thin: true,
+					Points: []diagram.Point{point(f.left, y), point(f.right-across(l.space.cell), y)}, Stroke: diagram.Dashed, Role: diagram.GuideLine,
 				})
 				y += l.space.border
 			}
@@ -57,7 +67,7 @@ func (l *layout) scene() diagram.Scene {
 		l.lifeline(&s, l.x[c], l.row, bottom, headers)
 		for _, b := range l.bars[c] {
 			s.Boxes = append(s.Boxes, diagram.Box{
-				ID: id(l.columns[c].ID + " active"), Shape: diagram.Bar,
+				ID: id(l.columns[c].ID + " active"), Layer: messageLayer, Shape: diagram.Activation,
 				Rect: rect(l.barX(columnIndex(c), b), b.top, l.space.barWidth, b.bottom-b.top),
 			})
 		}
@@ -118,7 +128,7 @@ func (l *layout) participants(s *diagram.Scene, y down) {
 	}
 }
 
-// lifeline draws a dashed line that leaves out the texts of frames.
+// lifeline draws a line that leaves out the texts of frames.
 func (l *layout) lifeline(s *diagram.Scene, x across, top, bottom down, headers []diagram.Rect) {
 	var hidden []diagram.Rect
 	for _, r := range headers {
@@ -129,7 +139,7 @@ func (l *layout) lifeline(s *diagram.Scene, x across, top, bottom down, headers 
 	slices.SortFunc(hidden, func(a, b diagram.Rect) int { return a.Y - b.Y })
 	add := func(from, to down) {
 		if to -= down(l.space.cell); from < to {
-			s.Lines = append(s.Lines, diagram.Line{Points: []diagram.Point{point(x, from), point(x, to)}, Stroke: diagram.Dashed, Thin: true})
+			s.Lines = append(s.Lines, diagram.Line{Points: []diagram.Point{point(x, from), point(x, to)}, Role: diagram.GuideLine})
 		}
 	}
 	for _, r := range hidden {
@@ -140,14 +150,14 @@ func (l *layout) lifeline(s *diagram.Scene, x across, top, bottom down, headers 
 }
 
 func (l *layout) drawMessage(s *diagram.Scene, m message) {
-	line := diagram.Line{ID: m.id, From: l.columns[m.from].ID, To: l.columns[m.to].ID, Stroke: m.stroke, Head: m.head}
-	var textX across
+	line := diagram.Line{ID: m.id, Layer: messageLayer, From: l.columns[m.from].ID, To: l.columns[m.to].ID, Stroke: m.stroke, Head: m.head}
+	var x across
 	if m.from == m.to {
 		first, last := l.edge(m.from, m.first, rightwards), l.edge(m.to, m.last, rightwards)
 		from := max(first, last)
 		far := from + l.space.loop
 		line.Points = []diagram.Point{point(first, m.first), point(far, m.first), point(far, m.last), point(last, m.last)}
-		textX = l.loopText(from)
+		x = l.loopText(from)
 	} else {
 		start, end := rightwards, leftwards
 		if m.from > m.to {
@@ -155,13 +165,14 @@ func (l *layout) drawMessage(s *diagram.Scene, m message) {
 		}
 		a, b := l.edge(m.from, m.first, start), l.edge(m.to, m.last, end)
 		line.Points = []diagram.Point{point(a, m.first), point(b, m.last)}
-		textX = min(a, b) + (max(a, b)-min(a, b)+across(l.space.cell)-m.text.width)/2
+		x = min(a, b) + (max(a, b)-min(a, b)+across(l.space.cell)-m.label.width)/2
 	}
 	s.Lines = append(s.Lines, line)
+	if len(m.number.lines) > 0 {
+		s.Texts = append(s.Texts, m.number.text(m.id, x, m.labelY, diagram.NumberText))
+	}
 	if len(m.text.lines) > 0 {
-		s.Texts = append(s.Texts, diagram.Text{
-			Owner: m.id, Lines: m.text.lines, Rect: rect(textX, m.textY, m.text.width, m.text.height), Role: diagram.EdgeText,
-		})
+		s.Texts = append(s.Texts, m.text.text(m.id, x+m.label.width-m.text.width, m.labelY, diagram.MessageText))
 	}
 }
 

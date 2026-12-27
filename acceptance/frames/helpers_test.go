@@ -43,6 +43,24 @@ func arrange(t *testing.T, d diagram.Diagram) diagram.Scene {
 	if err != nil {
 		t.Fatalf("Arrange failed: %v", err)
 	}
+	return wordsInFrames(s)
+}
+
+// wordsInFrames gives the word on each tab to the frame that holds the tab.
+func wordsInFrames(s diagram.Scene) diagram.Scene {
+	frames := map[string]string{}
+	s.Boxes = slices.DeleteFunc(slices.Clone(s.Boxes), func(b diagram.Box) bool {
+		if b.Shape == diagram.Tab {
+			frames[b.ID] = b.Parent
+		}
+		return b.Shape == diagram.Tab
+	})
+	s.Texts = slices.Clone(s.Texts)
+	for i, text := range s.Texts {
+		if frame, onTab := frames[text.Owner]; onTab {
+			s.Texts[i].Owner = frame
+		}
+	}
 	return s
 }
 

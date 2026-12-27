@@ -2,9 +2,9 @@
 
 This command fingerprints complete returned `svg.Image` and `terminal.Drawing` values, their output data, dimensions, defects and errors. Terminal node rectangles and row boundaries are included. A successful render alone is insufficient: the comparator requires every record and field to match the baseline.
 
-The original `-large` corpus contains 59 records. `-expanded -large` adds 130 records, for 189 in total:
+The original `-large` corpus contains 59 records. `-expanded -large` adds 132 records, for 191 in total:
 
-- All 22 gallery diagrams in SVG and terminal formats, including class/entity tables, state bars and dots, notes, shapes and markers.
+- All 23 gallery diagrams in SVG and terminal formats, including class/entity tables, state bars and dots, notes, shapes and markers.
 - Generated shape/cycle graphs in free, down, up, right and left directions.
 - Three levels of nested containers with their own directions, cross-container edges, edges to and from ancestors, and a terminal width of 48.
 - Fifteen small deterministic generated graphs with varying shapes, loops, parallel edges, labels and directions.
@@ -27,7 +27,7 @@ GOMAXPROCS=1 go run docs/performance/snapshot/main.go -expanded -large > snapsho
 Compare the two files using the included standard-library-only Python script:
 
 ```sh
-python3 docs/performance/snapshot/compare.py before-expanded.json after-expanded.json --expect 189
+python3 docs/performance/snapshot/compare.py before-expanded.json after-expanded.json --expect 191
 ```
 
 The comparator exits nonzero for a missing case, duplicate case, changed field, mismatched expected count, invalid JSON or empty snapshot. Its success output distinguishes successful renders from expected errors. It does not disregard defects, dimensions or node metadata when visible output matches.
@@ -38,7 +38,7 @@ For a mismatch, use `-filter` and `-raw` to capture complete JSON for just that 
 go run docs/performance/snapshot/main.go -expanded -filter expanded/nested/up -raw > detail.json
 ```
 
-`-formats svg` or `-formats terminal` narrows the output. Font cases are SVG-only; terminal mode cases are terminal-only. The `--expect 189` count applies only to the complete `-expanded -large` run with both default formats.
+`-formats svg` or `-formats terminal` narrows the output. Font cases are SVG-only; terminal mode cases are terminal-only. The `--expect 191` count applies only to the complete `-expanded -large` run with both default formats.
 
 These files define the experiment; equivalence is established only after both snapshots have been produced and compared. Merely adding a case does not validate it.
 
@@ -46,7 +46,7 @@ These files define the experiment; equivalence is established only after both sn
 
 `routes.go` is a separate command. It stores the complete `route.Result`, including every `Points` and `Texts` entry and the exact `Searched` count. Placement rectangles and per-edge flow directions are also recorded, so an input-placement change cannot silently masquerade as a router change.
 
-The default corpus contains 96 records: ten named cases and six deterministic generated problems, each at placement seeds 1, 2 and 3 with spreads 0 and 2. Named cases cover ordinary chains, rightward and downward fan-in, the original network generator in free/down modes, labelled bundles, nested image/terminal containers, narrow targets, bars, rules and slant penalties. Generated problems vary gaps, aspect ratios, loops, labels, hierarchy, directions and upstream edges.
+The default corpus contains 96 records: ten named cases and six deterministic generated problems, each at placement seeds 1, 2 and 3 with spreads 0 and 2. Named cases cover ordinary chains, rightward and downward fan-in, the original network generator in free/down modes, labelled bundles, nested image/terminal containers, narrow targets, bars, rules and slant penalties. Generated problems vary gaps, aspect ratios, loops, labels, hierarchy and directions.
 
 `-large` adds the benchmark's 100-node rightward fan-in and 200-node downward network at seed 1, spread 0 only, for 98 records. These two cases exercise long searches and queue reprioritisation. They use 100 × 60 boxes and 40 × 40 gaps, matching the direct routing benchmarks.
 

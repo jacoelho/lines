@@ -1,0 +1,25 @@
+classDiagram
+%% title: Class: namespaces
+%% check: Backend and Frontend are inside Engineering, which is inside Company, although nothing declares Company. Each title shows only the last part of the name. Chief is outside and comes above the classes that it points to.
+  direction TB
+  namespace Company.Engineering.Backend {
+    class Developer {
+      +writeCode()
+    }
+  }
+  namespace Company.Engineering.Frontend {
+    class Designer {
+      +createMockup()
+    }
+  }
+  namespace Company.Engineering {
+    class Lead {
+      +planSprint()
+    }
+  }
+  class Chief {
+    +decide()
+  }
+  Chief --> Lead : asks
+  Lead --> Developer : leads
+  Lead --> Designer : leads

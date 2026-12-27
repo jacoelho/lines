@@ -1,6 +1,7 @@
 package sequence
 
 import (
+	"cmp"
 	"slices"
 )
 
@@ -15,12 +16,12 @@ func (l *layout) wantRoom() {
 	for _, m := range l.messages {
 		if m.from == m.to {
 			from := max(l.space.barWidth, l.reach(m.from, m.first, m.last, rightwards))
-			l.want(m.from, m.from+1, l.loopText(from)+m.text.width+l.space.beside)
+			l.want(m.from, m.from+1, l.loopText(from)+m.label.width+l.space.beside)
 			continue
 		}
 		left, right := min(m.from, m.to), max(m.from, m.to)
 		bars := l.reach(left, m.first, m.last, rightwards) + l.reach(right, m.first, m.last, leftwards)
-		l.want(left, right, max(m.text.width, l.space.beside)+max(2*l.space.beside, bars))
+		l.want(left, right, max(m.label.width, l.space.beside)+max(2*l.space.beside, bars))
 	}
 	for _, n := range l.notes {
 		bottom := n.y + n.text.height
@@ -65,7 +66,7 @@ func (l *layout) settle() {
 	for _, m := range l.messages {
 		if m.from == m.to {
 			x := max(l.edge(m.from, m.first, rightwards), l.edge(m.to, m.last, rightwards))
-			l.widen(m.in, l.x[m.from]-l.space.beside, l.loopText(x)+m.text.width+l.space.inset)
+			l.widen(m.in, l.x[m.from]-l.space.beside, l.loopText(x)+m.label.width+l.space.inset)
 			continue
 		}
 		left, right := min(m.from, m.to), max(m.from, m.to)
@@ -80,16 +81,18 @@ func (l *layout) settle() {
 			f.left, f.right = l.x[0]-l.space.beside, l.x[len(l.x)-1]+l.space.beside
 		}
 		f.left, f.right = f.left-l.space.inset, f.right+l.space.inset
-		f.wordX = l.besideBars(f.left+2*l.space.inset, f.sections[0].y, f.word)
+		tab := extent{f.word.width + l.space.tab, f.word.height}
+		f.wordX = l.besideBars(f.left+cmp.Or(l.space.tab, 2*l.space.inset), f.sections[0].y, tab)
+		f.tabRight = f.wordX + tab.width
 		for k, s := range f.sections {
 			x := f.left + 2*l.space.inset
 			if k == 0 {
-				x = f.wordX + f.word.width + max(1, l.space.inset)
+				x = f.tabRight + max(1, l.space.inset)
 				f.right = max(f.right, x+l.space.inset)
 			} else {
 				s.y += l.space.border
 			}
-			x = l.besideBars(x, s.y, s.label)
+			x = l.besideBars(x, s.y, extent{s.label.width, s.label.height})
 			f.sections[k].labelX = x
 			f.right = max(f.right, x+s.label.width+2*l.space.inset)
 		}
@@ -111,16 +114,17 @@ func (l *layout) widen(i frameIndex, left, right across) {
 }
 
 // besideBars moves a text to the right until no activation covers it.
-func (l *layout) besideBars(x across, y down, t block) across {
-	if len(t.lines) == 0 {
+func (l *layout) besideBars(x across, y down, t extent) across {
+	if t.width == 0 {
 		return x
 	}
+	gap := max(1, l.space.inset)
 	for c := range l.columns {
 		for _, b := range l.bars[c] {
 			left := l.barX(columnIndex(c), b)
 			right := left + l.space.barWidth
-			if b.top < y+t.height && y < b.bottom && left < x+t.width && x < right+1 {
-				x = right + max(1, l.space.inset)
+			if b.top < y+t.height && y < b.bottom && left < x+t.width && x < right+gap {
+				x = right + gap
 			}
 		}
 	}

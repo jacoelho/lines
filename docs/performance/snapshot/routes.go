@@ -162,7 +162,7 @@ func captureRoute(ctx context.Context, p *graph.Problem, name string, seed uint6
 	return r, nil
 }
 
-// Match layout.flows, including inherited container directions and upstream links.
+// Match layout.flows, including inherited container directions.
 func routeFlows(p *graph.Problem) []diagram.Direction {
 	inside := p.Directions()
 	found := make([]diagram.Direction, len(p.Links))
@@ -174,18 +174,6 @@ func routeFlows(p *graph.Problem) []diagram.Direction {
 		flow := p.Direction
 		if common != graph.NoItem {
 			flow = inside[common]
-		}
-		if link.Flow == graph.Upstream {
-			switch flow {
-			case diagram.Right:
-				flow = diagram.Left
-			case diagram.Left:
-				flow = diagram.Right
-			case diagram.Down:
-				flow = diagram.Up
-			case diagram.Up:
-				flow = diagram.Down
-			}
 		}
 		found[i] = flow
 	}
@@ -327,7 +315,6 @@ func directBars() *graph.Problem {
 	for _, pair := range [][2]int{{0, 1}, {0, 2}, {1, 3}, {2, 3}, {3, 4}, {4, 0}, {1, 1}} {
 		appendLink(p, pair[0], pair[1])
 	}
-	p.Links[5].Flow = graph.Upstream
 	return p
 }
 
@@ -361,9 +348,6 @@ func directRandom(seed uint64) *graph.Problem {
 		appendLink(p, first+random.IntN(leaves), first+random.IntN(leaves))
 		if random.IntN(3) == 0 {
 			p.Links[i].Labels = []graph.Tag{{Size: graph.Size{Width: gap.Width, Height: max(1, gap.Height/2)}, At: graph.Position(random.IntN(3))}}
-		}
-		if random.IntN(5) == 0 {
-			p.Links[i].Flow = graph.Upstream
 		}
 	}
 	return p

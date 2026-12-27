@@ -45,6 +45,7 @@ type themeVariable struct {
 
 func background(t *diagram.Theme) *diagram.Color      { return &t.Background }
 func text(t *diagram.Theme) *diagram.Color            { return &t.Text }
+func messageText(t *diagram.Theme) *diagram.Color     { return &t.MessageText }
 func mutedText(t *diagram.Theme) *diagram.Color       { return &t.MutedText }
 func line(t *diagram.Theme) *diagram.Color            { return &t.Line }
 func nodeFill(t *diagram.Theme) *diagram.Color        { return &t.NodeFill }
@@ -95,11 +96,11 @@ func (d *document) theme(g grammar) (theme diagram.Theme, ignored []*Error) {
 	}) {
 		return diagram.Theme{}, nil
 	}
-	type choice struct {
+	type asked struct {
 		theme  *diagram.Theme
 		colors map[string]diagram.Color
 	}
-	shared, own := choice{colors: map[string]diagram.Color{}}, choice{colors: map[string]diagram.Color{}}
+	shared, own := asked{colors: map[string]diagram.Color{}}, asked{colors: map[string]diagram.Color{}}
 	variables := g.themeVariables()
 	for _, s := range d.settings {
 		path, scoped := g.scope(s)
