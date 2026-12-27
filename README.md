@@ -1,17 +1,23 @@
 # lines
 
-`lines` is a Go library that draws diagrams as SVG, PNG or terminal text. A diagram is a Go value or Mermaid text. The library runs without a browser, and its only dependencies are `golang.org/x/image` and `golang.org/x/text`.
+`lines` is a Go library and a command that draw Mermaid diagrams without a browser. The library draws SVG, PNG or terminal text, from Mermaid text or from Go values. The command turns Mermaid text into an SVG or PNG file. The only dependencies are `golang.org/x/image` and `golang.org/x/text`.
 
 ![A flowchart of a web shop, with a decision, a database and a container](docs/images/flowchart.png)
 
-The library is at version 0, so its API can change between releases.
+`lines` is at version 0, so the Go API and the flags of the command can change between releases.
 
 ## Install
 
-The library needs Go 1.27 or later.
+The library and the command need Go 1.27 or later and a 64-bit processor. Add the library to a module:
 
 ```sh
 go get github.com/jacoelho/lines
+```
+
+Install the [command](#use-the-command):
+
+```sh
+go install github.com/jacoelho/lines/cmd/lines@latest
 ```
 
 ## Draw a diagram
@@ -86,10 +92,9 @@ image, err := png.Render(ctx, d, png.Options{Scale: 3})
 
 ## Use the command
 
-The `lines` command draws Mermaid text from a file or from standard input:
+After you [install](#install) it, the `lines` command draws Mermaid text from a file or from standard input:
 
 ```sh
-go install github.com/jacoelho/lines/cmd/lines@latest
 lines -o diagram.png diagram.mmd
 lines < diagram.mmd > diagram.svg
 ```
@@ -144,7 +149,6 @@ Each output arranges the diagram again for its own text sizes. A terminal drawin
 
 - **Mermaid syntax:** `mermaid.Parse` refuses text that it does not support. The error is a `*mermaid.Error` with the line, the column and the statement.
 - **Large graphs:** time depends on the graph's structure and layout direction. Many edges that end at one node can take much longer than a sparse graph with the same number of nodes. See the [performance investigation](docs/performance/README.md) for measured workloads and reference comparisons. The context passed to `Render` can stop the work. A drawing that would need too much memory, such as a chain of thousands of nodes, is refused with a `*diagram.LimitError`, which names the quantity, the amount and the limit.
-- **Processors:** the library builds for 64-bit processors only.
 - **Fonts:** Chinese, Japanese and Korean text in a PNG needs a font in `Options.Fonts`. Without one, `png.Render` and `png.Draw` return a `*png.GlyphError`.
 - **Layout:** some drawings keep a defect, such as an edge that runs through a box. The output then returns a `*diagram.DefectsError`, which lists each one, together with the complete drawing. Your program decides whether to use that drawing.
 
