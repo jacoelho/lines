@@ -2,9 +2,15 @@
 // and an output such as svg, png or terminal renders the Scene.
 package diagram
 
-import "context"
+import (
+	"context"
+	"fmt"
+	"strings"
+)
 
-// Diagram is a value of one of the five kinds. Arrange places it for a medium and changes neither argument.
+// Diagram is a value of one of the five kinds. Arrange places it for a medium and changes neither argument. It returns
+// an *InvalidError for a value that is no diagram, a *LimitError for one that is too large, and the error of ctx when
+// that ends first. Defects are not an error of Arrange: the scene lists them.
 type Diagram interface {
 	Arrange(ctx context.Context, m Medium, o Options) (Scene, error)
 }
@@ -44,11 +50,11 @@ const (
 
 // Scene is a finished arrangement. Every element carries the ID it had in the diagram.
 type Scene struct {
-	Size     Size
-	Boxes    []Box // a container comes before the boxes inside it
-	Lines    []Line
-	Texts    []Text
-	Warnings []Warning
+	Size    Size
+	Boxes   []Box // a container comes before the boxes inside it
+	Lines   []Line
+	Texts   []Text
+	Defects []Defect // the places that are hard to read
 }
 
 // Nodes returns the rectangle of each box by ID, containers included. A participant of a sequence diagram can have
@@ -110,21 +116,102 @@ type Text struct {
 	Style Style
 }
 
-// Warning names a defect that no seed avoided, and the elements it concerns.
-type Warning struct {
-	Defect Defect
-	IDs    []string
-}
-
 // InvalidError reports a diagram value that cannot be drawn. ID names the element at fault, and is empty
-// when the whole diagram is, as with too many edges.
+// when the whole diagram is.
 type InvalidError struct{ ID, Reason string }
 
 func (e *InvalidError) Error() string {
 	if e.ID == "" {
 		return e.Reason
 	}
-	return e.ID + ": " + e.Reason
+	return fmt.Sprintf("%q: %s", e.ID, e.Reason)
+}
+
+// LimitError reports a diagram that is too large. Work can stop at the limit, so the whole diagram may have more
+// than Got.
+type LimitError struct {
+	Quantity Quantity
+	Got, Max int
+}
+
+func (e *LimitError) Error() string {
+	return fmt.Sprintf("%d %v, the limit is %d", e.Got, e.Quantity, e.Max)
+}
+
+// Quantity is something that has a limit.
+type Quantity int
+
+// The quantities. Options set the first three limits, and the others are fixed.
+const (
+	InputBytes  Quantity = iota + 1 // of Mermaid text
+	Edges                           // messages of a sequence diagram included
+	Pixels                          // of a PNG image
+	Layers                          // that edges pass between their ends
+	GridSquares                     // of the grid that edges run on
+	Cells                           // of a terminal drawing
+)
+
+func (q Quantity) String() string {
+	switch q {
+	case InputBytes:
+		return "input bytes"
+	case Edges:
+		return "edges"
+	case Pixels:
+		return "pixels"
+	case Layers:
+		return "layers passed by edges"
+	case GridSquares:
+		return "grid squares"
+	case Cells:
+		return "terminal cells"
+	}
+	return fmt.Sprintf("Quantity(%d)", int(q))
+}
+
+// DefectsError reports that a drawing is hard to read in places. An output returns it together with the complete
+// drawing, so a caller can ignore it and use the drawing.
+type DefectsError struct{ Defects []Defect }
+
+func (e *DefectsError) Error() string {
+	texts := make([]string, len(e.Defects))
+	for i, d := range e.Defects {
+		texts[i] = d.String()
+	}
+	noun := "defects"
+	if len(texts) == 1 {
+		noun = "defect"
+	}
+	return fmt.Sprintf("%d %s: %s", len(texts), noun, strings.Join(texts, "; "))
+}
+
+// Defect is a place that is hard to read and that no seed avoided. IDs holds the two elements that it concerns, in
+// the order that the kind states.
+type Defect struct {
+	Kind DefectKind
+	IDs  []string
+}
+
+func (d Defect) String() string {
+	format := ""
+	switch d.Kind {
+	case BoxesOverlap:
+		format = "boxes %q and %q overlap"
+	case BoxCoversLabel:
+		format = "label of %q is under box %q"
+	case LabelsOverlap:
+		format = "labels of %q and %q overlap"
+	case EdgeCrossesLabel:
+		format = "label of %q is crossed by edge %q"
+	case EdgeThroughBox:
+		format = "edge %q runs through box %q"
+	case EdgesOverlap:
+		format = "edges %q and %q overlap"
+	}
+	if format == "" || len(d.IDs) != 2 {
+		return fmt.Sprintf("DefectKind(%d) %q", int(d.Kind), d.IDs)
+	}
+	return fmt.Sprintf(format, d.IDs[0], d.IDs[1])
 }
 
 type (
@@ -226,13 +313,15 @@ const (
 	MutedText // what is less important than the names beside it
 )
 
-// Defect is something that makes a drawing hard to read.
-type Defect int
+// DefectKind says what makes a place hard to read.
+type DefectKind int
 
-// The defects.
+// The kinds of defect. A label is the text of an edge, and has the ID of that edge.
 const (
-	BoxesOverlap Defect = iota + 1
-	TextHidden
-	EdgeThroughBox
-	EdgesOverlap // two edges run over each other for a stretch
+	BoxesOverlap     DefectKind = iota + 1
+	BoxCoversLabel              // the label, then the box that hides text of it
+	LabelsOverlap               // text of one can hide the other
+	EdgeCrossesLabel            // the label, then the edge; often the text can still be read
+	EdgeThroughBox              // the edge, then the box
+	EdgesOverlap                // two edges run over each other for a stretch
 )

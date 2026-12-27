@@ -189,7 +189,7 @@ func (r *sequenceReader) read(c *cursor) error {
 	from, to := m[1], m[4]
 	r.mention(from, to)
 	r.add(sequence.Message{From: from, To: to, Text: label(m[5]), Line: look.line, Head: look.head})
-	if err := r.doc.edges.spend(&start); err != nil {
+	if err := r.doc.edges.add(); err != nil {
 		return err
 	}
 	switch m[3] {

@@ -6,6 +6,7 @@ import (
 	"image"
 	"image/color"
 	stdpng "image/png"
+	"math"
 	"testing"
 
 	"github.com/jacoelho/lines/diagram"
@@ -103,12 +104,16 @@ func TestDrawGivesTheUpperBoxOfAParticipant(t *testing.T) {
 func TestDrawRefusesWhatRenderRefuses(t *testing.T) {
 	if drawn, err := png.Draw(t.Context(), oneNode("n", "n"), png.Options{MaxPixels: 1}); drawn.Image != nil {
 		t.Error("a drawing above the pixel limit has an image, want none")
-	} else if _, ok := errors.AsType[*png.SizeError](err); !ok {
-		t.Errorf("a drawing above the pixel limit gives error %v, want *png.SizeError", err)
+	} else if _, ok := errors.AsType[*diagram.LimitError](err); !ok {
+		t.Errorf("a drawing above the pixel limit gives error %v, want *diagram.LimitError", err)
 	}
 	_, err := png.Draw(t.Context(), oneNode("n", "数"), png.Options{})
 	if _, ok := errors.AsType[*png.GlyphError](err); !ok {
 		t.Errorf("a character that no font has gives error %v, want *png.GlyphError", err)
+	}
+	_, err = png.Draw(t.Context(), oneNode("n", "n"), png.Options{Scale: 1 << 57, MaxPixels: math.MaxInt})
+	if _, ok := errors.AsType[*diagram.LimitError](err); !ok {
+		t.Errorf("an area above the largest int gives error %v, want *diagram.LimitError", err)
 	}
 }
 

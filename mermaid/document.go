@@ -4,6 +4,8 @@ import (
 	"slices"
 	"strings"
 	"unicode"
+
+	"github.com/jacoelho/lines/internal/limit"
 )
 
 // document is a Mermaid source split into its settings and statements. Comments are left out.
@@ -14,17 +16,14 @@ type document struct {
 	afterKind cursor
 	body      []cursor // by line, empty ones too, which count in the text of a note
 	settings  []setting
-	edges     edgesLeft
+	edges     edgeCount
 }
 
-type edgesLeft int
+type edgeCount struct{ read, most int }
 
-func (l *edgesLeft) spend(c *cursor) error {
-	if *l <= 0 {
-		return c.src.fail(TooLarge, c.start, c.statement())
-	}
-	*l--
-	return nil
+func (n *edgeCount) add() error {
+	n.read++
+	return limit.Edges(n.read, n.most)
 }
 
 const byteOrderMark = "\xef\xbb\xbf"

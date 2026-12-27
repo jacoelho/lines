@@ -9,8 +9,9 @@
 //
 // Copy this file into an unmodified checkout to compare it with an optimized one.
 // Render errors, including refusals, are records rather than harness failures.
-// No elapsed times or absolute paths enter the output. A SHA256 change therefore
-// means the returned data, dimensions, node rectangles or warnings changed.
+// No elapsed times or absolute paths enter the output. A change of sha256 therefore
+// means the returned data, dimensions or node rectangles changed, and a change of
+// defects_sha256 means the defects changed.
 package main
 
 import (
@@ -64,21 +65,21 @@ type sample struct {
 // SHA256 hashes deterministic JSON of the complete returned Image or Drawing.
 // OutputSHA256 hashes exact SVG bytes, or JSON of the terminal's exact Lines
 // slice (rather than joined lines, so row boundaries and nil stay distinguishable).
-// Warnings and their order are retained. Terminal node rectangles are included
+// Defects and their order are retained. Terminal node rectangles are included
 // in SHA256 even when an image's visible characters happen to remain unchanged.
 type record struct {
-	Case           string            `json:"case"`
-	Format         string            `json:"format"`
-	MaxWidth       int               `json:"max_width"`
-	Width          int               `json:"width"`
-	Height         int               `json:"height"`
-	SHA256         string            `json:"sha256"`
-	OutputSHA256   string            `json:"output_sha256"`
-	WarningsSHA256 string            `json:"warnings_sha256"`
-	Warnings       []diagram.Warning `json:"warnings"`
-	ErrorKind      string            `json:"error_kind"`
-	Error          string            `json:"error"`
-	Result         jsontext.Value    `json:"result,omitempty"`
+	Case          string           `json:"case"`
+	Format        string           `json:"format"`
+	MaxWidth      int              `json:"max_width"`
+	Width         int              `json:"width"`
+	Height        int              `json:"height"`
+	SHA256        string           `json:"sha256"`
+	OutputSHA256  string           `json:"output_sha256"`
+	DefectsSHA256 string           `json:"defects_sha256"`
+	Defects       []diagram.Defect `json:"defects"`
+	ErrorKind     string           `json:"error_kind"`
+	Error         string           `json:"error"`
+	Result        jsontext.Value   `json:"result,omitempty"`
 }
 
 func main() {
@@ -206,7 +207,7 @@ func capture(ctx context.Context, s sample, format string, width int, o settings
 	}
 	if format == "svg" {
 		image, err := svg.Render(ctx, s.diagram, svg.Options{Layout: s.layout, Fonts: s.fonts})
-		return fingerprint(r, image, image.Data, image.Size, image.Warnings, err, o.raw)
+		return fingerprint(r, image, image.Data, image.Size, err, o.raw)
 	}
 	drawing, renderErr := terminal.Render(ctx, s.diagram, terminal.Options{
 		Width: width, Layout: s.layout, Characters: s.characters, Coloring: s.coloring, TextWidth: s.textWidth,
@@ -215,21 +216,25 @@ func capture(ctx context.Context, s sample, format string, width int, o settings
 	if err != nil {
 		return record{}, err
 	}
-	return fingerprint(r, drawing, output, drawing.Size, drawing.Warnings, renderErr, o.raw)
+	return fingerprint(r, drawing, output, drawing.Size, renderErr, o.raw)
 }
 
-func fingerprint(r record, result any, output []byte, size diagram.Size, warnings []diagram.Warning, renderErr error, raw bool) (record, error) {
+func fingerprint(r record, result any, output []byte, size diagram.Size, renderErr error, raw bool) (record, error) {
 	data, err := canonical(result)
 	if err != nil {
 		return record{}, err
 	}
-	warningData, err := canonical(warnings)
+	var defects []diagram.Defect
+	if unclear, ok := errors.AsType[*diagram.DefectsError](renderErr); ok {
+		defects, renderErr = unclear.Defects, nil
+	}
+	defectData, err := canonical(defects)
 	if err != nil {
 		return record{}, err
 	}
 	r.Width, r.Height = size.Width, size.Height
-	r.SHA256, r.OutputSHA256, r.WarningsSHA256 = digest(data), digest(output), digest(warningData)
-	r.Warnings = warnings
+	r.SHA256, r.OutputSHA256, r.DefectsSHA256 = digest(data), digest(output), digest(defectData)
+	r.Defects = defects
 	if raw {
 		r.Result = data
 	}
@@ -249,10 +254,13 @@ func digest(data []byte) string {
 }
 
 func errorKind(err error) string {
-	var invalid *diagram.InvalidError
+	_, invalid := errors.AsType[*diagram.InvalidError](err)
+	_, limited := errors.AsType[*diagram.LimitError](err)
 	switch {
-	case errors.As(err, &invalid):
+	case invalid:
 		return "invalid"
+	case limited:
+		return "limit"
 	case errors.Is(err, context.Canceled):
 		return "canceled"
 	case errors.Is(err, context.DeadlineExceeded):

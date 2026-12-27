@@ -220,7 +220,7 @@ func (r *flowchartReader) chain(c *cursor) error {
 		}
 		for _, a := range from {
 			for _, b := range to {
-				if err := r.doc.edges.spend(c); err != nil {
+				if err := r.doc.edges.add(); err != nil {
 					return err
 				}
 				link.From, link.To = r.nest.boxes[a].id, r.nest.boxes[b].id

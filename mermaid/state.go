@@ -138,6 +138,9 @@ func (r *stateReader) declare(c *cursor) error {
 	}
 	c.skipSpace()
 	if m := c.takeMatch(stateKind); m != nil {
+		if len(r.nest.content(i).regions) > 0 {
+			return c.refuse()
+		}
 		r.nest.content(i).kind = stateKinds[m[1]+m[2]]
 		return c.expectEnd()
 	}
@@ -147,6 +150,9 @@ func (r *stateReader) declare(c *cursor) error {
 			r.describe(i, text)
 		}
 		return err
+	}
+	if r.nest.content(i).kind != state.Simple {
+		return c.refuse()
 	}
 	r.nest.adopt(r.nest.current(), i)
 	var region boxIndex
@@ -221,7 +227,7 @@ func (r *stateReader) transitionOrDescription(c *cursor) error {
 	}
 	region := r.nest.content(r.nest.current())
 	region.transitions = append(region.transitions, state.Transition{From: from, To: to, Label: text})
-	return r.doc.edges.spend(c)
+	return r.doc.edges.add()
 }
 
 // end reads the ID of a state or the sign for start and end.

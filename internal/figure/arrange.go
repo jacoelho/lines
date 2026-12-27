@@ -439,7 +439,7 @@ func (a *arranger) scene(p *graph.Problem, d layout.Drawing, edgeTexts [][]diagr
 			s.Texts = append(s.Texts, t)
 		}
 	}
-	s.Warnings = d.Defects
+	s.Defects = d.Defects
 	lettering.AddTitle(&s, a.f.Title, a.m)
 	return s
 }

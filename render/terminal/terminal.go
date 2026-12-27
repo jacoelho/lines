@@ -3,11 +3,11 @@ package terminal
 
 import (
 	"context"
-	"fmt"
 	"strings"
 	"unicode"
 
 	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/internal/limit"
 )
 
 // Options for one drawing. The zero value gives Unicode text without colour codes and without a width limit.
@@ -44,16 +44,18 @@ const (
 
 // Drawing holds one string for each row, and the cells each node and container covers.
 type Drawing struct {
-	Lines    []string
-	Size     diagram.Size
-	Nodes    map[string]diagram.Rect
-	Warnings []diagram.Warning
+	Lines []string
+	Size  diagram.Size
+	Nodes map[string]diagram.Rect
 }
 
 const maxCells = 10_000_000
 
 // Render arranges a diagram in whole cells. A drawing that does not fit Options.Width keeps its natural size,
-// which Size states. A drawing of more than ten million cells is a *diagram.InvalidError.
+// which Size states.
+//
+// It returns the errors of Arrange, and a *diagram.LimitError for a drawing of more than ten million cells. With a
+// *diagram.DefectsError the drawing is complete, and with any other error there is none.
 func Render(ctx context.Context, d diagram.Diagram, o Options) (Drawing, error) {
 	if o.TextWidth == nil {
 		o.TextWidth = clusterWidth
@@ -76,14 +78,16 @@ func Render(ctx context.Context, d diagram.Diagram, o Options) (Drawing, error) 
 	if err != nil {
 		return Drawing{}, err
 	}
-	if scene.Size.Height > 0 && scene.Size.Width > maxCells/scene.Size.Height {
-		return Drawing{}, &diagram.InvalidError{
-			Reason: fmt.Sprintf("the drawing takes %d by %d cells, and the limit is %d cells", scene.Size.Width, scene.Size.Height, maxCells),
-		}
+	if err := limit.CheckArea(diagram.Cells, scene.Size.Width, scene.Size.Height, maxCells); err != nil {
+		return Drawing{}, err
 	}
 	c := newCanvas(scene.Size, o)
 	c.scene(scene)
-	return Drawing{Lines: c.lines(), Size: scene.Size, Nodes: scene.Nodes(), Warnings: scene.Warnings}, nil
+	drawing := Drawing{Lines: c.lines(), Size: scene.Size, Nodes: scene.Nodes()}
+	if len(scene.Defects) > 0 {
+		return drawing, &diagram.DefectsError{Defects: scene.Defects}
+	}
+	return drawing, nil
 }
 
 func markerSize(m diagram.Marker) diagram.Size {

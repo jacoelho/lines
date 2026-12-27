@@ -4,12 +4,12 @@ package route
 import (
 	"cmp"
 	"context"
-	"fmt"
 	"math/bits"
 	"slices"
 
 	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/internal/layout/graph"
+	"github.com/jacoelho/lines/internal/limit"
 )
 
 type cost int
@@ -426,7 +426,7 @@ type Result struct {
 const maxSquares = 4_000_000
 
 // Route finds a way for every link. The directions are those that the ends of each link follow. Boxes that
-// cover more grid squares than the limit are a *diagram.InvalidError.
+// cover more grid squares than the limit are a *diagram.LimitError.
 func Route(ctx context.Context, p *graph.Problem, rects []graph.Rect, flows []diagram.Direction) (Result, error) {
 	return Reroute(ctx, p, rects, flows, make([]bool, len(p.Items)), nil)
 }
@@ -610,10 +610,8 @@ func newRouter(ctx context.Context, p *graph.Problem, rects []graph.Rect, flows 
 	r.origin = graph.Point{X: low.X - margin*r.grid.X, Y: low.Y - margin*r.grid.Y}
 	r.columns = (high.X-low.X)/r.grid.X + 2*margin + 1
 	r.rows = (high.Y-low.Y)/r.grid.Y + 2*margin + 1
-	if r.columns > maxSquares/r.rows {
-		return nil, &diagram.InvalidError{
-			Reason: fmt.Sprintf("the layout takes %d by %d grid squares, and the limit is %d squares", r.columns, r.rows, maxSquares),
-		}
+	if err := limit.CheckArea(diagram.GridSquares, r.columns, r.rows, maxSquares); err != nil {
+		return nil, err
 	}
 	n := r.columns * r.rows
 	r.cells = make([]square, n)

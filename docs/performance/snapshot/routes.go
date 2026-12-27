@@ -146,10 +146,9 @@ func captureRoute(ctx context.Context, p *graph.Problem, name string, seed uint6
 		}
 	}
 	if err != nil {
-		var invalid *diagram.InvalidError
 		r.ErrorKind = "error"
-		if errors.As(err, &invalid) {
-			r.ErrorKind = "invalid"
+		if _, limited := errors.AsType[*diagram.LimitError](err); limited {
+			r.ErrorKind = "limit"
 		}
 		r.Error = err.Error()
 	}

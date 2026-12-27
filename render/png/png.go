@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -17,6 +18,7 @@ import (
 	"golang.org/x/image/vector"
 
 	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/internal/limit"
 	"github.com/jacoelho/lines/internal/outline"
 	"github.com/jacoelho/lines/internal/typeface"
 )
@@ -72,34 +74,34 @@ func (t Theme) colors() map[outline.Name]diagram.Color {
 // of Image, as Scene.Nodes returns it. The outer half of the border is outside that rectangle. The caller owns
 // all of it.
 type Drawing struct {
-	Image    *image.RGBA
-	Size     diagram.Size
-	Nodes    map[string]image.Rectangle
-	Warnings []diagram.Warning
+	Image *image.RGBA
+	Size  diagram.Size
+	Nodes map[string]image.Rectangle
 }
 
 // Image is a complete PNG file. Size is in drawing units.
 type Image struct {
-	Data     []byte
-	Size     diagram.Size
-	Warnings []diagram.Warning
+	Data []byte
+	Size diagram.Size
 }
 
 // Render arranges a diagram and returns it as a PNG file. It returns the errors of Draw, and one from encoding.
+// With a *diagram.DefectsError the file is complete, and with any other error there is none.
 func Render(ctx context.Context, d diagram.Diagram, o Options) (Image, error) {
 	drawn, err := Draw(ctx, d, o)
-	if err != nil {
+	if _, complete := errors.AsType[*diagram.DefectsError](err); err != nil && !complete {
 		return Image{}, err
 	}
 	var out bytes.Buffer
 	if err := imagepng.Encode(&out, drawn.Image); err != nil {
 		return Image{}, fmt.Errorf("encode image: %w", err)
 	}
-	return Image{Data: out.Bytes(), Size: drawn.Size, Warnings: drawn.Warnings}, nil
+	return Image{Data: out.Bytes(), Size: drawn.Size}, err
 }
 
-// Draw arranges a diagram and draws it in memory. It returns a *SizeError before it draws an image above the
-// limit, and a *GlyphError for a character that no font has.
+// Draw arranges a diagram and draws it in memory. It returns the errors of Arrange, a *diagram.LimitError before it
+// draws an image above the limit, and a *GlyphError for a character that no font has. With a *diagram.DefectsError the
+// drawing is complete, and with any other error there is none.
 func Draw(ctx context.Context, d diagram.Diagram, o Options) (Drawing, error) {
 	if o.Scale < 0 || o.MaxPixels < 0 {
 		return Drawing{}, fmt.Errorf("png: scale %d and pixel limit %d must not be negative", o.Scale, o.MaxPixels)
@@ -118,8 +120,8 @@ func Draw(ctx context.Context, d diagram.Diagram, o Options) (Drawing, error) {
 		return Drawing{}, err
 	}
 	width, height := scaled(picture.Size.Width, o.Scale), scaled(picture.Size.Height, o.Scale)
-	if width > o.MaxPixels/height {
-		return Drawing{}, &SizeError{width, height}
+	if err := limit.CheckArea(diagram.Pixels, width, height, o.MaxPixels); err != nil {
+		return Drawing{}, err
 	}
 	for _, e := range picture.Elements {
 		for _, line := range e.Texts {
@@ -144,7 +146,11 @@ func Draw(ctx context.Context, d diagram.Diagram, o Options) (Drawing, error) {
 			}
 		}
 	}
-	return Drawing{Image: c.image, Size: picture.Size, Nodes: nodes(scene, o.Scale), Warnings: scene.Warnings}, nil
+	drawing := Drawing{Image: c.image, Size: picture.Size, Nodes: nodes(scene, o.Scale)}
+	if len(scene.Defects) > 0 {
+		return drawing, &diagram.DefectsError{Defects: scene.Defects}
+	}
+	return drawing, nil
 }
 
 func nodes(s diagram.Scene, scale int) map[string]image.Rectangle {
@@ -232,13 +238,6 @@ func (c *canvas) text(line outline.Line) error {
 	return nil
 }
 
-// SizeError reports an image above the pixel limit.
-type SizeError struct{ Width, Height int }
-
-func (e *SizeError) Error() string {
-	return fmt.Sprintf("image of %d by %d pixels is too large", e.Width, e.Height)
-}
-
 // GlyphError reports a character that no font has. ID is empty for the title.
 type GlyphError struct {
 	ID   string
@@ -249,5 +248,5 @@ func (e *GlyphError) Error() string {
 	if e.ID == "" {
 		return fmt.Sprintf("title: no font has %q", e.Rune)
 	}
-	return fmt.Sprintf("%s: no font has %q", e.ID, e.Rune)
+	return fmt.Sprintf("%q: no font has %q", e.ID, e.Rune)
 }

@@ -158,17 +158,17 @@ func TestReusePreservesRefusal(t *testing.T) {
 	p, rects := reuseProblem()
 	rects[1].X = 1_000_000_000
 	reuse := newRouteReuse(p)
-	var reason string
+	var first diagram.LimitError
 	for range 2 {
 		_, err := reuse.draw(t.Context(), slices.Clone(rects))
-		var refusal *diagram.InvalidError
-		if !errors.As(err, &refusal) {
+		refusal, ok := errors.AsType[*diagram.LimitError](err)
+		if !ok || refusal.Quantity != diagram.GridSquares {
 			t.Fatalf("got %v, want the router's size refusal", err)
 		}
-		if reason != "" && refusal.Reason != reason {
-			t.Fatalf("reused refusal %q differs from %q", refusal.Reason, reason)
+		if first != (diagram.LimitError{}) && *refusal != first {
+			t.Fatalf("reused refusal %+v differs from %+v", *refusal, first)
 		}
-		reason = refusal.Reason
+		first = *refusal
 	}
 	if len(reuse.all) != 1 {
 		t.Fatalf("got %d attempts for an identical refused placement, want one", len(reuse.all))

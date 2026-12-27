@@ -7,6 +7,7 @@ import (
 
 	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/internal/layout/graph"
+	"github.com/jacoelho/lines/internal/limit"
 	"github.com/jacoelho/lines/internal/validate"
 )
 
@@ -106,7 +107,7 @@ func (f *Figure) Add(b Box) graph.ItemIndex {
 // check validates the figure. It returns the index of each box by its ID, and a copy of the edges in which
 // an edge without an ID has a generated one.
 func (f *Figure) check(o diagram.Options) (map[string]graph.ItemIndex, []Edge, error) {
-	if err := validate.EdgeLimit(len(f.Edges), o); err != nil {
+	if err := limit.Edges(len(f.Edges), o.MaxEdges); err != nil {
 		return nil, nil, err
 	}
 	if err := validate.Known(f.Direction, "", directions...); err != nil {

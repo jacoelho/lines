@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/internal/limit"
 	"github.com/jacoelho/lines/internal/validate"
 )
 
@@ -40,7 +41,7 @@ func (d Diagram) cast(o diagram.Options) (cast, error) {
 	if err := c.visit(d.Steps, &messages, active); err != nil {
 		return cast{}, err
 	}
-	if err := validate.EdgeLimit(len(messages), o); err != nil {
+	if err := limit.Edges(len(messages), o.MaxEdges); err != nil {
 		return cast{}, err
 	}
 	ids := make([]string, len(messages))

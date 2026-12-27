@@ -224,6 +224,16 @@ linters:
       - linters:
           - gosec
         text: "G115"
+      # A message that cannot reach standard error has nowhere else to go.
+      - path: ^cmd/
+        linters:
+          - errcheck
+        source: 'fmt\.Fprint(f|ln)\(stderr,'
+      # A command opens the files that its user names.
+      - path: ^cmd/
+        linters:
+          - gosec
+        text: "G304"
       # Test sources repeat words in diagram text.
       - path: _test\.go
         linters:

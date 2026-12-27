@@ -95,9 +95,8 @@ func TestDefectsDecideBeforeTheScoreAndAreNamed(t *testing.T) {
 		if len(defects) != 1 {
 			t.Fatalf("Best returns defects %+v, want one", defects)
 		}
-		ids := slices.Sorted(slices.Values(defects[0].IDs))
-		if defects[0].Defect != diagram.TextHidden || !slices.Equal(ids, []string{"a->b", "c->d"}) {
-			t.Errorf("Best returns defect %+v, want TextHidden (%d) of label a->b and edge c->d", defects[0], diagram.TextHidden)
+		if defects[0].Kind != diagram.EdgeCrossesLabel || !slices.Equal(defects[0].IDs, []string{"a->b", "c->d"}) {
+			t.Errorf("Best returns defect %+v, want EdgeCrossesLabel of label a->b and edge c->d", defects[0])
 		}
 	})
 

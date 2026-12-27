@@ -59,7 +59,7 @@ func TestEdgesDoNotRunOverEachOther(t *testing.T) {
 	}
 }
 
-func TestWarningNamesEdgesThatRunOverEachOther(t *testing.T) {
+func TestDefectNamesEdgesThatRunOverEachOther(t *testing.T) {
 	var text strings.Builder
 	text.WriteString("flowchart TD\n")
 	for i := range 120 {
@@ -75,8 +75,8 @@ func TestWarningNamesEdgesThatRunOverEachOther(t *testing.T) {
 			}
 		}
 	}
-	for _, w := range s.Warnings {
-		if w.Defect == diagram.EdgesOverlap {
+	for _, w := range s.Defects {
+		if w.Kind == diagram.EdgesOverlap {
 			got = append(got, pair{w.IDs[0], w.IDs[1]})
 		}
 	}
@@ -84,7 +84,7 @@ func TestWarningNamesEdgesThatRunOverEachOther(t *testing.T) {
 		t.Fatal("no edges run over each other, so the graph shows nothing")
 	}
 	if !slices.Equal(got, want) {
-		t.Errorf("the warnings name %v, want %v", got, want)
+		t.Errorf("the defects name %v, want %v", got, want)
 	}
 }
 

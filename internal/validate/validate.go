@@ -9,16 +9,6 @@ import (
 	"github.com/jacoelho/lines/diagram"
 )
 
-const defaultMaxEdges = 5000
-
-// EdgeLimit refuses more edges than the options allow.
-func EdgeLimit(edges int, o diagram.Options) error {
-	if limit := cmp.Or(o.MaxEdges, defaultMaxEdges); edges > limit {
-		return &diagram.InvalidError{Reason: fmt.Sprintf("%d edges, and the limit is %d", edges, limit)}
-	}
-	return nil
-}
-
 // Known refuses a value that is not among those of its type. The ID names the element that has it.
 func Known[T ~int](value T, id string, values ...T) error {
 	if !slices.Contains(values, value) {

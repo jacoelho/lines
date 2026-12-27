@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"runtime"
@@ -237,13 +238,16 @@ func captureLines(ctx context.Context, f fixture, c *capture) (nativeFiles, erro
 		}
 		c.Edges = append(c.Edges, e)
 	}
-	defects := map[diagram.Defect]string{diagram.BoxesOverlap: "boxes_overlap", diagram.TextHidden: "text_hidden", diagram.EdgeThroughBox: "edge_through_box", diagram.EdgesOverlap: "edges_overlap"}
-	for _, w := range scene.Warnings {
-		kind := defects[w.Defect]
-		c.Warnings = append(c.Warnings, warning{Kind: kind, Elements: slices.Clone(w.IDs), Message: kind})
+	kinds := map[diagram.DefectKind]string{
+		diagram.BoxesOverlap: "boxes_overlap", diagram.BoxCoversLabel: "box_covers_label", diagram.LabelsOverlap: "labels_overlap",
+		diagram.EdgeCrossesLabel: "edge_crosses_label", diagram.EdgeThroughBox: "edge_through_box", diagram.EdgesOverlap: "edges_overlap",
+	}
+	for _, d := range scene.Defects {
+		kind := kinds[d.Kind]
+		c.Warnings = append(c.Warnings, warning{Kind: kind, Elements: slices.Clone(d.IDs), Message: kind})
 	}
 	image, err := linespng.Render(ctx, fixedScene{scene}, linespng.Options{Scale: 2})
-	if err != nil {
+	if _, unclear := errors.AsType[*diagram.DefectsError](err); err != nil && !unclear {
 		return nativeFiles{}, fmt.Errorf("native PNG: %w", err)
 	}
 	c.ErrorStage = ""

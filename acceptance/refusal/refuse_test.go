@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/diagram/flowchart"
 	"github.com/jacoelho/lines/mermaid"
 )
@@ -128,9 +129,7 @@ func TestSizeLimits(t *testing.T) {
 			t.Errorf("%d bytes with %+v: got error %v, want none", c.size, c.options, err)
 		}
 	}
-	if got := refuse(t, textOf(50_001), mermaid.Options{}); got.Reason != mermaid.TooLarge {
-		t.Errorf("50,001 bytes: got reason %v, want TooLarge (%v)", got.Reason, mermaid.TooLarge)
-	}
+	checkLimit(t, textOf(50_001), diagram.LimitError{Quantity: diagram.InputBytes, Got: 50_001, Max: 50_000})
 
 	for _, c := range []struct {
 		from, to int
@@ -153,7 +152,35 @@ func TestSizeLimits(t *testing.T) {
 			t.Errorf("%d by %d names: got %d edges, want %d", c.from, c.to, len(f.Edges), c.from*c.to)
 		}
 	}
-	if got := refuse(t, everyPair(100, 100), mermaid.Options{}); got.Reason != mermaid.TooLarge {
-		t.Errorf("10,000 edges: got reason %v, want TooLarge (%v)", got.Reason, mermaid.TooLarge)
+	checkLimit(t, everyPair(100, 100), diagram.LimitError{Quantity: diagram.Edges, Got: 5_001, Max: 5_000})
+}
+
+func checkLimit(t *testing.T, text string, want diagram.LimitError) {
+	t.Helper()
+	d, err := mermaid.Parse(text, mermaid.Options{})
+	if got, ok := errors.AsType[*diagram.LimitError](err); !ok || *got != want {
+		t.Errorf("got error %v (%T), want %v", err, err, &want)
+	}
+	if d != nil {
+		t.Errorf("got a %T beside the error, want none", d)
+	}
+}
+
+func TestStateThatCannotHoldStatesIsRefusedWithABody(t *testing.T) {
+	for name, c := range map[string]struct {
+		text string
+		line int
+	}{
+		"choice before its body": {"stateDiagram-v2\n  state c <<choice>>\n  state c {\n    a --> b\n  }\n", 3},
+		"fork before its body":   {"stateDiagram-v2\n  state f <<fork>>\n  a --> f\n  state f {\n    b\n  }\n", 4},
+		"join after its body":    {"stateDiagram-v2\n  state j {\n    a --> b\n  }\n  state j <<join>>\n", 5},
+		"choice inside itself":   {"stateDiagram-v2\n  state c {\n    state c <<choice>>\n  }\n", 3},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got := refuse(t, c.text, mermaid.Options{})
+			if got.Reason != mermaid.Unsupported || got.Line != c.line || got.Column == 0 {
+				t.Errorf("got %v, want an unsupported statement on line %d", got, c.line)
+			}
+		})
 	}
 }

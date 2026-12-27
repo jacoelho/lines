@@ -298,7 +298,7 @@ func (r *classReader) relationOrMember(c *cursor) error {
 		relation.FromMultiplicity, relation.ToMultiplicity = rightCount, leftCount
 	}
 	r.relations = append(r.relations, relation)
-	return r.doc.edges.spend(c)
+	return r.doc.edges.add()
 }
 
 // takeText reads the text after a colon that ends a statement, when there is one.

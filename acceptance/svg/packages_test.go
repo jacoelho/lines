@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func TestLibraryImportsOnlyStandardAndGolangXPackagesAndHasNoCommand(t *testing.T) {
+func TestModuleImportsOnlyStandardAndGolangXPackagesAndHasOneCommand(t *testing.T) {
 	const module = "github.com/jacoelho/lines"
 	packages := slices.DeleteFunc(goList(t, module+"/..."), func(path string) bool {
 		return strings.HasPrefix(path, module+"/acceptance/")
@@ -27,8 +27,8 @@ func TestLibraryImportsOnlyStandardAndGolangXPackagesAndHasNoCommand(t *testing.
 		if !standard && !own && !strings.HasPrefix(path, "golang.org/x/") {
 			t.Errorf("the module needs %s, want only the standard library, itself and golang.org/x/", path)
 		}
-		if own && name == "main" {
-			t.Errorf("%s is a command, want none in the module", path)
+		if own && name == "main" && path != module+"/cmd/lines" {
+			t.Errorf("%s is a command, want only cmd/lines in the module", path)
 		}
 	}
 }
