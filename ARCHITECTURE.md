@@ -12,11 +12,13 @@ Go code ──────────────────┘   (one of five
 ```
 
 1. **Read.** `mermaid` turns text into a diagram value. A program that builds the value itself skips this phase.
-2. **Validate.** Each kind checks its own value once: unique IDs, known edge ends, and known shapes, line ends and other named values. A kind that uses the layout also needs a medium with a gap of at least one unit. Containers hold their nodes by value, so a cycle of containers cannot be written. Later phases trust the result.
+2. **Validate.** Each kind checks its own value once: unique IDs, known edge ends, and known shapes, line ends and other named values. A kind that uses the layout also needs a medium with a gap of at least one unit. Later phases trust the result.
 3. **Arrange.** The kind places its content for one *medium*, which says how large text is, how much space to leave, and how wide the drawing may be. The result is a scene.
 4. **Render.** An output turns the scene into bytes, pixels or terminal lines. It makes no layout decision.
 
-Arranging happens once per output, so the same diagram can have another arrangement in a terminal than in an image. D2 instead places in pixels and divides by the size of a cell in its text renderer, which must then repair box sizes, label widths and ports. Here a terminal scene is already in whole cells, so nothing is rounded.
+Containers hold their nodes by value, so a cycle of containers cannot be written.
+
+Arranging happens once per output, so the same diagram can have another arrangement in a terminal than in an image. A terminal scene is already in whole cells, so nothing is rounded.
 
 ## Packages
 
@@ -67,7 +69,11 @@ lines/
 | `internal/outline` | Curves of shapes and line ends, and the medium of images | `diagram`, `internal/typeface`, `golang.org/x/image` |
 | `internal/typeface` | Fonts, emoji, width of text in images | `diagram`, `golang.org/x/image` |
 
-`imports_test.go` enforces the table. Three consequences matter most. A kind never imports an output. `terminal` never imports fonts or PNG code, which keeps a program that draws only to the terminal small; there is no convenience package that imports every output, because it would undo this. `sequence` never links the graph layout, because its order alone gives the positions.
+`imports_test.go` enforces the table. Three consequences matter most:
+
+- A kind never imports an output.
+- `terminal` never imports fonts or PNG code, which keeps a program that draws only to the terminal small. There is no convenience package that imports every output, because it would undo this.
+- `sequence` never links the graph layout, because its order alone gives the positions.
 
 ## Main types
 
@@ -83,33 +89,73 @@ The interface has five implementations and three consumers. A scene names shapes
 
 ## Graph layout
 
-Flowcharts, class, state and entity diagrams reduce to one input, a `figure.Figure`: sized boxes, containers, edges, an optional direction per container and an optional width limit. For each seed, on its own copy of the graph:
+Flowcharts, class, state and entity diagrams reduce to one input, a `figure.Figure`: sized boxes, containers, edges, an optional direction per container and an optional width limit.
+
+### One attempt per seed
+
+Each seed works on its own copy of the graph:
 
 1. **Discover** chains, trees, hubs, cycles and separate parts.
-2. **Place** boxes, from the innermost container outwards. A container with a direction is placed in layers. One without is placed freely, starting from the seed. When there is a width limit, free placement adds a cost for the estimated width beyond it, except in a connected part of more than 150 boxes, and separate parts fill rows within it. Inside a container, the limit is what the padding of the containers around it leaves.
+2. **Place** boxes, from the innermost container outwards. A container with a direction is placed in layers. One without is placed freely, starting from the seed.
 3. **Route** edges along horizontal and vertical segments around the boxes.
-4. **Label** edges in the space that is left. The router records proximity to end signs with each visit to a grid cell. Each candidate checks nearby cells and their visits for bends and signs. Search starts at the preferred step and stops when distance alone costs more than the best placement. Ties favour the earliest step along the path, then the first candidate at that step.
-5. **Score**: count defects (boxes that overlap, hidden text, edges through a foreign box), then compute one weighted sum of crossings, shared lines, bends, length and area. Edges that still run over each other in the chosen drawing are reported as a defect and do not affect the choice, except through the sum.
+4. **Label** edges in the space that is left.
+5. **Score** the drawing: count its defects, then compute one weighted sum of crossings, shared lines, bends, length and area.
 
-Free placement counts only strict crossings. Its bounding boxes distinguish grid coordinates from the gaps between them, so touching endpoints can be excluded without losing crossings between adjacent coordinates. Exact orientation tests decide the remaining candidates. Layered placement reserves one vertex per item and per intermediate layer crossed, after checking the layer limit.
+The defects that count are boxes that overlap, hidden text, and edges through a foreign box. Edges that still run over each other in the chosen drawing are reported as a defect and do not affect the choice, except through the sum.
+
+A seed is tried again with wider distances only in these cases:
+
+- Its drawing has defects.
+- Its drawing has edges that share a line, and more distance still helps.
+- Its drawing is wider than the limit only because of its edges and their labels.
+
+A seed whose boxes alone exceed the width limit is given up before its edges are routed.
+
+### Choice between drawings
+
+The drawings of one arrangement compare by defects, then weighted sum, then lower seed. The choice comes before the improvement, so improving never replaces a drawing by one with more bends.
+
+### Improvement of the chosen drawing
+
+When a bent edge has two parallel ends, one of its boxes moves until the ends face each other, or stretches until it ends level with the other box. Only the edges of that box, those it now blocks and those that the new ways disturb are routed again.
+
+A change is kept when it takes out bends, lowers the weighted sum, adds no defect and does not raise the number of pairs of edges that run over each other. These bounds hold:
+
+- A box stays in its layer, in its container and beside the same neighbours.
+- A box never stretches beyond two and a half times the size that its text needs. Tables, diamonds, circles and dots do not stretch, and bars only get longer.
+- The drawing does not grow past the width limit.
+- The step has a limit on trials and on search work, and leaves a graph with more than 100 edges as it is.
+
+### Diagrams without a direction
+
+A diagram that names no direction is also drawn in layers, once to the right and once downwards, with the lowest seed and the same improvement. The better layered drawing replaces the free one under the rule that an improvement has to meet: fewer bends, a lower sum, no added defect, no more overlapping pairs, and no growth past the width limit.
+
+A layered drawing whose sum starts more than a fifth above that of the free drawing is dropped before its improvement, which would take the most time. Directions that would run along a bar are left out, and so are graphs with more than 100 edges.
+
+### Width limit
+
+The diagram is first drawn at its natural size, and that drawing is kept when it fits. Otherwise placement weighs the limit, first with whole labels and then with ever narrower ones. When no width of the labels gives a drawing within the limit, the whole diagram is tried downwards in the same way. When that does not fit either, the natural drawing is kept.
+
+A drawing within the limit is taken even when it has a defect.
+
+Free placement adds a cost for the estimated width beyond the limit, except in a connected part of more than 150 boxes. Separate parts fill rows within the limit. Inside a container, the limit is what the padding of the containers around it leaves.
+
+### Algorithms
+
+- **Layers:** longest-path ranks followed by bounded local shortening, and barycentre sweeps for the order. Layered placement reserves one vertex per item and per intermediate layer crossed, after checking the layer limit.
+- **Free placement:** it counts only strict crossings. Its bounding boxes distinguish grid coordinates from the gaps between them, so touching endpoints can be excluded without losing crossings between adjacent coordinates. Exact orientation tests decide the remaining candidates.
+- **Routes:** A* over a rectangular occupancy grid with guide lines that restrict bends. Storage follows the area of the grid. The [performance investigation](docs/performance/README.md) compares this representation with sparse visibility graphs and layered routers.
+- **Edge labels:** the router records proximity to end signs with each visit to a grid cell. Each candidate place checks nearby cells and their visits for bends and signs. The search starts at the preferred step and stops when distance alone costs more than the best place. Ties favour the earliest step along the path, then the first candidate at that step.
+
+### Work that the router saves
 
 Seeds that produce exactly the same rectangles share one routing result within the arrangement. Distinct placements still route independently. The reuse is bounded to 32 unique placements and publishes immutable drawings to waiting attempts. It does not reduce the number of seeds or change the selection policy.
 
-During a link search the guides, occupancy and target stay fixed. When a straight scan passes through an unowned cell where that heading cannot stop, the router records its cost in the existing distance table. A later scan reaching the same cell in the same direction at equal or higher cost stops there. Both scans have the same continuation and neither can incur a first-step penalty beyond that cell. These intermediate records never enter the queue or the selected path. Owned cells are excluded because a search can start at a box door.
+During the search for one edge the guides, occupancy and target stay fixed. When a straight scan passes through an unowned cell where that heading cannot stop, the router records its cost in the distance table. A later scan that reaches the same cell in the same direction at equal or higher cost stops there. Both scans have the same continuation, and neither can incur a first-step penalty beyond that cell. These intermediate records never enter the queue or the selected path. Owned cells are excluded, because a search can start at a box door.
 
-Routing keeps the same search order while sorting equal-estimate queue batches once. Haste changes at the same counted-pop thresholds. The queue reuses one buffer for waiting states across priority changes. When the router removes a path, it releases its visits and retains the empty step slice for the replacement. Scratch buffers belong to one routing call. Full-width distances are separate from packed predecessor/generation metadata, reducing fixed occupancy and search storage to 72 bytes per grid cell. Metadata is cleared before a generation is reused. The [second performance investigation](docs/performance/ROUND2.md) documents the bounds, measurements and output-equivalence checks.
+The queue sorts a batch of equal estimates once and keeps the search order. One buffer for waiting states serves all priorities. When the router removes a path, it releases its visits and keeps the empty step slice for the replacement. Scratch buffers belong to one routing call.
 
-Then the chosen drawing is **improved**. When a bent edge has two parallel ends, one of its boxes moves until the ends face each other, or stretches until it ends level with the other box. A box never stretches beyond two and a half times the size that its text needs, tables, diamonds, circles and dots do not stretch, and bars only get longer. Only the edges of that box, those it now blocks and those that the new ways disturb are routed again. A change is kept when it takes out bends, lowers the weighted sum, adds no defect and does not raise the number of pairs of edges that run over each other. A box stays in its layer, in its container and beside the same neighbours, and the drawing does not grow past the width limit. The step has a limit on trials and on search work, and leaves a graph with more than 100 edges as it is.
-
-A diagram that names no direction is then also drawn in **layers**, once to the right and once downwards, with the lowest seed and the same improvement. The better layered drawing replaces the free one under the rule that an improvement has to meet: fewer bends, a lower sum, no added defect, no more overlapping pairs, and no growth past the width limit. One whose sum starts more than a fifth above that of the free drawing is dropped before its improvement, which would take the most time. Directions that would run along a bar are left out, and so are graphs with more than 100 edges.
-
-A seed is tried again with wider distances only while its drawing has defects, has edges that share a line and more distance still helps, or is wider than the limit only because of its edges and their labels. A seed whose boxes alone exceed the limit is given up before its edges are routed.
-
-With a width limit, the diagram is first drawn at its natural size, and that drawing is kept when it fits. Otherwise placement weighs the limit, first with whole labels and then with ever narrower ones. When no width of the labels gives a drawing within the limit, the whole diagram is tried downwards in the same way. When that does not fit either, the natural drawing is kept.
-
-A drawing within the width limit is taken even when it has a defect. The drawings of one arrangement compare by defects, then weighted sum, then lower seed. The choice comes before the improvement, so improving never replaces a drawing by one with more bends.
-
-The ideas come from TALA's published description: structure discovery, free placement, per-container direction, seeds and a score. Its code is not copied. Layer assignment uses longest-path ranks followed by bounded local shortening, and ordering uses barycentre sweeps. Edge routing uses A* over a rectangular occupancy grid with guide lines that restrict bends; storage still follows the grid's area. The [performance investigation](docs/performance/README.md) compares this representation with sparse visibility graphs and layered routers.
+Full-width distances are separate from packed predecessor and generation metadata, which holds occupancy and search storage at 72 bytes per grid cell. Metadata is cleared before a generation is reused. The [second performance investigation](docs/performance/ROUND2.md) documents the bounds, measurements and output-equivalence checks.
 
 ## Rules that hold everywhere
 
@@ -123,7 +169,7 @@ The ideas come from TALA's published description: structure discovery, free plac
 
 ## Acceptance tests
 
-Each directory under `acceptance` covers one capability through the exported API. `acceptance/drawing` brings a scene into a plain form, measures it, and holds the sample diagrams. The tests compare the content of a drawing with values written in the test, and limit its edge crossings and its area, but they never fix positions. The limits come from the drawings of TALA, the layout engine of [D2](https://github.com/d2lang/d2).
+Each directory under `acceptance` covers one capability through the exported API. `acceptance/drawing` brings a scene into a plain form, measures it, and holds the sample diagrams. The tests compare the content of a drawing with values written in the test, and hold its edge crossings and its area under fixed limits, but they never fix positions.
 
 ## Main risk: the score
 
@@ -140,11 +186,11 @@ A seeded search is only as good as its score. Its weights have not been checked 
 | One `render` package for all outputs | Programs that draw only to the terminal would link fonts and PNG code |
 | A `parse` directory around `mermaid` | There is one input format, so the directory would hold one package |
 | One layout in pixels, converted to cells | Rounding breaks box sizes and ports, and a terminal width could not be met |
-| One generic graph type for all kinds, as in D2 | Sequence diagrams are not graphs, and class or entity rules would leak into every other kind |
-| D2's separate syntax tree, intermediate form and compiler | They serve imports, variables and globs, which Mermaid does not have |
+| One generic graph type for all kinds | Sequence diagrams are not graphs, and class or entity rules would leak into every other kind |
+| A syntax tree and an intermediate form between text and diagram value | They would serve imports, variables and globs, which Mermaid does not have |
 | Each Mermaid grammar inside the package of its kind | Comments, entity codes and front matter are shared, and callers who use Go values would carry the parsers |
 | A theme for SVG in Go | A page already sets the colours through the CSS variables |
-| Registering kinds or outputs at start-up, as [Pele](https://observablehq.com/@observablehq/pele) does | Hidden global state; a Go import already selects what is linked |
+| Registering kinds or outputs at start-up | Hidden global state; a Go import already selects what is linked |
 | Public layout interface for other engines | There is one engine, and opening it would freeze its types |
 | Measures compared one at a time in a fixed order | One crossing less would justify any amount of area |
 | A drawing without defects before one that fits the width | A caller that sets a width cannot use a wider drawing |
