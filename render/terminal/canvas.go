@@ -251,6 +251,9 @@ func (c *canvas) box(b diagram.Box) {
 			filled.text = "█"
 		}
 	}
+	if b.Shape == diagram.StartDot || b.Shape == diagram.EndDot {
+		filled = cell{ink: filled.paper}
+	}
 	for y := r.Y; y < r.Y+r.Height; y++ {
 		for x := r.X; x < r.X+r.Width; x++ {
 			*c.at(diagram.Point{X: x, Y: y}) = filled

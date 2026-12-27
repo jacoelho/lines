@@ -89,31 +89,36 @@ var (
 	dashLengths = regexp.MustCompile(`^(\d+(?:\.\d+)?)(?:px)?(?:(?:\s*\\?,\s*|\s+)\d+(?:\.\d+)?(?:px)?)*$`)
 )
 
-// read reads properties with their values, and notes those that no drawing shows.
 func (s styleSheet) read(c *cursor) (diagram.Style, error) {
 	var style diagram.Style
+	err := readProperties(c, s.ignored, func(property string, value *cursor) bool { return setProperty(&style, property, value) })
+	return style, err
+}
+
+// readProperties reads properties with their values, and notes those that set reports as unknown.
+func readProperties(c *cursor, ignored *[]*Error, set func(property string, value *cursor) (known bool)) error {
 	for {
 		c.skipSpace()
 		start := *c
 		property := c.takeWhile(isNameRune)
 		c.skipSpace()
 		if property == "" || !c.take(":") {
-			return diagram.Style{}, c.unexpected()
+			return c.unexpected()
 		}
 		c.skipSpace()
 		found := styleValue.FindStringSubmatch(c.rest())
 		if found == nil || found[1] == "" {
-			return diagram.Style{}, c.unexpected()
+			return c.unexpected()
 		}
 		value := newCursor(c.src, c.at, c.at+offset(len(found[1])))
 		c.at = value.end
-		if !setProperty(&style, property, &value) {
-			*s.ignored = append(*s.ignored, c.src.fail(Unsupported, start.at, string(c.src[start.at:value.end])))
+		if !set(property, &value) {
+			*ignored = append(*ignored, c.src.fail(Unsupported, start.at, string(c.src[start.at:value.end])))
 		}
 		c.skipSpace()
 		if !c.take(",") {
 			c.take(";")
-			return style, c.expectEnd()
+			return c.expectEnd()
 		}
 	}
 }

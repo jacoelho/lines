@@ -128,6 +128,8 @@ When the drawing has a defect, such as an edge that runs through a box, the comm
 | Tree view | `diagram/treeview` | `treeView`, `treeView-beta` |
 | Event model | `diagram/eventmodel` | `eventmodeling` |
 | Gantt chart | `diagram/gantt` | `gantt` |
+| Quadrant chart | `diagram/quadrant` | `quadrantChart` |
+| Radar chart | `diagram/radar` | `radar`, `radar-beta` |
 
 [Kinds of diagrams](docs/diagrams.md) shows a picture of each kind, what it looks like in a terminal, and the settings that change it.
 
@@ -174,6 +176,7 @@ These variables have an effect with every theme:
 - **Timeline:** `cScale0` to `cScale8`
 - **User journey:** `fillType0` to `fillType7`
 - **Gantt chart:** `taskBkgColor`, `activeTaskBkgColor`, `critBkgColor`, `doneTaskBkgColor`
+- **Radar chart:** `cScale0` to `cScale8`
 
 All kinds that colour their parts one after the other use the colours of the slices of a pie chart, in the same order. After the eighth node, a Sankey diagram starts again with the first colour. Its setting `nodeColors` gives a node a colour of its own, by name. The themes `neutral` and `forest` keep the light colours for these parts.
 

@@ -368,6 +368,8 @@ func areaMark(a diagram.Area) Mark {
 		mark.Stroke = theme(Background)
 	case diagram.Sheer:
 		mark.Fill.Sheer = true
+	case diagram.Hollow:
+		mark.Fill, mark.Stroke, mark.Width = Paint{}, strokeOf(ContainerStroke, a.Style), 1
 	}
 	return mark
 }
@@ -444,7 +446,7 @@ func shapeMarks(b diagram.Box) []Mark {
 	case diagram.Activation:
 		return []Mark{{Rect: &r, Fill: fill, Stroke: stroke, Width: 1}}
 	case diagram.StartDot:
-		return []Mark{{Path: ellipse(centre(r), w/2, h/2), Fill: fillOf(NodeStroke, b.Style)}}
+		return []Mark{{Path: ellipse(centre(r), w/2, h/2), Fill: fillOf(NodeStroke, b.Style), Stroke: Paint{Fixed: b.Style.Stroke}, Width: lineWidth}}
 	case diagram.EndDot:
 		return []Mark{
 			{Path: ellipse(centre(r), w/2-1, h/2-1), Fill: theme(Background), Stroke: stroke, Width: lineWidth},
