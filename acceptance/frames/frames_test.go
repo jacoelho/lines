@@ -173,7 +173,7 @@ func TestActivationAndNotesStandAtTheirParticipants(t *testing.T) {
 
 	var bars []diagram.Rect
 	for _, b := range s.Boxes {
-		if b.Shape == diagram.Bar {
+		if b.Shape == diagram.Activation {
 			bars = append(bars, b.Rect)
 		}
 	}
@@ -207,7 +207,7 @@ func TestDeepActivationsLeaveRoomForWhatIsBesideThem(t *testing.T) {
 
 	right := 0
 	for _, b := range s.Boxes {
-		if b.Shape == diagram.Bar {
+		if b.Shape == diagram.Activation {
 			right = max(right, b.Rect.X+b.Rect.Width)
 		}
 	}
@@ -232,7 +232,7 @@ func TestNoteLeavesRoomForDeepActivationsOnTheLifelineBefore(t *testing.T) {
 			note+"\n"+strings.Repeat("deactivate A\n", 12)))
 		right := 0
 		for _, b := range s.Boxes {
-			if b.Shape == diagram.Bar {
+			if b.Shape == diagram.Activation {
 				right = max(right, b.Rect.X+b.Rect.Width)
 			}
 		}

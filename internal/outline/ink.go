@@ -18,8 +18,8 @@ type written struct {
 	color, under Paint
 }
 
-// readable is the least contrast of text. The Web Content Accessibility Guidelines ask for 3 in large text and for 4.5 in
-// small text, but a colour between the two can be the choice of the author.
+// readable is the least contrast that WCAG 2 (success criterion 1.4.3) allows, which is that of large text. Small text
+// needs 4.5 there, but a colour between the two can be the choice of the author.
 const readable = 3
 
 // ink returns the paint of a text on a fill. A page cannot change a fixed fill, so the text on one is fixed as well.

@@ -140,6 +140,7 @@ func Draw(s diagram.Scene, t *typeface.Typeface) Picture {
 		b.Rect = Place(b.Rect)
 		boxes[b.ID] = b
 	}
+	containers := slices.DeleteFunc(slices.Clone(s.Boxes), func(b diagram.Box) bool { return b.Shape != diagram.Container })
 	texts := map[owner][]placedText{}
 	covers := map[string][]Mark{}
 	inks := map[written]Paint{}
@@ -151,10 +152,13 @@ func Draw(s diagram.Scene, t *typeface.Typeface) Picture {
 				asked.color.Fixed = s.Theme.NodeText
 			}
 		} else {
-			asked.under = ground(s.Boxes, text.Rect)
+			asked.under = ground(containers, text.Rect)
 		}
-		if holder.line || text.Role == diagram.MutedText {
+		switch text.Role {
+		case diagram.EdgeText, diagram.MutedText:
 			asked.color = theme(MutedText)
+		case diagram.MessageText, diagram.NumberText:
+			asked.color.Fixed = s.Theme.MessageText
 		}
 		paint, known := inks[asked]
 		if !known {
@@ -228,7 +232,10 @@ type owner struct {
 	line bool
 }
 
-func ownerOf(t diagram.Text) owner { return owner{t.Owner, t.Role == diagram.EdgeText} }
+func ownerOf(t diagram.Text) owner {
+	line := t.Role == diagram.EdgeText || t.Role == diagram.MessageText || t.Role == diagram.NumberText
+	return owner{t.Owner, line}
+}
 
 type placedElement struct {
 	layer int
@@ -236,11 +243,11 @@ type placedElement struct {
 }
 
 // ground returns the colour behind a rectangle, which is that of the smallest container around it.
-func ground(boxes []diagram.Box, r diagram.Rect) Paint {
+func ground(containers []diagram.Box, r diagram.Rect) Paint {
 	paint, least := theme(Background), math.MaxInt
-	for _, b := range boxes {
+	for _, b := range containers {
 		in := b.Rect.X <= r.X && r.X+r.Width <= b.Rect.X+b.Rect.Width && b.Rect.Y <= r.Y && r.Y+r.Height <= b.Rect.Y+b.Rect.Height
-		if area := b.Rect.Width * b.Rect.Height; b.Shape == diagram.Container && in && area <= least {
+		if area := b.Rect.Width * b.Rect.Height; in && area <= least {
 			paint, least = boxFill(b), area
 		}
 	}
@@ -309,13 +316,12 @@ func boxMarks(b diagram.Box) []Mark {
 	case diagram.Parallelogram:
 		s := h / 4
 		return shape(polygon(Point{x0 + s, y0}, Point{x1, y0}, Point{x1 - s, y1}, Point{x0, y1}))
-	case diagram.Note:
+	case diagram.Note, diagram.Tab, diagram.Container:
 		return []Mark{{Rect: &r, Fill: fill, Stroke: theme(ContainerStroke).or(b.Style.Stroke), Width: 1}}
-	case diagram.Container:
-		m := Mark{Rect: &r, Fill: fill, Stroke: theme(ContainerStroke).or(b.Style.Stroke), Width: 1}
-		return []Mark{m}
 	case diagram.Bar:
 		return []Mark{{Rect: &r, Fill: theme(NodeStroke).or(b.Style.Fill)}}
+	case diagram.Activation:
+		return []Mark{{Rect: &r, Fill: fill, Stroke: stroke, Width: 1}}
 	case diagram.StartDot:
 		return []Mark{{Path: ellipse(centre(r), w/2, h/2), Fill: theme(NodeStroke).or(b.Style.Fill)}}
 	case diagram.EndDot:
@@ -457,7 +463,17 @@ func lineMarks(l diagram.Line, boxes map[string]diagram.Box) []Mark {
 		points[i] = Point{float64(p.X + Margin), float64(p.Y + Margin)}
 	}
 	last := len(points) - 1
-	stroke := theme(LineColor).or(l.Style.Stroke)
+	color, width := LineColor, lineWidth
+	if l.Stroke == diagram.Thick {
+		width = 3.5
+	}
+	switch l.Role {
+	case diagram.DividerLine:
+		width = 1
+	case diagram.GuideLine:
+		color, width = ContainerStroke, 1
+	}
+	stroke := theme(color).or(l.Style.Stroke)
 	unit := func(from, to Point) Point {
 		d := to.minus(from)
 		if d.length() == 0 {
@@ -477,17 +493,12 @@ func lineMarks(l diagram.Line, boxes map[string]diagram.Box) []Mark {
 	points[0] = points[0].along(atTail, -cutTail)
 	points[last] = points[last].along(atHead, -cutHead)
 
-	m := Mark{Path: rounded(points, 6), Stroke: stroke, Width: lineWidth}
+	m := Mark{Path: rounded(points, 6), Stroke: stroke, Width: width}
 	switch l.Stroke {
 	case diagram.Dotted:
 		m.Dash = []float64{3, 3}
 	case diagram.Dashed:
 		m.Dash = []float64{8, 4}
-	case diagram.Thick:
-		m.Width = 3.5
-	}
-	if l.Thin {
-		m.Width = 1
 	}
 	return append(append([]Mark{m}, tail...), head...)
 }

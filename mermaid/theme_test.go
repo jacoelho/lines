@@ -39,8 +39,11 @@ func TestThemeVariablesSetTheColoursOfTheTheme(t *testing.T) {
 			"---\nconfig:\n  flowchart:\n    themeVariables:\n      lineColor: red\n  themeVariables:\n    lineColor: blue\n    textColor: rgb(0, 255, 0)\n---\n" + flow,
 			diagram.Theme{Line: red, Text: lime, MutedText: lime},
 		},
-		"another kind":             {"%%{init: {'er': {'theme': 'dark', 'themeVariables': {'lineColor': 'red'}}}}%%\n" + flow, diagram.Theme{}},
-		"a colour of a sequence":   {"%%{init: {'themeVariables': {'actorBkg': 'red', 'signalColor': 'blue'}}}%%\n" + talk, diagram.Theme{NodeFill: red, Line: blue}},
+		"another kind": {"%%{init: {'er': {'theme': 'dark', 'themeVariables': {'lineColor': 'red'}}}}%%\n" + flow, diagram.Theme{}},
+		"a colour of a sequence": {
+			"%%{init: {'themeVariables': {'actorBkg': 'red', 'signalColor': 'blue', 'signalTextColor': 'red', 'actorLineColor': 'blue'}}}%%\n" + talk,
+			diagram.Theme{NodeFill: red, Line: blue, MessageText: red},
+		},
 		"it is not of a flowchart": {"%%{init: {'themeVariables': {'actorBkg': 'red'}}}%%\n" + flow, diagram.Theme{}},
 		"rows of a table":          {"%%{init: {'themeVariables': {'rowOdd': 'red', 'rowEven': 'blue'}}}%%\n" + table, diagram.Theme{RowFill: red, NodeFill: blue}},
 		"header of a table":        {"%%{init: {'themeVariables': {'primaryColor': 'red'}}}%%\n" + table, diagram.Theme{HeaderFill: red}},

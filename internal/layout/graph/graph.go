@@ -61,19 +61,9 @@ type Link struct {
 	ID       string
 	From, To ItemIndex
 	Labels   []Tag
-	Flow     Flow
 	TailSize Size // of the sign at From, across the link and along it
 	HeadSize Size // of the sign at To
 }
-
-// Flow says which end of a link comes first along the direction.
-type Flow int
-
-// The flows.
-const (
-	Downstream Flow = iota // From comes first
-	Upstream               // To comes first
-)
 
 // Tag is a text on a link.
 type Tag struct {

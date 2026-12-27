@@ -87,7 +87,6 @@ const (
 type Edge struct {
 	ID         string
 	From, To   string
-	Flow       graph.Flow
 	Stroke     diagram.Stroke
 	Tail, Head diagram.Marker
 	Texts      []Text

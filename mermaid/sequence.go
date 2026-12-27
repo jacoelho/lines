@@ -25,7 +25,7 @@ type openFrame struct {
 	statement cursor
 }
 
-var sequenceGrammar = grammar{read: readSequence, section: "sequence", accepts: acceptsSequenceSetting, looks: []string{
+var sequenceGrammar = grammar{read: readSequence, section: "sequence", accepts: participantRows.accepts, looks: []string{
 	"diagramMarginX", "diagramMarginY", "actorMargin", "width", "height", "boxMargin", "boxTextMargin", "noteMargin",
 	"messageMargin", "messageAlign", "noteAlign", "bottomMarginAdj", "rightAngles", "wrapPadding", "labelBoxWidth",
 	"labelBoxHeight", "activationWidth", "actorFontSize", "actorFontFamily", "actorFontWeight", "noteFontSize",
@@ -33,11 +33,11 @@ var sequenceGrammar = grammar{read: readSequence, section: "sequence", accepts: 
 	"forceMenus",
 }, colors: []themeVariable{
 	{"actorBkg", nodeFill}, {"actorBorder", nodeStroke}, {"actorTextColor", nodeText}, {"signalColor", line},
-	{"signalTextColor", mutedText},
+	{"signalTextColor", messageText},
 }}
 
 func readSequence(doc document) (diagram.Diagram, error) {
-	r := sequenceReader{doc: doc, diagram: sequence.Diagram{Title: doc.title, Rows: rowsOf(doc.settings)}, active: map[string]activations{}}
+	r := sequenceReader{doc: doc, diagram: sequence.Diagram{Title: doc.title, Rows: participantRows.of(doc.settings)}, active: map[string]activations{}}
 	if err := doc.afterKind.expectEnd(); err != nil {
 		return nil, err
 	}
@@ -59,24 +59,9 @@ func readSequence(doc document) (diagram.Diagram, error) {
 	return r.diagram, nil
 }
 
-const mirrorActors = "config.sequence.mirrorActors"
-
-var rowsByMirroring = map[string]sequence.Rows{"true": sequence.TopAndBottom, "false": sequence.TopOnly}
-
-func acceptsSequenceSetting(s setting) bool {
-	_, known := rowsByMirroring[s.value]
-	return known && s.name() == mirrorActors
-}
-
-// rowsOf returns the rows that the last setting asks for, and both without one.
-func rowsOf(settings []setting) sequence.Rows {
-	rows := sequence.TopAndBottom
-	for _, s := range settings {
-		if s.name() == mirrorActors {
-			rows = rowsByMirroring[s.value]
-		}
-	}
-	return rows
+var participantRows = choice[sequence.Rows]{
+	name: "config.sequence.mirrorActors", values: map[string]sequence.Rows{"true": sequence.TopAndBottom, "false": sequence.TopOnly},
+	otherwise: sequence.TopAndBottom,
 }
 
 func (r *sequenceReader) add(s sequence.Step) {

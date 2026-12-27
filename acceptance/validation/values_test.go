@@ -29,6 +29,30 @@ func TestElementWithoutAnIDIsRefused(t *testing.T) {
 	}
 }
 
+func TestClassesAndNamespacesHaveIDsOfTheirOwn(t *testing.T) {
+	shop, order := class.Class{ID: "Shop"}, class.Namespace{ID: "Shop", Classes: []class.Class{{ID: "Order"}}}
+	for name, c := range map[string]struct {
+		diagram class.Diagram
+		valid   bool
+	}{
+		"class and namespace":            {class.Diagram{Classes: []class.Class{shop}, Namespaces: []class.Namespace{order}}, true},
+		"with a namespace of that name":  {class.Diagram{Classes: []class.Class{shop}, Namespaces: []class.Namespace{order, {ID: "namespace Shop"}}}, true},
+		"with a class of that name":      {class.Diagram{Classes: []class.Class{shop, {ID: "namespace Shop"}}, Namespaces: []class.Namespace{order}}, true},
+		"two namespaces":                 {class.Diagram{Namespaces: []class.Namespace{order, {ID: "Shop"}}}, false},
+		"two namespaces beside a class":  {class.Diagram{Classes: []class.Class{shop}, Namespaces: []class.Namespace{order, {ID: "Shop"}}}, false},
+		"two classes":                    {class.Diagram{Classes: []class.Class{shop, shop}}, false},
+		"relation to a namespace":        {class.Diagram{Namespaces: []class.Namespace{order}, Relations: []class.Relation{{From: "Order", To: "Shop"}}}, false},
+		"relation to a class beside one": {class.Diagram{Classes: []class.Class{shop}, Namespaces: []class.Namespace{order}, Relations: []class.Relation{{From: "Order", To: "Shop"}}}, true},
+	} {
+		_, err := c.diagram.Arrange(t.Context(), imageMedium(), diagram.Options{})
+		if !c.valid {
+			invalidError(t, name, err)
+		} else if err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
 func TestThemeWithoutADiagramIsRefused(t *testing.T) {
 	_, err := diagram.Themed{}.Arrange(t.Context(), imageMedium(), diagram.Options{})
 	if _, ok := errors.AsType[*diagram.InvalidError](err); !ok {
@@ -77,7 +101,9 @@ func TestUnknownValuesAreRefusedAndNameTheirElement(t *testing.T) {
 		"edge line":           {flowchart.Diagram{Nodes: nodes, Edges: []flowchart.Edge{{From: "a", To: "b", Line: bad}}}, "a->b"},
 		"edge head":           {flowchart.Diagram{Nodes: nodes, Edges: []flowchart.Edge{{ID: "e", From: "a", To: "b", Head: bad}}}, "e"},
 		"edge tail":           {flowchart.Diagram{Nodes: nodes, Edges: []flowchart.Edge{{From: "a", To: "b", Tail: bad}}}, "a->b"},
-		"class relation":      {class.Diagram{Classes: classes, Relations: []class.Relation{{From: "a", To: "b", Kind: bad}}}, "a->b"},
+		"class relation line": {class.Diagram{Classes: classes, Relations: []class.Relation{{From: "a", To: "b", Line: bad}}}, "a->b"},
+		"class relation from": {class.Diagram{Classes: classes, Relations: []class.Relation{{From: "a", To: "b", FromEnd: bad}}}, "a->b"},
+		"class relation to":   {class.Diagram{Classes: classes, Relations: []class.Relation{{From: "a", To: "b", ToEnd: bad}}}, "a->b"},
 		"entity relation":     {entity.Diagram{Entities: entities, Relations: []entity.Relation{{From: "a", To: "b", Kind: bad}}}, "a->b"},
 		"cardinality":         {entity.Diagram{Entities: entities, Relations: []entity.Relation{{From: "a", To: "b", ToCardinality: bad}}}, "a->b"},
 		"key":                 {entity.Diagram{Entities: []entity.Entity{{ID: "a", Attributes: []entity.Attribute{{Keys: []entity.Key{bad}}}}}}, "a"},

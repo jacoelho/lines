@@ -148,9 +148,7 @@ func (a *arranger) problem() (*graph.Problem, [][]diagram.Text) {
 	}
 	texts := make([][]diagram.Text, len(a.edges))
 	for i, e := range a.edges {
-		l := graph.Link{
-			ID: e.ID, From: a.index[e.From], To: a.index[e.To], Flow: e.Flow,
-		}
+		l := graph.Link{ID: e.ID, From: a.index[e.From], To: a.index[e.To]}
 		if a.m.MarkerSize != nil {
 			l.TailSize, l.HeadSize = graph.Size(a.m.MarkerSize(e.Tail)), graph.Size(a.m.MarkerSize(e.Head))
 		}
@@ -289,7 +287,7 @@ func (a *arranger) content(b Box) boxText {
 	return t
 }
 
-// grow makes room for the shape around a single section, which is the header of a table.
+// grow makes room for the shape around a box with one section. In a table without rows, that section is the header.
 func (t *boxText) grow(b Box, text, pad graph.Size) {
 	grown := RoomFor(b.Shape, text, pad)
 	t.shift((grown.Width-t.size.Width)/2, (grown.Height-t.size.Height)/2)
@@ -442,7 +440,7 @@ func (a *arranger) scene(p *graph.Problem, d layout.Drawing, edgeTexts [][]diagr
 				right--
 			}
 			s.Lines = append(s.Lines, diagram.Line{
-				Layer: nodeLayer, Points: []diagram.Point{{X: r.X, Y: r.Y + y}, {X: right, Y: r.Y + y}}, Thin: true, Style: b.Style,
+				Layer: nodeLayer, Points: []diagram.Point{{X: r.X, Y: r.Y + y}, {X: right, Y: r.Y + y}}, Role: diagram.DividerLine, Style: b.Style,
 			})
 		}
 		if b.Dividers != NoDividers {
@@ -498,7 +496,7 @@ func (a *arranger) groupDividers(d layout.Drawing, container graph.ItemIndex, gr
 			x := (d.Rects[last].Right() + d.Rects[i].X) / 2
 			top := box.Y + grid.Y + a.boxes[container].size.Height
 			placed = append(placed, diagram.Line{
-				Points: []diagram.Point{{X: x, Y: top}, {X: x, Y: box.Bottom() - grid.Y}}, Stroke: diagram.Dashed, Thin: true,
+				Points: []diagram.Point{{X: x, Y: top}, {X: x, Y: box.Bottom() - grid.Y}}, Stroke: diagram.Dashed, Role: diagram.GuideLine,
 			})
 		}
 		last = graph.ItemIndex(i)

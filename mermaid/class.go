@@ -3,41 +3,52 @@ package mermaid
 import (
 	"cmp"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
 	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/diagram/class"
-)
-
-type classRole int
-
-const (
-	unknownRole classRole = iota // the box is new
-	plainClass
-	namespace
+	"github.com/jacoelho/lines/internal/limit"
 )
 
 type classContent struct {
-	role  classRole
-	value class.Class
+	isNamespace bool
+	value       class.Class
 }
 
 type classReader struct {
-	doc       document
-	direction diagram.Direction
-	nest      nest[classContent]
-	relations []class.Relation
+	doc        document
+	mode       namespaceMode
+	direction  diagram.Direction
+	nest       nest[classContent]
+	namespaces map[string]boxIndex // apart from the classes, which can have the same IDs
+	relations  []class.Relation
 }
 
 var classGrammar = grammar{read: readClasses, section: "class", looks: []string{
 	"titleTopMargin", "diagramPadding", "padding", "dividerMargin", "textHeight", "defaultRenderer", "nodeSpacing", "rankSpacing",
 	"hideEmptyMembersBox",
-}}
+}, accepts: namespaceModes.accepts}
+
+// namespaceMode says whether a namespace is drawn inside the one that its name starts with. Without it, each namespace that the
+// text declares is drawn beside the others and shows its full name.
+type namespaceMode int
+
+const (
+	nested namespaceMode = iota
+	flat
+)
+
+var namespaceModes = choice[namespaceMode]{
+	name: "config.class.hierarchicalNamespaces", values: map[string]namespaceMode{"true": nested, "false": flat}, otherwise: nested,
+}
 
 func readClasses(doc document) (diagram.Diagram, error) {
-	r := classReader{doc: doc, nest: newNest[classContent](quotedID("`"), "")}
+	r := classReader{
+		doc: doc, mode: namespaceModes.of(doc.settings), nest: newNest[classContent](quotedID("`"), ""), namespaces: map[string]boxIndex{},
+	}
 	if err := doc.afterKind.expectEnd(); err != nil {
 		return nil, err
 	}
@@ -64,7 +75,7 @@ func (r *classReader) statement(c *cursor) error {
 	if c.done() {
 		return nil
 	}
-	if self := r.nest.current(); self != topLevel && r.nest.content(self).role == plainClass {
+	if self := r.nest.current(); self != topLevel && !r.nest.content(self).isNamespace {
 		if c.rest() == "}" {
 			r.nest.leave()
 			return nil
@@ -104,27 +115,61 @@ func (r *classReader) statement(c *cursor) error {
 	return r.relationOrMember(c)
 }
 
-// assign gives a box its role, which it keeps: an ID is that of a class or of a namespace.
-func (r *classReader) assign(c *cursor, i boxIndex, role classRole) error {
-	content := r.nest.content(i)
-	if content.role != unknownRole && content.role != role {
-		return c.refuse()
+func (r *classReader) findNamespace(id string) boxIndex {
+	i, known := r.namespaces[id]
+	if !known {
+		i = r.nest.add(id)
+		r.nest.content(i).isNamespace = true
+		r.namespaces[id] = i
 	}
-	content.role = role
-	return nil
+	return i
 }
 
+// maxNamespaceLevels bounds how many namespaces are inside each other, because each name holds those around it.
+const maxNamespaceLevels = 100
+
 func (r *classReader) openNamespace(c *cursor) error {
+	start := *c
 	id := takeDashed(c, func(r rune) bool { return isWordRune(r) || r == '.' })
-	c.skipSpace()
-	if id == "" || !c.take("{") {
-		return c.unexpected()
+	parts := strings.Split(id, ".")
+	if slices.Contains(parts, "") {
+		return start.unexpected()
 	}
-	self := r.nest.find(id)
-	if err := r.assign(c, self, namespace); err != nil {
+	self, prefix := r.nest.current(), ""
+	if self != topLevel {
+		prefix = r.nest.boxes[self].id + "."
+	}
+	name, end, around := prefix+id, len(prefix), strings.Count(prefix, ".")
+	if r.mode == flat {
+		self, parts, end, around = topLevel, []string{name}, 0, len(r.nest.open)
+	}
+	if err := limit.Check(diagram.Levels, around+len(parts), maxNamespaceLevels); err != nil {
 		return err
 	}
-	r.nest.adopt(r.nest.current(), self)
+	for _, part := range parts {
+		outer := self
+		end += len(part)
+		self = r.findNamespace(name[:end])
+		r.nest.adopt(outer, self)
+		if content := r.nest.content(self); content.value.Label == "" && part != name[:end] {
+			content.value.Label = part
+		}
+		end += len(".")
+	}
+	content := r.nest.content(self)
+	if c.take("[") {
+		label, err := takeLabel(c, "]")
+		if err != nil {
+			return err
+		}
+		if r.mode == nested && label != "" {
+			content.value.Label = label
+		}
+	}
+	c.skipSpace()
+	if !c.take("{") {
+		return c.unexpected()
+	}
 	if c.skipSpace(); c.take("}") {
 		return c.expectEnd()
 	}
@@ -167,9 +212,6 @@ var typeParameters = regexp.MustCompile(`^~[^~<>|*".{}\-]*(~[^~<>|*".{}\-]+~)*[^
 func (r *classReader) takeClass(c *cursor) (boxIndex, error) {
 	i, err := r.nest.take(c)
 	if err != nil {
-		return 0, err
-	}
-	if err := r.assign(c, i, plainClass); err != nil {
 		return 0, err
 	}
 	if m := c.takeMatch(typeParameters); m != nil {
@@ -235,11 +277,10 @@ func (r *classReader) addMember(i boxIndex, written string) {
 var (
 	classLink = regexp.MustCompile(`^(<\||\*|o|<|\(\))?(--|\.\.)(\|>|\*|o|>|\(\))?`)
 
-	kindByLineAndSign = map[string]class.Kind{
-		"--|": class.Inheritance, "..|": class.Realisation,
-		"--*": class.Composition, "--o": class.Aggregation,
-		"-->": class.Association, "..>": class.Dependency,
-		"--": class.Link, "..": class.DottedLink,
+	classLines = map[string]class.Line{"--": class.Solid, "..": class.Dotted}
+	classEnds  = map[string]class.End{
+		"": class.PlainEnd, "<": class.UsedEnd, ">": class.UsedEnd, "<|": class.ParentEnd, "|>": class.ParentEnd,
+		"*": class.CompositeEnd, "o": class.AggregateEnd,
 	}
 )
 
@@ -269,15 +310,9 @@ func (r *classReader) relationOrMember(c *cursor) error {
 	if m == nil {
 		return c.unexpected()
 	}
-	signs := [2]string{strings.TrimPrefix(m[1], "<"), strings.TrimSuffix(m[3], ">")}
-	if m[1] == "<" {
-		signs[0] = ">"
-	}
-	if m[3] == ">" {
-		signs[1] = ">"
-	}
-	kind, known := kindByLineAndSign[m[2]+signs[0]+signs[1]]
-	if !known {
+	fromEnd, fromKnown := classEnds[m[1]]
+	toEnd, toKnown := classEnds[m[3]]
+	if !fromKnown || !toKnown {
 		return c.refuse()
 	}
 	c.skipSpace()
@@ -297,15 +332,10 @@ func (r *classReader) relationOrMember(c *cursor) error {
 	if err != nil {
 		return err
 	}
-	relation := class.Relation{
-		From: r.nest.boxes[left].id, To: r.nest.boxes[right].id, Kind: kind, Label: text,
-		FromMultiplicity: leftCount, ToMultiplicity: rightCount,
-	}
-	if signs[0] != "" {
-		relation.From, relation.To = relation.To, relation.From
-		relation.FromMultiplicity, relation.ToMultiplicity = rightCount, leftCount
-	}
-	r.relations = append(r.relations, relation)
+	r.relations = append(r.relations, class.Relation{
+		From: r.nest.boxes[left].id, To: r.nest.boxes[right].id, Line: classLines[m[2]], FromEnd: fromEnd, ToEnd: toEnd,
+		Label: text, FromMultiplicity: leftCount, ToMultiplicity: rightCount,
+	})
 	return r.doc.edges.add()
 }
 
@@ -326,7 +356,7 @@ func (r *classReader) content(inside map[boxIndex][]boxIndex, parent boxIndex) (
 	var namespaces []class.Namespace
 	for _, i := range inside[parent] {
 		id, content := r.nest.boxes[i].id, r.nest.content(i)
-		if content.role != namespace {
+		if !content.isNamespace {
 			value := content.value
 			value.ID, value.Style = id, r.nest.styleOf(i)
 			written := cmp.Or(value.Label, id)
@@ -336,7 +366,7 @@ func (r *classReader) content(inside map[boxIndex][]boxIndex, parent boxIndex) (
 			classes = append(classes, value)
 			continue
 		}
-		n := class.Namespace{ID: id}
+		n := class.Namespace{ID: id, Label: content.value.Label}
 		n.Classes, n.Namespaces = r.content(inside, i)
 		namespaces = append(namespaces, n)
 	}

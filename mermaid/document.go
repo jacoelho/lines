@@ -101,6 +101,29 @@ type setting struct {
 
 func (s setting) name() string { return strings.Join(s.path, ".") }
 
+// choice is a setting that changes what a diagram says, with the meaning of each value it can have.
+type choice[T any] struct {
+	name      string
+	values    map[string]T
+	otherwise T // without the setting
+}
+
+func (c choice[T]) accepts(s setting) bool {
+	_, known := c.values[s.value]
+	return known && s.name() == c.name
+}
+
+// of returns what the last of the accepted settings asks for.
+func (c choice[T]) of(settings []setting) T {
+	found := c.otherwise
+	for _, s := range settings {
+		if s.name() == c.name {
+			found = c.values[s.value]
+		}
+	}
+	return found
+}
+
 // configure reads the title, and refuses a setting that would change what a diagram of this kind says.
 func (d *document) configure(g grammar) error {
 	for _, s := range d.settings {

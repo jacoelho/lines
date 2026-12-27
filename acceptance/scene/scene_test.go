@@ -69,6 +69,16 @@ func lineThroughBox(boxLayer, lineLayer int) diagram.Scene {
 	}
 }
 
+func TestRoleOfALineSetsItsWidth(t *testing.T) {
+	for role, thick := range map[diagram.LineRole]bool{diagram.EdgeLine: true, diagram.DividerLine: false, diagram.GuideLine: false} {
+		s := lineThroughBox(0, 0)
+		s.Lines[0].Role, s.Lines[0].Stroke = role, diagram.Thick
+		if got := strings.Contains(written(t, s), `stroke-width="3.5"`); got != thick {
+			t.Errorf("role %d: a thick line is 3.5 wide: %t, want %t", role, got, thick)
+		}
+	}
+}
+
 func TestHigherLayerCoversALowerOne(t *testing.T) {
 	for name, c := range map[string]struct {
 		box, line int
@@ -128,15 +138,17 @@ func TestAccessibleTextsAreInTheDocumentOnly(t *testing.T) {
 	}
 }
 
-func TestOnlyThinLinesAreThin(t *testing.T) {
+func TestLinesThatDivideAreThin(t *testing.T) {
 	s := lineThroughBox(0, 0)
 	normal := written(t, s)
 	s.Lines[0].ID = ""
 	if unnamed := written(t, s); strings.Count(unnamed, `stroke-width="1.5"`) != strings.Count(normal, `stroke-width="1.5"`) {
 		t.Error("a line without an ID has another width")
 	}
-	s.Lines[0].Thin = true
-	if thin := written(t, s); strings.Count(thin, `stroke-width="1"`) != strings.Count(normal, `stroke-width="1"`)+1 {
-		t.Error("a thin line does not have the width 1")
+	for _, role := range []diagram.LineRole{diagram.DividerLine, diagram.GuideLine} {
+		s.Lines[0].Role = role
+		if thin := written(t, s); strings.Count(thin, `stroke-width="1"`) != strings.Count(normal, `stroke-width="1"`)+1 {
+			t.Errorf("a line with the role %v does not have the width 1", role)
+		}
 	}
 }

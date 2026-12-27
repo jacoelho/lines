@@ -4,6 +4,7 @@ package class
 import (
 	"cmp"
 	"context"
+	"fmt"
 
 	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/internal/figure"
@@ -11,7 +12,7 @@ import (
 	"github.com/jacoelho/lines/internal/validate"
 )
 
-// Diagram is a class diagram. IDs are unique over classes and namespaces.
+// Diagram is a class diagram. No two classes have the same ID, and no two namespaces.
 type Diagram struct {
 	Title      string
 	Accessible diagram.Accessible
@@ -32,68 +33,82 @@ type Class struct {
 	Style      diagram.Style
 }
 
-// Namespace holds classes and further namespaces.
+// Namespace holds classes and further namespaces. When a class has its ID, its box in the scene has "namespace " before
+// the ID.
 type Namespace struct {
 	ID         string
+	Label      string // empty shows the ID
 	Classes    []Class
 	Namespaces []Namespace
 }
 
-// Relation is drawn from From to To. The sign of its kind stands at To, for example at the parent class,
-// so Mermaid "Order *-- Line" is a relation from Line to Order. An empty ID becomes "from->to", then
+// Relation joins two classes, and From comes first along the direction of the diagram. Mermaid "Animal <|-- Cat" is a
+// relation from Animal to Cat with ParentEnd at From. An empty ID becomes "from->to", then
 // "from->to#2" for the next one.
 type Relation struct {
 	ID                               string
 	From, To                         string
-	Kind                             Kind
+	Line                             Line
+	FromEnd, ToEnd                   End
 	Label                            string
 	FromMultiplicity, ToMultiplicity string
 }
 
-// Kind is the meaning of a relation, which sets its sign and its line.
-type Kind int
+// Line is the pattern of a relation.
+type Line int
 
-// The kinds of relation.
+// The lines.
 const (
-	Association Kind = iota
-	Inheritance
-	Composition
-	Aggregation
-	Dependency
-	Realisation
-	Link       // no sign
-	DottedLink // no sign
+	Solid  Line = iota
+	Dotted      // of a realisation or a dependency
 )
 
-type look struct {
-	stroke diagram.Stroke
-	sign   diagram.Marker
-	flow   graph.Flow
-}
+// End says what the class at one end of a relation is to the other class, which sets the sign there.
+type End int
 
-// looks puts the parent and the whole before the other class.
-var looks = map[Kind]look{
-	Association: {diagram.Solid, diagram.ArrowMarker, graph.Downstream},
-	Inheritance: {diagram.Solid, diagram.TriangleMarker, graph.Upstream},
-	Composition: {diagram.Solid, diagram.FilledDiamondMarker, graph.Upstream},
-	Aggregation: {diagram.Solid, diagram.OpenDiamondMarker, graph.Upstream},
-	Dependency:  {diagram.Dotted, diagram.ArrowMarker, graph.Downstream},
-	Realisation: {diagram.Dotted, diagram.TriangleMarker, graph.Upstream},
-	Link:        {diagram.Solid, diagram.NoMarker, graph.Downstream},
-	DottedLink:  {diagram.Dotted, diagram.NoMarker, graph.Downstream},
-}
+// The ends.
+const (
+	PlainEnd     End = iota // no sign
+	UsedEnd                 // arrow, at the class that the other one knows
+	ParentEnd               // triangle, at the parent class or the interface
+	CompositeEnd            // filled diamond, at the whole that owns its parts
+	AggregateEnd            // open diamond, at the whole whose parts can be without it
+)
+
+var (
+	strokes = map[Line]diagram.Stroke{Solid: diagram.Solid, Dotted: diagram.Dotted}
+	signs   = map[End]diagram.Marker{
+		PlainEnd: diagram.NoMarker, UsedEnd: diagram.ArrowMarker, ParentEnd: diagram.TriangleMarker,
+		CompositeEnd: diagram.FilledDiamondMarker, AggregateEnd: diagram.OpenDiamondMarker,
+	}
+)
 
 // Arrange places the class diagram for a medium.
 func (d Diagram) Arrange(ctx context.Context, m diagram.Medium, o diagram.Options) (diagram.Scene, error) {
 	f := figure.Figure{Title: d.Title, Accessible: d.Accessible, Direction: d.Direction}
 	addContent(&f, graph.NoItem, d.Classes, d.Namespaces)
+	isClass := separateIDs(f.Boxes)
 	for _, r := range d.Relations {
-		look, err := validate.Lookup(looks, r.Kind, validate.EdgeName(r.ID, r.From, r.To))
+		name := validate.EdgeName(r.ID, r.From, r.To)
+		stroke, err := validate.Lookup(strokes, r.Line, name)
 		if err != nil {
 			return diagram.Scene{}, err
 		}
+		tail, err := validate.Lookup(signs, r.FromEnd, name)
+		if err != nil {
+			return diagram.Scene{}, err
+		}
+		head, err := validate.Lookup(signs, r.ToEnd, name)
+		if err != nil {
+			return diagram.Scene{}, err
+		}
+		for _, end := range []string{r.From, r.To} {
+			if !isClass[end] {
+				return diagram.Scene{}, &diagram.InvalidError{ID: name, Reason: fmt.Sprintf("no class has the ID %q", end)}
+			}
+		}
 		f.Edges = append(f.Edges, figure.Edge{
-			ID: r.ID, From: r.From, To: r.To, Flow: look.flow, Stroke: look.stroke, Head: look.sign,
+			ID: r.ID, From: r.From, To: r.To, Stroke: stroke, Tail: tail, Head: head,
 			Texts: []figure.Text{
 				{Text: r.Label},
 				{Text: r.FromMultiplicity, At: graph.NearFrom},
@@ -111,10 +126,29 @@ func addContent(f *figure.Figure, parent graph.ItemIndex, classes []Class, names
 	for _, n := range namespaces {
 		self := f.Add(figure.Box{
 			ID: n.ID, Parent: parent, Kind: graph.Container, Shape: diagram.Container,
-			Sections: figure.Label(n.ID),
+			Sections: figure.Label(cmp.Or(n.Label, n.ID)),
 		})
 		addContent(f, self, n.Classes, n.Namespaces)
 	}
+}
+
+// separateIDs gives a namespace with the ID of a class another one, and returns which IDs are those of classes. Two
+// namespaces with one ID keep one.
+func separateIDs(boxes []figure.Box) map[string]bool {
+	isClass := make(map[string]bool, len(boxes))
+	for _, b := range boxes {
+		isClass[b.ID] = isClass[b.ID] || b.Kind != graph.Container
+	}
+	for i := range boxes {
+		b := &boxes[i]
+		if b.Kind != graph.Container || !isClass[b.ID] {
+			continue
+		}
+		for taken := true; taken; _, taken = isClass[b.ID] {
+			b.ID = "namespace " + b.ID
+		}
+	}
+	return isClass
 }
 
 func sections(c Class) []figure.Section {

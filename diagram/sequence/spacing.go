@@ -24,6 +24,9 @@ type spacing struct {
 	border    down   // of a frame
 	underText down
 	loopDepth down
+	tab       across // from the word of a frame to the sides of its tab, 0 where the word has no tab
+	tabAbove  down
+	tabUnder  down
 }
 
 func spacingFor(m diagram.Medium) spacing {
@@ -31,9 +34,11 @@ func spacingFor(m diagram.Medium) spacing {
 	s := spacing{
 		beside: wide / 2, inset: max(1, wide/4), loop: wide, barWidth: 10, barShift: 5,
 		row: max(1, high/2), border: max(1, high/4), underText: high / 6, loopDepth: max(2, high*2/3),
+		tab: wide / 3, tabAbove: high / 8, tabUnder: high / 8,
 	}
 	if lettering.InCells(m) {
 		s.cell, s.barWidth, s.barShift = 1, 1, 1
+		s.tab, s.tabAbove, s.tabUnder = 0, s.border, 0
 	}
 	return s
 }

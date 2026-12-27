@@ -244,7 +244,7 @@ func choose(p *graph.Problem, from []Drawing) Drawing {
 }
 
 // flows returns the direction in which each link should run. That is the direction of the innermost box that
-// holds both of its ends, or of the drawing when there is none, and the opposite for an upstream link.
+// holds both of its ends, or of the drawing when there is none.
 func flows(p *graph.Problem) []diagram.Direction {
 	inside := p.Directions()
 	found := make([]diagram.Direction, len(p.Links))
@@ -257,15 +257,8 @@ func flows(p *graph.Problem) []diagram.Direction {
 		if common != graph.NoItem {
 			found[i] = inside[common]
 		}
-		if l.Flow == graph.Upstream {
-			found[i] = opposite[found[i]]
-		}
 	}
 	return found
-}
-
-var opposite = map[diagram.Direction]diagram.Direction{
-	diagram.Down: diagram.Up, diagram.Up: diagram.Down, diagram.Right: diagram.Left, diagram.Left: diagram.Right,
 }
 
 // trim translates the drawing so that the top left corner of its bounding box is the origin. It changes rects and

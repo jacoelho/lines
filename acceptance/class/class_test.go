@@ -56,6 +56,40 @@ func TestClassShowsItsPartsInOrder(t *testing.T) {
 	}
 }
 
+func TestFirstNamedClassComesFirst(t *testing.T) {
+	for _, relation := range []string{"A <|-- B", "A --|> B", "A *-- B", "A --o B", "A --> B", "A <.. B", "A <|--|> B", "A -- B"} {
+		s := arrange(t, parse(t, "classDiagram\n  direction LR\n  "+relation+"\n"))
+		if a, b := box(t, s, "A").Rect, box(t, s, "B").Rect; a.X+a.Width >= b.X {
+			t.Errorf("%s: A ends at %d and B starts at %d, want A left of B", relation, a.X+a.Width, b.X)
+		}
+	}
+}
+
+func TestDottedNamespaceIsInsideItsParent(t *testing.T) {
+	s := arrange(t, parse(t, "classDiagram\n  namespace Shop.Orders {\n    class Page\n  }\n  namespace Shop {\n    class Till\n  }\n"))
+	outer, inner, page := box(t, s, "Shop"), box(t, s, "Shop.Orders"), box(t, s, "Page")
+	if inner.Parent != "Shop" || !inside(inner.Rect, outer.Rect) || !inside(page.Rect, inner.Rect) {
+		t.Errorf("got Shop %+v, Shop.Orders %+v and Page %+v, want each inside the one before", outer, inner, page)
+	}
+	if r := rowWith(t, s, "Orders"); r.owner != "Shop.Orders" || r.text != "Orders" {
+		t.Errorf("the title of the inner namespace is %q of %q, want Orders", r.text, r.owner)
+	}
+}
+
+func TestClassAndNamespaceCanHaveOneID(t *testing.T) {
+	d := parse(t, "classDiagram\n  class Shop\n  namespace Shop.Orders {\n    class Order\n  }\n  Shop --> Order\n")
+	renderAll(t, d)
+	s := arrange(t, d)
+	shop, around, order := box(t, s, "Shop"), box(t, s, "namespace Shop"), box(t, s, "Order")
+	if shop.Shape == diagram.Container || inside(shop.Rect, around.Rect) {
+		t.Errorf("got class %+v and namespace %+v, want the class outside", shop, around)
+	}
+	if around.Shape != diagram.Container || !inside(order.Rect, around.Rect) || box(t, s, "Shop.Orders").Parent != around.ID {
+		t.Errorf("got namespace %+v and Order %+v, want Order inside", around, order)
+	}
+	between(t, s, "Shop", "Order")
+}
+
 func TestRelationsShowTheirSignsAtTheRightEnd(t *testing.T) {
 	d := parse(t, drawing.Sample(t, "class"))
 	renderAll(t, d)

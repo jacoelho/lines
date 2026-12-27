@@ -2,6 +2,8 @@ package sequence_test
 
 import (
 	"errors"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/jacoelho/lines/diagram"
@@ -34,24 +36,130 @@ func TestActivationsLeaveTheTextsOfFramesReadable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var frame diagram.Box
+	var frame, tab diagram.Box
 	for _, b := range s.Boxes {
-		if b.Shape == diagram.Container {
+		switch b.Shape {
+		case diagram.Container:
 			frame = b
+		case diagram.Tab:
+			tab = b
 		}
 	}
 	for _, text := range s.Texts {
-		if text.Owner != frame.ID {
+		if text.Owner != frame.ID && text.Owner != tab.ID {
 			continue
 		}
 		if text.Rect.X < frame.Rect.X || text.Rect.X+text.Rect.Width > frame.Rect.X+frame.Rect.Width {
 			t.Errorf("text %q at %v leaves its frame %v", text.Lines, text.Rect, frame.Rect)
 		}
 		for _, b := range s.Boxes {
-			if b.Shape == diagram.Bar && overlap(text.Rect, b.Rect) {
+			if b.Shape == diagram.Activation && overlap(text.Rect, b.Rect) {
 				t.Errorf("the activation %v covers the text %q at %v", b.Rect, text.Lines, text.Rect)
 			}
 		}
+	}
+}
+
+func TestActivationsCoverTheirLifeline(t *testing.T) {
+	d := sequence.Diagram{Steps: []sequence.Step{
+		sequence.Message{From: "a", To: "b", Text: "hi"},
+		sequence.Activation{Participant: "b"}, sequence.Activation{Participant: "b"},
+		sequence.Message{ID: "back", From: "b", To: "a", Text: "one"},
+	}}
+	s, err := d.Arrange(t.Context(), medium(), diagram.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var bars []diagram.Box
+	for _, b := range s.Boxes {
+		if b.Shape == diagram.Activation {
+			bars = append(bars, b)
+		}
+	}
+	if len(bars) != 2 || !overlap(bars[0].Rect, bars[1].Rect) || bars[1].Rect.X <= bars[0].Rect.X {
+		t.Fatalf("got the activations %+v, want two that overlap, the inner one further right", bars)
+	}
+	crossed := false
+	for _, l := range s.Lines {
+		for _, b := range bars {
+			switch {
+			case l.Role == diagram.GuideLine && l.Layer >= b.Layer:
+				t.Errorf("the lifeline %+v is not under the activation %+v", l, b)
+			case l.ID == "back" && l.Layer < b.Layer:
+				t.Errorf("the message %+v is under the activation %+v", l, b)
+			}
+			at := l.Points[0].X
+			crossed = crossed || l.Role == diagram.GuideLine && b.Rect.X < at && at < b.Rect.X+b.Rect.Width
+		}
+	}
+	if !crossed {
+		t.Error("no activation stands on a lifeline")
+	}
+}
+
+func TestActivationLeavesTheEndOfATabVisible(t *testing.T) {
+	seen := 0
+	for width := 1; width < 14; width++ {
+		a, b := strings.Repeat("i", width), "ll"
+		s, err := sequence.Diagram{Steps: []sequence.Step{
+			sequence.Message{From: a, To: b}, sequence.Activation{Participant: a}, sequence.Activation{Participant: b},
+			sequence.Frame{Kind: sequence.Critical, Sections: []sequence.Section{{Steps: []sequence.Step{sequence.Message{From: a, To: b}}}}},
+		}}.Arrange(t.Context(), medium(), diagram.Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, tab := range s.Boxes {
+			if tab.Shape != diagram.Tab {
+				continue
+			}
+			seen++
+			end := tab.Rect.X + tab.Rect.Width
+			for _, bar := range s.Boxes {
+				if bar.Shape == diagram.Activation && bar.Rect.X < end && end < bar.Rect.X+bar.Rect.Width {
+					t.Errorf("width %d: the activation %v covers the end of the tab %v", width, bar.Rect, tab.Rect)
+				}
+			}
+		}
+	}
+	if seen != 13 {
+		t.Errorf("got %d tabs, want 13", seen)
+	}
+}
+
+func TestNumberStandsBeforeTheTextOfItsMessage(t *testing.T) {
+	d := sequence.Diagram{Numbering: sequence.Numbered, Steps: []sequence.Step{
+		sequence.Message{ID: "first", From: "a", To: "b", Text: "hi"},
+		sequence.Message{ID: "second", From: "b", To: "b", Text: "wait"},
+		sequence.Message{ID: "third", From: "b", To: "a"},
+	}}
+	s, err := d.Arrange(t.Context(), medium(), diagram.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	numbers, texts := map[string]diagram.Text{}, map[string]diagram.Text{}
+	for _, x := range s.Texts {
+		switch x.Role {
+		case diagram.NumberText:
+			numbers[x.Owner] = x
+		case diagram.MessageText:
+			texts[x.Owner] = x
+		}
+	}
+	for id, want := range map[string]string{"first": "1", "second": "2", "third": "3"} {
+		number := numbers[id]
+		if len(number.Lines) != 1 || strings.TrimSpace(number.Lines[0]) != want {
+			t.Errorf("%s has the number %q, want %s", id, number.Lines, want)
+		}
+		if text, ok := texts[id]; ok && number.Rect.X+number.Rect.Width > text.Rect.X {
+			t.Errorf("%s: the number at %v is not before the text at %v", id, number.Rect, text.Rect)
+		}
+	}
+	if len(texts) != 2 {
+		t.Errorf("got %d message texts, want 2", len(texts))
+	}
+	third, alone := s.Lines[slices.IndexFunc(s.Lines, func(l diagram.Line) bool { return l.ID == "third" })], numbers["third"].Rect
+	if off := 2*alone.X + alone.Width - third.Points[0].X - third.Points[1].X; off < -1 || off > 1 {
+		t.Errorf("the number at %v is not in the middle of the line %v, which has no text", alone, third.Points)
 	}
 }
 

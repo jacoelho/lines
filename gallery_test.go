@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/jacoelho/lines/diagram"
@@ -13,12 +14,15 @@ import (
 	"github.com/jacoelho/lines/render/terminal"
 )
 
-// Each operation processes the entire gallery. Rendering starts with parsed diagrams.
+// Each operation processes the first 22 files of the gallery, so that a new file does not change the measurements.
+// Rendering starts with parsed diagrams.
 func BenchmarkGallery(b *testing.B) {
 	files, err := filepath.Glob("docs/gallery/*.mmd")
-	if err != nil || len(files) == 0 {
-		b.Fatalf("list gallery: %d files, error %v", len(files), err)
+	last := slices.Index(files, "docs/gallery/22-entity-attributes.mmd")
+	if err != nil || last != 21 {
+		b.Fatalf("list gallery: file 22 is at place %d, error %v", last+1, err)
 	}
+	files = files[:last+1]
 	var sources []string
 	var diagrams []diagram.Diagram
 	for _, path := range files {
