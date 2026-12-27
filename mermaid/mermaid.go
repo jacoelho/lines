@@ -9,9 +9,10 @@ import (
 	"github.com/jacoelho/lines/internal/limit"
 )
 
-const defaultMaxBytes = 50_000
+// DefaultMaxBytes is the most text that Parse reads when Options has no other limit.
+const DefaultMaxBytes = 50_000
 
-// Options limit the input. A zero field means the default: 50,000 bytes and 5,000 edges.
+// Options limit the input. A zero field means the default: DefaultMaxBytes and 5,000 edges.
 type Options struct{ MaxBytes, MaxEdges int }
 
 // Reason says why text was refused.
@@ -66,7 +67,7 @@ var grammars = map[string]grammar{
 // *diagram.LimitError for text above a limit of Options.
 func Parse(text string, o Options) (diagram.Diagram, error) {
 	src := source(text)
-	if err := limit.Check(diagram.InputBytes, len(text), cmp.Or(o.MaxBytes, defaultMaxBytes)); err != nil {
+	if err := limit.Check(diagram.InputBytes, len(text), cmp.Or(o.MaxBytes, DefaultMaxBytes)); err != nil {
 		return nil, err
 	}
 	doc, err := readDocument(src)

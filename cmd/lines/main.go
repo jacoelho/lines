@@ -4,8 +4,10 @@
 //
 //	lines [-format svg|png] [-o file] [file]
 //
-// It reads standard input when no file, or "-", is given, and writes to standard output without -o, or with -o "-".
+// The file "-", which is the default for both input and output, is standard input and standard output.
 // Without -format, the extension of the output file selects the format, and standard output gets SVG.
+//
+// An output file is replaced only when the new image is complete.
 //
 // The exit status is 0 on success, 1 when the diagram cannot be read, drawn or written, and 2 for wrong arguments.
 package main
@@ -34,7 +36,8 @@ const (
 	exitUsage
 )
 
-const maxInputBytes = 50_000
+// standard is the file name that stands for standard input or standard output.
+const standard = "-"
 
 type options struct {
 	format format
@@ -57,7 +60,7 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 	if err != nil {
 		return exitUsage
 	}
-	if err := interruptible(ctx, func() error { return convert(ctx, o, stdin, stdout, stderr) }); err != nil {
+	if err := convert(ctx, o, stdin, stdout, stderr); err != nil {
 		fmt.Fprintf(stderr, "lines: %v\n", err)
 		return exitFailure
 	}
@@ -66,19 +69,27 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 
 // interruptible returns when ctx ends even while work blocks, as reading a terminal or writing to a pipe does. The
 // blocked work then lasts until the process exits.
-func interruptible(ctx context.Context, work func() error) error {
-	done := make(chan error, 1)
-	go func() { done <- work() }()
+func interruptible[T any](ctx context.Context, work func() (T, error)) (T, error) {
+	type result struct {
+		value T
+		err   error
+	}
+	done := make(chan result, 1)
+	go func() {
+		value, err := work()
+		done <- result{value, err}
+	}()
 	select {
-	case err := <-done:
-		return err
+	case r := <-done:
+		return r.value, r.err
 	case <-ctx.Done():
 	}
 	select {
-	case err := <-done:
-		return err
+	case r := <-done:
+		return r.value, r.err
 	default:
-		return ctx.Err()
+		var none T
+		return none, ctx.Err()
 	}
 }
 
@@ -87,7 +98,7 @@ func parseOptions(args []string, stderr io.Writer) (options, error) {
 	flags := flag.NewFlagSet("lines", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	flags.TextVar(&o.format, "format", format(0), "image `format`, svg or png (default: the extension of -o, or svg)")
-	flags.StringVar(&o.output, "o", "", "output `file` (default: standard output)")
+	flags.StringVar(&o.output, "o", standard, "output `file`, - for standard output")
 	flags.Usage = func() {
 		fmt.Fprintln(stderr, "usage: lines [-format svg|png] [-o file] [file]")
 		flags.PrintDefaults()
@@ -103,17 +114,17 @@ func parseOptions(args []string, stderr io.Writer) (options, error) {
 	if flags.NArg() > 1 {
 		return refuse(fmt.Errorf("want at most one input file after the flags, got %q", flags.Args()))
 	}
-	o.input = flags.Arg(0)
-	if o.input == "-" {
-		o.input = ""
+	o.input = standard
+	if flags.NArg() == 1 {
+		o.input = flags.Arg(0)
 	}
-	if o.output == "-" {
-		o.output = ""
+	if o.input == "" || o.output == "" {
+		return refuse(errors.New("a file name is empty, want - for standard input or output"))
 	}
 	if o.format != 0 {
 		return o, nil
 	}
-	if o.output == "" {
+	if o.output == standard {
 		o.format = formatSVG
 		return o, nil
 	}
@@ -125,11 +136,11 @@ func parseOptions(args []string, stderr io.Writer) (options, error) {
 }
 
 func convert(ctx context.Context, o options, stdin io.Reader, stdout, stderr io.Writer) error {
-	text, err := readInput(o.input, stdin)
+	text, err := interruptible(ctx, func() (string, error) { return readInput(o.input, stdin) })
 	if err != nil {
 		return err
 	}
-	d, err := mermaid.Parse(text, mermaid.Options{MaxBytes: maxInputBytes})
+	d, err := mermaid.Parse(text, mermaid.Options{})
 	if err != nil {
 		return err
 	}
@@ -137,7 +148,7 @@ func convert(ctx context.Context, o options, stdin io.Reader, stdout, stderr io.
 }
 
 func draw(ctx context.Context, d diagram.Diagram, o options, stdout, stderr io.Writer) error {
-	data, err := render(ctx, d, o.format)
+	data, err := interruptible(ctx, func() ([]byte, error) { return render(ctx, d, o.format) })
 	if unclear, ok := errors.AsType[*diagram.DefectsError](err); ok {
 		for _, defect := range unclear.Defects {
 			fmt.Fprintf(stderr, "lines: warning: %v\n", defect)
@@ -148,16 +159,16 @@ func draw(ctx context.Context, d diagram.Diagram, o options, stdout, stderr io.W
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if o.output == "" {
-		_, err := stdout.Write(data)
+	if o.output == standard {
+		_, err := interruptible(ctx, func() (int, error) { return stdout.Write(data) })
 		return err
 	}
-	return os.WriteFile(o.output, data, 0o600)
+	return save(ctx, o.output, data)
 }
 
 func readInput(path string, stdin io.Reader) (text string, err error) {
 	source := stdin
-	if path != "" {
+	if path != standard {
 		f, openErr := os.Open(path)
 		if openErr != nil {
 			return "", openErr
@@ -165,10 +176,12 @@ func readInput(path string, stdin io.Reader) (text string, err error) {
 		defer func() { err = errors.Join(err, f.Close()) }()
 		source = f
 	}
-	// One byte above the limit lets mermaid.Parse refuse the text as too large.
-	data, err := io.ReadAll(io.LimitReader(source, maxInputBytes+1))
+	data, err := io.ReadAll(io.LimitReader(source, mermaid.DefaultMaxBytes+1))
 	if err != nil {
 		return "", fmt.Errorf("read input: %w", err)
+	}
+	if len(data) > mermaid.DefaultMaxBytes {
+		return "", fmt.Errorf("input is larger than %d bytes", mermaid.DefaultMaxBytes)
 	}
 	return string(data), nil
 }

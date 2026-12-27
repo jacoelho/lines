@@ -66,8 +66,26 @@ func Fit(ctx context.Context, p *graph.Problem, seeds []uint64, maxWidth int) (D
 			return Drawing{}, false, err
 		}
 	}
-	chosen.Defects = append(chosen.Defects, score.Overlaps(named(p, chosen))...)
+	chosen.Defects = distinct(append(chosen.Defects, score.Overlaps(named(p, chosen))...))
 	return chosen, true, nil
+}
+
+// distinct drops repeated defects, which one link with several labels causes. The search counts each of them, so
+// that it prefers a drawing that hides fewer labels.
+func distinct(defects []diagram.Defect) []diagram.Defect {
+	var kept []diagram.Defect
+	type place struct {
+		kind          diagram.DefectKind
+		first, second string
+	}
+	seen := make(map[place]bool, len(defects))
+	for _, d := range defects {
+		if key := (place{d.Kind, d.IDs[0], d.IDs[1]}); !seen[key] {
+			seen[key] = true
+			kept = append(kept, d)
+		}
+	}
+	return kept
 }
 
 // each calls do with every number below n, on at most the given number of goroutines, and waits for all calls.

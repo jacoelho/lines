@@ -119,6 +119,7 @@ The ideas come from TALA's published description: structure discovery, free plac
 - **Work is bounded.** Input size, number of seeds, layers that edges pass, grid squares, terminal cells, placement steps and routing steps have limits. Above a limit on size, the result is a `*diagram.LimitError`. At most one goroutine runs per seed, also while layers are tried, and none outlives the call. Cancellation is checked inside placement and routing loops.
 - **Errors name their place.** Reading errors carry line and column; validation errors carry the ID. A limit has no place, so its error carries the quantity, the amount and the limit. Text that `mermaid.Parse` accepts is never an invalid diagram.
 - **Defects are an error beside a complete drawing.** `Arrange` lists them in the scene as data. An output returns them as a `*diagram.DefectsError` together with the drawing, and never together with a failure. The caller must then decide whether to use the drawing. A list in the result was rejected, because a program that does not read it gets no sign of a defect.
+- **An existing output file is replaced whole or left untouched.** `cmd/lines` writes a temporary file beside the old one and renames it. Where the new file cannot take the place of the old one, the command fails. Writing in place was rejected, because a full disk or a forced stop then leaves a damaged image. Falling back to it was rejected too, because nobody would notice that the promise is gone.
 
 ## Acceptance tests
 
