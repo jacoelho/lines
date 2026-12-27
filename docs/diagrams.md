@@ -141,3 +141,17 @@ Settings: `mindmap.colorBy`.
 The domain in the middle shows all its items.
 
 Settings: `cynefin.showDomainDescriptions`.
+
+## Git graph
+
+![Four branches that lead to a release](images/gitgraph.png)
+
+A commit without an ID or a message has no label. When the output has a width limit, a graph that is too wide to the right runs downwards.
+
+Settings: `gitGraph.mainBranchName`, `gitGraph.mainBranchOrder`, `gitGraph.showBranches`, `gitGraph.showCommitLabel` and `gitGraph.parallelCommits`.
+
+## Wardley map
+
+![The parts of a tea shop by visibility and evolution](images/wardley.png)
+
+A note or a number moves to the nearest free place when its own is taken. Positions are numbers from 0 to 1; percentages are refused. `size`, the offset after `label` and the position of `annotations` are read and have no effect.
