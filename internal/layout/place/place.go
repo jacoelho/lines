@@ -38,6 +38,7 @@ type placer struct {
 	size     []graph.Size  // by ItemIndex, as rel and abs
 	rel      []graph.Point // from the corner of the container
 	abs      []graph.Point
+	even     []bool                      // by ItemIndex
 	found    map[graph.ItemIndex][]place // the free draft of each part, by its first item. It stays when sizes change.
 }
 
@@ -51,13 +52,20 @@ type tie struct {
 	child, other graph.ItemIndex
 }
 
-// Place returns the rectangle of each item.
-func Place(ctx context.Context, p *graph.Problem, attempt Attempt) ([]graph.Rect, error) {
+// Placement holds the rectangle of each item, by ItemIndex, and which items show two branches as
+// equals: a box that takes the middle of its branches, and those branches.
+type Placement struct {
+	Rects []graph.Rect
+	Even  []bool
+}
+
+// Place gives each item its rectangle.
+func Place(ctx context.Context, p *graph.Problem, attempt Attempt) (Placement, error) {
 	n := len(p.Items)
 	pl := &placer{
 		ctx: ctx, p: p, grid: graph.Grid(p.Gap), attempt: attempt, top: groupIndex(n),
 		children: make([][]graph.ItemIndex, n+1), dir: append(p.Directions(), p.Direction), size: make([]graph.Size, n),
-		rel: make([]graph.Point, n), abs: make([]graph.Point, n),
+		rel: make([]graph.Point, n), abs: make([]graph.Point, n), even: make([]bool, n),
 		inner: make([][]link, n+1), outer: make([][]tie, n+1),
 		found: map[graph.ItemIndex][]place{},
 	}
@@ -84,23 +92,23 @@ func Place(ctx context.Context, p *graph.Problem, attempt Attempt) ([]graph.Rect
 	for i := n - 1; i >= 0; i-- {
 		if p.Items[i].Kind != graph.Leaf {
 			if err := pl.arrange(groupIndex(i), nil); err != nil {
-				return nil, err
+				return Placement{}, err
 			}
 		}
 	}
 	if err := pl.arrange(pl.top, nil); err != nil {
-		return nil, err
+		return Placement{}, err
 	}
 	pl.locate()
 	if err := pl.alignContainers(); err != nil {
-		return nil, err
+		return Placement{}, err
 	}
 
 	rects := make([]graph.Rect, n)
 	for i := range rects {
 		rects[i] = graph.Rect{X: pl.abs[i].X, Y: pl.abs[i].Y, Width: pl.size[i].Width, Height: pl.size[i].Height}
 	}
-	return rects, nil
+	return Placement{rects, pl.even}, nil
 }
 
 func (pl *placer) group(parent graph.ItemIndex) groupIndex {

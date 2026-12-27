@@ -240,14 +240,56 @@ func TestBoxesStretchSoThatLinesRunStraight(t *testing.T) {
 }
 
 func TestStretchedBoxesEndLevelWithTheirNeighbours(t *testing.T) {
-	s := arrange(t, "flowchart RL\n  start[Start] --> left[One] --> stop[End]\n  start --> right[Two] --> stop")
+	s := arrange(t, "flowchart RL\n  start[Start] --> left[One] --> stop[End]\n  start --> right[Two] --> stop\n  start --> stop")
 	rects := s.Nodes()
-	left, right := rects["left"], rects["right"]
+	left, right, start := rects["left"], rects["right"], rects["start"]
 	top, bottom := min(left.Y, right.Y), max(left.Y+left.Height, right.Y+right.Height)
+	if start.Y != top || start.Y+start.Height != bottom {
+		t.Errorf("start runs from %d to %d, want %d to %d", start.Y, start.Y+start.Height, top, bottom)
+	}
+}
+
+func TestBoxStandsInTheMiddleOfItsTwoBranches(t *testing.T) {
+	rects := arrange(t, "flowchart TD\n  start[Start] --> left[Left] --> stop[End]\n  start --> right[Right] --> stop").Nodes()
+	middle := func(r diagram.Rect) int { return r.X + r.Width/2 }
+	const step = 12
+	want := (middle(rects["left"]) + middle(rects["right"])) / 2
 	for _, id := range []string{"start", "stop"} {
-		if r := rects[id]; r.Y != top || r.Y+r.Height != bottom {
-			t.Errorf("%s runs from %d to %d, want %d to %d", id, r.Y, r.Y+r.Height, top, bottom)
+		if off := middle(rects[id]) - want; max(off, -off) > step {
+			t.Errorf("the middle of %s is at %d, want within a step of %d", id, middle(rects[id]), want)
 		}
+		if rects[id].Height != rects["left"].Height || rects[id].Width > 2*rects["left"].Width {
+			t.Errorf("%s takes %+v, want about the size of %+v", id, rects[id], rects["left"])
+		}
+	}
+}
+
+func TestBoxStaysInTheMiddleWhenALineCouldRunStraight(t *testing.T) {
+	const step = 12
+	for name, c := range map[string]struct {
+		text   string
+		across bool // the flow runs to the side
+		box    string
+		equals [2]string
+	}{
+		"moved box":        {text: webShop, across: true, box: "orders", equals: [2]string{"stock", "db"}},
+		"stretched branch": {text: "flowchart LR\n  left[Left] --> box[Longer name]\n  right[Right one] --> box\n  one[Number one] & two[Two] & three[Three] --> right", across: true, box: "box", equals: [2]string{"left", "right"}},
+		"branch with a chain": {text: "flowchart TD\n  box[w]\n  left[wwwww]\n  a[wwwwww]\n  right[www]\n  b[wwwwwwww]\n  c[wwwwwwwww]\n" +
+			"  left --> box\n  a --> left\n  right --> box\n  b --> right\n  c --> left", box: "box", equals: [2]string{"left", "right"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			rects := arrange(t, c.text).Nodes()
+			middle := func(id string) int {
+				if r := rects[id]; !c.across {
+					return r.X + r.Width/2
+				}
+				return rects[id].Y + rects[id].Height/2
+			}
+			want := (middle(c.equals[0]) + middle(c.equals[1])) / 2
+			if off := middle(c.box) - want; max(off, -off) > step {
+				t.Errorf("the middle of %s is at %d, want within a step of %d", c.box, middle(c.box), want)
+			}
+		})
 	}
 }
 

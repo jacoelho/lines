@@ -30,6 +30,7 @@ type vertex struct {
 	at            across  // position of that line
 	pull          *across // where the ends outside the group stand
 	up, down      []vertexIndex
+	branches      [2][]vertexIndex // the two before it and the two after it whose middle it takes, nil for a side without
 }
 
 type layering struct {
@@ -528,6 +529,9 @@ func (ly *layering) apart(a, b vertexIndex, spread Steps) across {
 // order and the distances. Pooling neighbours that push each other gives the least squares.
 func (pl *placer) straighten(ly *layering) {
 	spread := pl.attempt.Spread
+	for i := range ly.v {
+		ly.v[i].branches = ly.branches(&ly.v[i])
+	}
 	for _, layer := range ly.layers {
 		at := across(0)
 		for k, i := range layer {
@@ -567,11 +571,22 @@ func (pl *placer) straighten(ly *layering) {
 			ly.align(layer, spread, upwards)
 		}
 	}
+	for i := range ly.v {
+		if v := &ly.v[i]; v.item != onlyLink && v.branched() {
+			pl.even[v.item] = true
+			for _, j := range slices.Concat(v.branches[:]...) {
+				pl.even[ly.v[j].item] = true
+			}
+		}
+	}
 }
+
+func (v *vertex) branched() bool { return v.branches[0] != nil || v.branches[1] != nil }
 
 // align moves a vertex onto the line of a neighbour when that makes its links shorter or straighter, within
 // the room that its layer leaves. When nothing is lost, it follows the layer before it in the direction of the
-// pass, so that a chain moves as a whole.
+// pass, so that a chain moves as a whole. A vertex with branches moves as close to their middle as it can,
+// and its branches do not follow it.
 func (ly *layering) align(layer []vertexIndex, spread Steps, dir sweepDirection) {
 	for k, i := range layer {
 		low, high := across(math.MinInt), across(math.MaxInt)
@@ -581,10 +596,16 @@ func (ly *layering) align(layer []vertexIndex, spread Steps, dir sweepDirection)
 		if k+1 < len(layer) {
 			high = ly.v[layer[k+1]].at - graph.RoundUp(ly.apart(i, layer[k+1], spread), ly.f.pitchAcross)
 		}
-		near := slices.Concat(ly.v[i].up, ly.v[i].down)
-		if len(near) > 64 {
+		if v := &ly.v[i]; v.branched() {
+			v.at = min(high, max(low, floorTo(ly.middle(v.branches[:]...), ly.f.pitchAcross)))
 			continue
 		}
+		if len(ly.v[i].up)+len(ly.v[i].down) > 64 {
+			continue
+		}
+		near := slices.DeleteFunc(slices.Concat(ly.v[i].up, ly.v[i].down), func(j vertexIndex) bool {
+			return slices.ContainsFunc(ly.v[j].branches[:], func(pair []vertexIndex) bool { return slices.Contains(pair, i) })
+		})
 		bent := func(at across) across {
 			total := across(0)
 			for _, j := range near {
@@ -648,27 +669,56 @@ func (ly *layering) wish(i vertexIndex, round int) (at, weight across) {
 	near := [][]vertexIndex{v.up, v.down}
 	if round < 4 {
 		near = near[round%2 : round%2+1]
+	} else if v.branched() {
+		near = v.branches[:]
 	}
-	var ends []across
+	ends := 0
 	weight = 1
 	for _, side := range near {
+		ends += len(side)
 		for _, j := range side {
-			ends = append(ends, ly.v[j].at)
 			if v.item == onlyLink && ly.v[j].item == onlyLink {
 				weight = 8
 			}
 		}
 	}
-	if len(ends) == 0 {
+	if ends == 0 {
 		return v.at, 1
+	}
+	return ly.middle(near...), weight * across(min(ends, 4))
+}
+
+// middle returns the median of where the vertices of some lists stand.
+func (ly *layering) middle(lists ...[]vertexIndex) across {
+	var ends []across
+	for _, list := range lists {
+		for _, j := range list {
+			ends = append(ends, ly.v[j].at)
+		}
 	}
 	slices.Sort(ends)
 	mid := len(ends) / 2
-	at = ends[mid]
 	if len(ends)%2 == 0 {
-		at = floorDiv(ends[mid-1]+ends[mid], 2)
+		return floorDiv(ends[mid-1]+ends[mid], 2)
 	}
-	return at, weight * across(min(len(ends), 4))
+	return ends[mid]
+}
+
+// branches returns the two boxes before v and the two after it, each pair only when one link joins v to each of them
+// and nothing else is on that side of them. A box in the middle of its branches shows that they are equals. A link that
+// passes the layer is no equal of a box.
+func (ly *layering) branches(v *vertex) [2][]vertexIndex {
+	pair := func(near []vertexIndex, linksBack func(vertexIndex) int) []vertexIndex {
+		alone := func(j vertexIndex) bool { return ly.v[j].item != onlyLink && linksBack(j) == 1 }
+		if len(near) != 2 || !alone(near[0]) || !alone(near[1]) {
+			return nil
+		}
+		return near
+	}
+	return [2][]vertexIndex{
+		pair(v.up, func(j vertexIndex) int { return len(ly.v[j].down) }),
+		pair(v.down, func(j vertexIndex) int { return len(ly.v[j].up) }),
+	}
 }
 
 // tracks counts the lines across the flow that must stand beside each other after rank r.

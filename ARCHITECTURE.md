@@ -104,7 +104,7 @@ Flowcharts, class, state and entity diagrams reduce to one input, a `figure.Figu
 Each seed works on its own copy of the graph:
 
 1. **Discover** chains, trees, hubs, cycles and separate parts.
-2. **Place** boxes, from the innermost container outwards. A container with a direction is placed in layers. One without is placed freely, starting from the seed.
+2. **Place** boxes, from the innermost container outwards. A container with a direction is placed in layers. One without is placed freely, starting from the seed. In layers, a box with exactly two edges after it, or two before it, can have two branches there: boxes in the next layer that each have only this one edge on that side. The box then stands as close to their middle as the boxes beside it allow, because its place shows that the branches are equals. A third edge on that side, also one that passes the layer, turns this rule off. A box with two branches on both sides takes the middle of all four. This rule comes before a straight edge.
 3. **Route** edges along horizontal and vertical segments around the boxes.
 4. **Label** edges in the space that is left.
 5. **Score** the drawing: count its defects, then compute one weighted sum of crossings, shared lines, bends, length and area.
@@ -125,7 +125,7 @@ The drawings of one arrangement compare by defects, then weighted sum, then lowe
 
 ### Improvement of the chosen drawing
 
-When a bent edge has two parallel ends, one of its boxes moves until the ends face each other, or stretches until it ends level with the other box. Only the edges of that box, those it now blocks and those that the new ways disturb are routed again.
+When a bent edge has two parallel ends, one of its boxes moves until the ends face each other, or stretches until it ends level with the other box. A box with two branches on a side keeps its place and its size, and so do the branches. Shapes that never stretch may still move, because most of them take one line on each side. Only the edges of that box, those it now blocks and those that the new ways disturb are routed again.
 
 A change is kept when it takes out bends, lowers the weighted sum, adds no defect and does not raise the number of pairs of edges that run over each other. These bounds hold:
 

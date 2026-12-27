@@ -25,7 +25,7 @@ func BenchmarkRoute(b *testing.B) {
 		{"ring/60", routingRing()},
 	} {
 		b.Run(c.name, func(b *testing.B) {
-			rects, err := place.Place(b.Context(), c.p, place.Attempt{Seed: 1, Spread: 0})
+			placed, err := place.Place(b.Context(), c.p, place.Attempt{Seed: 1, Spread: 0})
 			if err != nil {
 				b.Fatal(err)
 			}
@@ -36,7 +36,7 @@ func BenchmarkRoute(b *testing.B) {
 			b.ReportAllocs()
 			var searched uint64
 			for b.Loop() {
-				result, err := route.Route(b.Context(), c.p, rects, flows)
+				result, err := route.Route(b.Context(), c.p, placed.Rects, flows)
 				if err != nil {
 					b.Fatal(err)
 				}

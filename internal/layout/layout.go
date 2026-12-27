@@ -23,6 +23,8 @@ type Drawing struct {
 	Points  [][]graph.Point
 	Texts   [][]graph.Rect
 	Defects []diagram.Defect
+
+	even []bool // by ItemIndex, as place.Placement has it
 }
 
 var defaultSeeds = []uint64{1, 2, 3}
@@ -192,17 +194,18 @@ func attempt(ctx context.Context, p *graph.Problem, seed uint64, maxWidth int, r
 	var tried []Drawing
 	shared := math.MaxInt
 	for _, spread := range spreads {
-		rects, err := place.Place(ctx, p, place.Attempt{Seed: seed, Spread: spread, Width: maxWidth})
+		placed, err := place.Place(ctx, p, place.Attempt{Seed: seed, Spread: spread, Width: maxWidth})
 		if err != nil {
 			return tried, err
 		}
-		if !fits(width(rects), maxWidth) {
+		if !fits(width(placed.Rects), maxWidth) {
 			break
 		}
-		d, err := reuse.draw(ctx, rects)
+		d, err := reuse.draw(ctx, placed.Rects)
 		if err != nil {
 			return tried, err
 		}
+		d.even = placed.Even
 		if !fits(d.Size.Width, maxWidth) {
 			continue
 		}

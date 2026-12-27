@@ -136,10 +136,11 @@ func numbers(text string) ([]uint64, error) {
 func captureRoute(ctx context.Context, p *graph.Problem, name string, seed uint64, spread int) (routeRecord, error) {
 	r := routeRecord{Case: name, Format: "route", Seed: seed, Spread: spread, Flows: routeFlows(p)}
 	var err error
-	r.Rects, err = place.Place(ctx, p, place.Attempt{Seed: seed, Spread: place.Steps(spread)})
+	placed, err := place.Place(ctx, p, place.Attempt{Seed: seed, Spread: place.Steps(spread)})
 	if err != nil {
 		r.ErrorStage = "place"
 	} else {
+		r.Rects = placed.Rects
 		r.Result, err = route.Route(ctx, p, r.Rects, r.Flows)
 		if err != nil {
 			r.ErrorStage = "route"
