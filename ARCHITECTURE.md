@@ -33,7 +33,10 @@ lines/
 │   ├── entity/             value, validation, arrangement
 │   ├── pie/                value, validation, arrangement of its own
 │   ├── xychart/            value, validation, arrangement of its own
-│   └── sankey/             value, validation, arrangement of its own
+│   ├── sankey/             value, validation, arrangement of its own
+│   ├── timeline/           value, validation, arrangement of its own
+│   ├── journey/            value, validation, arrangement of its own
+│   └── kanban/             value, validation, arrangement of its own
 ├── mermaid/                text to diagram value, one file per kind
 ├── render/
 │   ├── svg/                scene to SVG
@@ -43,6 +46,7 @@ lines/
     ├── limit/              the check of a size against its limit
     ├── validate/           checks that every kind makes, IDs of edges without one
     ├── lettering/          line breaks for a width limit, size of text, title
+    ├── columns/            the row of boxes at the top of a timeline and of a user journey
     ├── figure/             boxes and edges of a graph kind to a scene, box contents
     ├── layout/             graph in, placed graph out: seeds, selection
     │   ├── graph/          sized nodes, containers, edges, and their positions
@@ -58,15 +62,16 @@ lines/
 | `diagram` | The contract between kinds and outputs | Standard library |
 | `diagram/flowchart`, `class`, `state`, `entity` | What the diagram means, and how a node of that kind looks | `diagram`, `internal/figure`, `internal/layout/graph`, `internal/validate` |
 | `diagram/sequence` | The same, with positions from order alone, without seeds or a score | `diagram`, `internal/lettering`, `internal/limit`, `internal/validate` |
-| `diagram/pie`, `xychart`, `sankey` | The same, with positions from the values alone | `diagram`, `internal/lettering`, `internal/limit`, `internal/validate` |
+| Every other kind below `diagram` | The same, with positions from the values alone | `diagram`, `internal/lettering`, `internal/limit`, `internal/validate`; `timeline` and `journey` also `internal/columns` |
 | `mermaid` | Grammar and notation of text, positions in errors, the supported subset | The kinds, `diagram`, `internal/limit`, `golang.org/x/image/colornames` |
 | `render/svg`, `png` | Encoding, and in `png` the colours that a caller sets | `diagram`, `internal/outline`, `internal/typeface`, `golang.org/x/image`; `png` also `internal/limit` |
 | `render/terminal` | Cell width of text, box-drawing characters, colour codes | `diagram`, `internal/limit`, `golang.org/x/text/width` |
 | `cmd/lines` | Flags, files, exit status and messages of the command | `diagram`, `mermaid`, `render/svg`, `render/png` |
 | `internal/figure` | What the four graph kinds share: known edge ends, box contents, fitting a width, scene building | `diagram`, `internal/layout` and its `graph`, `internal/lettering`, `internal/limit`, `internal/validate` |
+| `internal/columns` | The boxes of sections and of their items, side by side in columns of one width | `diagram`, `internal/lettering` |
 | `internal/limit` | The check of an amount or an area against its limit, and the default limits of edges and elements | `diagram` |
 | `internal/validate` | What all kinds check, and the IDs of edges without one | `diagram` |
-| `internal/lettering` | Line breaks, size of text in a medium, whether a medium is a terminal, the title of a scene, moving a scene, the width of the bars in a terminal | `diagram` |
+| `internal/lettering` | Line breaks, size of text in a medium, whether a medium is a terminal, the title of a scene, moving a scene, a text in the middle of a box, the width of texts in columns and of the bars in a terminal | `diagram` |
 | `internal/layout` | Seeds, parallel attempts, choice of the winner, its improvement | `diagram`, its subpackages |
 | `internal/layout/graph` | The graph to lay out, and its geometry | `diagram` |
 | `internal/layout/place`, `route`, `score` | One step of the layout each | `diagram`, `internal/layout/graph`; `place` and `route` also `internal/limit` |
@@ -77,7 +82,7 @@ lines/
 
 - A kind never imports an output.
 - `terminal` never imports fonts or PNG code, which keeps a program that draws only to the terminal small. There is no convenience package that imports every output, because it would undo this.
-- `sequence`, `pie`, `xychart` and `sankey` never link the graph layout, because their order or values alone give the positions.
+- Only the four graph kinds link the graph layout. In every other kind, the order or the values alone give the positions.
 
 ## Main types
 

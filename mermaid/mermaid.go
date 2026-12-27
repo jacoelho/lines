@@ -87,6 +87,9 @@ var grammars = map[string]grammar{
 	"xychart-beta":    xyChartGrammar,
 	"sankey":          sankeyGrammar,
 	"sankey-beta":     sankeyGrammar,
+	"timeline":        timelineGrammar,
+	"journey":         journeyGrammar,
+	"kanban":          kanbanGrammar,
 }
 
 // Parse reads one diagram and its theme. The dynamic type of the diagram is the Diagram of a package below diagram, such

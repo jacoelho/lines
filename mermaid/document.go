@@ -412,7 +412,19 @@ func readObject(c *cursor, path []string) ([]setting, error) {
 // joinObject extends a line to the closing brace of the object after its last ID, which can be some lines below.
 func (d *document) joinObject(line *cursor) {
 	var scan objectScan
-	for scan.line(line.rest()); scan.open; {
+	scan.line(line.rest())
+	d.joinRest(line, scan)
+}
+
+// joinOpened is joinObject for a line that has come to the object.
+func (d *document) joinOpened(line *cursor) {
+	scan := objectScan{open: true, before: '{'}
+	scan.line(strings.TrimPrefix(line.rest(), "@{"))
+	d.joinRest(line, scan)
+}
+
+func (d *document) joinRest(line *cursor, scan objectScan) {
+	for scan.open {
 		next := d.next()
 		if next == nil {
 			return
@@ -477,7 +489,7 @@ var (
 	blankToEnd    = regexp.MustCompile(`^[ \t\r]*\n`)
 )
 
-// readFields reads the object that follows the ID of a node or an edge. Commas are between its fields, or line ends
+// readFields reads the object that follows a node, an edge or a card. Commas are between its fields, or line ends
 // when it has more than one line.
 func readFields(c *cursor) ([]setting, error) {
 	if !c.take("{") {

@@ -1,0 +1,18 @@
+---
+title: Work on the new kitchen
+---
+kanban
+%% title: Kanban: cards in columns
+%% check: The columns stand in the order of the text with one width and one height, and each card is inside its column. A card has its ticket, person and priority below its text. Blocked is empty.
+  todo[To do]
+    tiles[Choose the tiles for the wall behind the stove]
+    paint[Buy paint]@{ ticket: K-14, priority: 'Low' }
+  doing[In progress]
+    pipes[Move the water pipes]@{ ticket: K-9, assigned: 'Ana', priority: 'Very High' }
+  Blocked
+  done[Done]
+    plan["Draw the plan (scale 1:20)"]@{
+      ticket: K-1
+      assigned: Rui
+    }
+    order[Order the cupboards]@{ assigned: 'Ana' }

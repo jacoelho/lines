@@ -150,6 +150,17 @@ func (c *cursor) dropComment(literal *regexp.Regexp) (dropped bool, err error) {
 	return true, nil
 }
 
+var wholeCode = regexp.MustCompile(`^#\w+;`)
+
+// atRemark reports whether the rest is a comment in a kind where one also starts with a single sign.
+func (c *cursor) atRemark() bool {
+	rest := c.rest()
+	if strings.HasPrefix(rest, "#") {
+		return !wholeCode.MatchString(rest)
+	}
+	return strings.HasPrefix(rest, "%") && !strings.HasPrefix(rest, "%{") && !strings.HasPrefix(rest, "%%{")
+}
+
 func (c *cursor) expectEnd() error {
 	c.skipSpace()
 	if !c.done() {
