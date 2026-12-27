@@ -52,6 +52,9 @@ func (c *cursor) done() bool        { return c.at >= c.end }
 // unexpected reports what stands at the cursor as an error in the grammar.
 func (c *cursor) unexpected() *Error { return c.src.fail(Syntax, c.at, c.rest()) }
 
+// unsupported reports what stands at the cursor as Mermaid that is not supported.
+func (c *cursor) unsupported() *Error { return c.src.fail(Unsupported, c.at, c.rest()) }
+
 // refuse reports the whole statement as one that is not supported.
 func (c *cursor) refuse() *Error { return c.src.fail(Unsupported, c.start, c.statement()) }
 
@@ -121,6 +124,27 @@ func (c *cursor) takeQuoted() (text string, found bool, err error) {
 		return "", false, c.src.fail(Unsupported, open.at, `"`+text+`"`)
 	}
 	return label(text), true, nil
+}
+
+// dropComment ends a statement before the %% that follows its text, and reports whether there was one. In what the
+// given pattern matches at the start of the statement, %% is text. It refuses a directive there, which would otherwise be
+// lost as a comment.
+func (c *cursor) dropComment(literal *regexp.Regexp) (dropped bool, err error) {
+	text := *c
+	if !strings.Contains(c.rest(), "%%") {
+		return false, nil
+	}
+	text.takeMatch(literal)
+	written, comment, found := strings.Cut(text.rest(), "%%")
+	if !found {
+		return false, nil
+	}
+	end := text.at + offset(len(written))
+	if strings.HasPrefix(comment, "{") {
+		return false, c.src.fail(Unsupported, end, "%%"+comment)
+	}
+	*c = newCursor(c.src, c.at, end)
+	return true, nil
 }
 
 func (c *cursor) expectEnd() error {

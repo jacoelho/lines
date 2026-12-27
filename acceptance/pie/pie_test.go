@@ -3,6 +3,7 @@ package pie_test
 import (
 	"errors"
 	"math"
+	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -81,6 +82,17 @@ func TestTextBecomesSlices(t *testing.T) {
 	}
 }
 
+func TestAccessibleTitleKeepsItsCommentSign(t *testing.T) {
+	got, err := mermaid.Parse("pie showData%% note\n  accTitle: 50%% done\n  \"a\" : 1 %% note\n", mermaid.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := pie.Diagram{Values: pie.ValuesShown, Accessible: diagram.Accessible{Title: "50%% done"}, Slices: []pie.Slice{{Label: "a", Value: 1}}}
+	if !reflect.DeepEqual(got.Diagram, want) {
+		t.Errorf("got %+v, want %+v", got.Diagram, want)
+	}
+}
+
 func TestRefusedPieNamesItsPlace(t *testing.T) {
 	for name, c := range map[string]struct {
 		text         string
@@ -93,7 +105,7 @@ func TestRefusedPieNamesItsPlace(t *testing.T) {
 		"point without a digit":    {"pie\n  \"A\" : .5\n", 2, 9, mermaid.Syntax},
 		"leading zeros":            {"pie\n  \"A\" : 007\n", 2, 10, mermaid.Syntax},
 		"exponent":                 {"pie\n  \"A\" : 1e3\n", 2, 10, mermaid.Syntax},
-		"value above the most":     {"pie\n  \"A\" : 1000000000000001\n", 2, 9, mermaid.Syntax},
+		"value above the most":     {"pie\n  \"A\" : 1000000000000001\n", 2, 9, mermaid.Unsupported},
 		"label twice":              {"pie\n  \"A\" : 1\n  \"A\" : 2\n", 3, 3, mermaid.Syntax},
 		"no slices":                {"pie\n", 1, 1, mermaid.Syntax},
 		"only zero":                {"pie\n  \"A\" : 0\n", 1, 1, mermaid.Syntax},

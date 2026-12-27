@@ -11,13 +11,27 @@ var (
 	accessibleBlock       = regexp.MustCompile(`^accDescr\s*\{\s*`)
 )
 
-// statements cuts a line at its semicolons, and reads accTitle or accDescr, which reach to the end of the line.
-func (d *document) statements(line *cursor, n nesting) ([]cursor, error) {
+// statements cuts a line at its semicolons and at its comment, and reads accTitle or accDescr, which reach to the end of
+// the line. The literal is that of dropComment, and nil for a kind without comments after text.
+func (d *document) statements(line *cursor, n nesting, literal *regexp.Regexp) ([]cursor, error) {
 	parts := line.split(n)
 	for i, rest := range parts {
 		rest.end = line.end
 		if found, err := d.readAccessible(&rest); found {
 			return parts[:i], err
+		}
+		if literal == nil {
+			continue
+		}
+		dropped, err := parts[i].dropComment(literal)
+		if err != nil {
+			return nil, err
+		}
+		if dropped && parts[i].done() {
+			return parts[:i], nil
+		}
+		if dropped {
+			return parts[:i+1], nil
 		}
 	}
 	return parts, nil

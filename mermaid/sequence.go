@@ -42,7 +42,7 @@ func readSequence(doc document) (diagram.Diagram, error) {
 		return nil, err
 	}
 	for line := r.doc.next(); line != nil; line = r.doc.next() {
-		statements, err := r.doc.statements(line, flatText)
+		statements, err := r.doc.statements(line, flatText, nil)
 		if err != nil {
 			return nil, err
 		}

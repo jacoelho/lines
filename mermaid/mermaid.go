@@ -66,7 +66,7 @@ func (e *IgnoredError) Error() string {
 type grammar struct {
 	read    func(document) (diagram.Diagram, error)
 	section string             // of the settings, which holds those of the kind
-	looks   []string           // settings of the section that have no effect
+	looks   []string           // settings of the section that have no effect, each with all settings below it
 	colors  []themeVariable    // of this kind only
 	accepts func(setting) bool // settings that change what the diagram says, nil for none
 }
@@ -81,6 +81,8 @@ var grammars = map[string]grammar{
 	"stateDiagram-v2": stateGrammar,
 	"erDiagram":       entityGrammar,
 	"pie":             pieGrammar,
+	"xychart":         xyChartGrammar,
+	"xychart-beta":    xyChartGrammar,
 }
 
 // Parse reads one diagram and its theme. The dynamic type of the diagram is the Diagram of a package below diagram, such
