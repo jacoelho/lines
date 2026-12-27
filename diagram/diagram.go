@@ -128,6 +128,7 @@ const (
 	Stroked Finish = iota
 	Gapped         // a gap in the colour of the background takes the place of the stroke
 	Sheer          // what is below shows through the fill, and there is no stroke
+	Hollow         // a thin line in the colour of the border of a container, without a fill
 )
 
 // AreaEdge is one side of an area. Centre is that of the circle on which a clockwise side runs. Such a side between two
@@ -462,7 +463,7 @@ const (
 // DefectKind says what makes a place hard to read.
 type DefectKind int
 
-// The kinds of defect. A label is the text of an edge, and has the ID of that edge.
+// The kinds of defect. A label is the text of an edge or of a point, and has its ID.
 const (
 	BoxesOverlap     DefectKind = iota + 1
 	BoxCoversLabel              // the label, then the box that hides text of it

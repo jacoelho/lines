@@ -40,7 +40,9 @@ lines/
 │   ├── packet/             value, validation, arrangement of its own
 │   ├── treeview/           value, validation, arrangement of its own
 │   ├── eventmodel/         value, validation, arrangement of its own
-│   └── gantt/              value, validation, arrangement of its own
+│   ├── gantt/              value, validation, arrangement of its own
+│   ├── quadrant/           value, validation, arrangement of its own
+│   └── radar/              value, validation, arrangement of its own
 ├── mermaid/                text to diagram value, one file per kind
 ├── render/
 │   ├── svg/                scene to SVG
@@ -178,7 +180,7 @@ Full-width distances are separate from packed predecessor and generation metadat
 
 ## Rules that hold everywhere
 
-- **Whole numbers in layout.** Positions, sizes and scores are integers. Go may fuse floating-point operations on some processors, which would let one seed win on arm64 and another on amd64. A pie chart computes angles, and an XY chart and a Sankey diagram compute heights, in floating point. They round each position, so these positions are not promised to be equal either. PNG bytes are not promised to be equal, because the rasteriser in `golang.org/x/image` uses floating point.
+- **Whole numbers in layout.** Positions, sizes and scores are integers. Go may fuse floating-point operations on some processors, which would let one seed win on arm64 and another on amd64. Kinds that draw amounts, such as a pie chart or a radar chart, compute angles, lengths and areas in floating point. They round each position, so these positions are not promised to be equal either. PNG bytes are not promised to be equal, because the rasteriser in `golang.org/x/image` uses floating point.
 - **Values, not shared state.** Diagrams and scenes are plain data and are not changed after they are built. Only one seed attempt ever changes a layout graph.
 - **The present comes from the caller.** No package reads the clock. A Gantt chart marks today only when the Go value names the time.
 - **Order is explicit.** No decision depends on map iteration or on which goroutine ends first.

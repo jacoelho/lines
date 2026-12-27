@@ -95,3 +95,15 @@ Each frame has a column of its own, so a long model is wide. A terminal shows no
 Colours show the state of a task: planned, active, critical or done, and the words stand beside its name. No line shows today, because the same text must always give the same drawing. A Go program sets `Now` to draw it. `click` is refused.
 
 Settings: `gantt.displayMode`, `gantt.topAxis`, `gantt.axisFormat`, `gantt.tickInterval` and `gantt.weekday`.
+
+## Quadrant chart
+
+![Ideas by effort and value, in four quadrants](images/quadrant.png)
+
+A point takes `color`, `radius`, `stroke-color` and `stroke-width`, from its own style or from a class. A terminal gives a number to each point without room for its label, and a list below names them.
+
+## Radar chart
+
+![Three phones on six axes](images/radar.png)
+
+A terminal shows a table under each axis, with a bar and the number for each curve.

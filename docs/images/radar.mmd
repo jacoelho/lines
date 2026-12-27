@@ -1,0 +1,10 @@
+radar-beta
+%% title: Radar chart: curves on axes from one centre
+%% check: The first axis points up and the others follow clockwise at equal angles. Each value is a dot at its distance from the centre, 0, to the outer ring, 10. Every axis and every curve has its name, and a curve below another one is still visible.
+title What three phones do well
+axis camera["Camera"], battery["Battery"], screen["Screen"]
+axis price["Price"], size["Size and weight"], repair["Easy to repair"]
+curve a["Aurora 4"]{9, 5, 8, 3, 6, 2}
+curve b["Basalt Mini"]{6, 4, 6, 7, 10, 4}
+curve c["Cedar"]{ price: 9, repair: 9, camera: 4, battery: 8, screen: 5, size: 3 }
+max 10
