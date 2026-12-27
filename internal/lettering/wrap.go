@@ -1,5 +1,6 @@
 // Package lettering breaks text into lines, measures it for a medium, tells terminals from images by the height
-// of a line, puts the title above a scene, and gives the bars in a terminal their width.
+// of a line, puts the title above a scene and a text into a box, and gives columns of text and the bars in a terminal
+// their width.
 package lettering
 
 import (

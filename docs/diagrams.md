@@ -1,0 +1,69 @@
+# Kinds of diagrams
+
+Each section shows one kind, how a terminal draws it when that differs, and the settings in the `config` of a document that change the drawing. The Mermaid text of each picture is beside it in [images](images). Other settings, such as sizes and distances, are read and have no effect.
+
+## Flowchart
+
+![A flowchart of a web shop, with a decision, a database and a container](images/flowchart.png)
+
+## Sequence
+
+![A login, with messages between a browser, a server and a database](images/sequence.png)
+
+Settings: `sequence.mirrorActors`.
+
+## Class
+
+![An interface with two classes that implement it, and a canvas that shows shapes](images/class.png)
+
+Settings: `class.hierarchicalNamespaces`.
+
+## State
+
+![The states of a document, from draft to published](images/state.png)
+
+## Entity relationship
+
+![Customers, orders, order lines and products as tables](images/entity.png)
+
+## Pie chart
+
+![The parts of the time that a release takes](images/pie.png)
+
+A terminal has no circle, so it shows a bar for each part.
+
+Settings: `pie.highlightSlice`.
+
+## XY chart
+
+![The orders and the target of each month of half a year](images/xychart.png)
+
+A terminal shows a table, with a bar and the exact number for each value.
+
+Settings: `xyChart.showDataLabel` and `xyChart.chartOrientation`.
+
+## Sankey
+
+![The revenue of a company, split into costs and profit](images/sankey.png)
+
+A terminal shows a table of the nodes, with the flows out of each one below it.
+
+Settings: `sankey.showValues`, `sankey.prefix`, `sankey.suffix` and `sankey.nodeColors`.
+
+## Timeline
+
+![How writing spread, from clay to screens, in three sections](images/timeline.png)
+
+A timeline that is too wide to the right runs downwards when that fits.
+
+## User journey
+
+![A first visit to a library, with a score and the people of each task](images/journey.png)
+
+A terminal shows a table, with a bar for the score of each task.
+
+## Kanban
+
+![The work on a kitchen as cards in four columns](images/kanban.png)
+
+Columns that do not fit the width continue below. `ticketBaseUrl` has no effect, because the outputs have no links.

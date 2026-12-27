@@ -1,6 +1,10 @@
 package lettering
 
-import "github.com/jacoelho/lines/diagram"
+import (
+	"strings"
+
+	"github.com/jacoelho/lines/diagram"
+)
 
 // Measure returns the size of lines of text below each other.
 func Measure(m diagram.Medium, text []string, role diagram.TextRole) diagram.Size {
@@ -16,6 +20,30 @@ func Measure(m diagram.Medium, text []string, role diagram.TextRole) diagram.Siz
 func WrapToSize(m diagram.Medium, text string, limit int, role diagram.TextRole) ([]string, diagram.Size) {
 	lines := Wrap(text, limit, func(text string) int { return m.Measure(text, role).Width })
 	return lines, Measure(m, lines, role)
+}
+
+const usualLetters = 24
+
+// Share returns the greatest width of a text in one of several columns beside each other, where the medium also has to
+// hold what stands around the texts. Without a width it is that of a text that is easy to read in a box.
+func Share(m diagram.Medium, columns, around int) int {
+	usual := m.Measure(strings.Repeat("x", usualLetters), diagram.LabelText).Width
+	if m.MaxWidth <= 0 || columns < 1 {
+		return max(1, usual)
+	}
+	return max(1, min(usual, (m.MaxWidth-around)/columns))
+}
+
+// AddBox adds a box with a text of the given size in its middle.
+func AddBox(s *diagram.Scene, b diagram.Box, text []string, size diagram.Size, role diagram.TextRole) {
+	s.Boxes = append(s.Boxes, b)
+	s.Texts = append(s.Texts, diagram.Text{
+		Owner: b.ID, Lines: text, Role: role,
+		Rect: diagram.Rect{
+			X: b.Rect.X + (b.Rect.Width-size.Width)/2, Y: b.Rect.Y + (b.Rect.Height-size.Height)/2,
+			Width: size.Width, Height: size.Height,
+		},
+	})
 }
 
 // InCells reports whether the medium is a terminal, where a line of text is one unit high.

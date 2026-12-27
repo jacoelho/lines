@@ -115,48 +115,17 @@ When the drawing has a defect, such as an edge that runs through a box, the comm
 | --- | --- | --- |
 | Flowchart | `diagram/flowchart` | `flowchart`, `graph` |
 | Sequence | `diagram/sequence` | `sequenceDiagram` |
-| Class | `diagram/class` | `classDiagram` |
+| Class | `diagram/class` | `classDiagram`, `classDiagram-v2` |
 | State | `diagram/state` | `stateDiagram-v2`, `stateDiagram` |
 | Entity relationship | `diagram/entity` | `erDiagram` |
 | Pie chart | `diagram/pie` | `pie` |
 | XY chart | `diagram/xychart` | `xychart`, `xychart-beta` |
 | Sankey | `diagram/sankey` | `sankey`, `sankey-beta` |
+| Timeline | `diagram/timeline` | `timeline` |
+| User journey | `diagram/journey` | `journey` |
+| Kanban | `diagram/kanban` | `kanban` |
 
-### Sequence
-
-![A login, with messages between a browser, a server and a database](docs/images/sequence.png)
-
-### Class
-
-![An interface with two classes that implement it, and a canvas that shows shapes](docs/images/class.png)
-
-### State
-
-![The states of a document, from draft to published](docs/images/state.png)
-
-### Entity relationship
-
-![Customers, orders, order lines and products as tables](docs/images/entity.png)
-
-### Pie chart
-
-![The parts of the time that a release takes](docs/images/pie.png)
-
-A terminal has no circle, so it shows a bar for each part.
-
-### XY chart
-
-![The orders and the target of each month of half a year](docs/images/xychart.png)
-
-A terminal shows a table, with a bar and the exact number for each value.
-
-### Sankey
-
-![The revenue of a company, split into costs and profit](docs/images/sankey.png)
-
-A terminal shows a table of the nodes, with the flows out of each one below it.
-
-The Mermaid text of each image is beside it in [docs/images](docs/images).
+[Kinds of diagrams](docs/diagrams.md) shows a picture of each kind, what it looks like in a terminal, and the settings that change it.
 
 ## Choose an output
 
@@ -198,8 +167,10 @@ These variables have an effect with every theme:
 - **Sequence:** `actorBkg`, `actorBorder`, `actorTextColor`, `signalColor`, `signalTextColor`
 - **Entity relationship:** `rowOdd`, `rowEven`
 - **Pie chart:** `pie1` to `pie9`, where the slices after the eighth share the last one
+- **Timeline:** `cScale0` to `cScale8`
+- **User journey:** `fillType0` to `fillType7`
 
-The plots of an XY chart and the nodes of a Sankey diagram have the same colours as the slices of a pie chart, in the same order. After the eighth node, a Sankey diagram starts again with the first colour. Its setting `nodeColors` gives a node a colour of its own, by name. The themes `neutral` and `forest` keep the light colours for all three.
+All kinds that colour their parts one after the other use the colours of the slices of a pie chart, in the same order. After the eighth node, a Sankey diagram starts again with the first colour. Its setting `nodeColors` gives a node a colour of its own, by name. The themes `neutral` and `forest` keep the light colours for these parts.
 
 Other variables are read and have no effect.
 
@@ -217,7 +188,7 @@ d := diagram.Themed{Diagram: chart, Theme: diagram.Theme{Background: diagram.RGB
 
 ## Know the limits
 
-- **Mermaid syntax:** `mermaid.Parse` refuses text that it does not support. The error is a `*mermaid.Error` with the line, the column and the statement. Settings that change only how Mermaid draws, such as `look`, `layout`, `fontFamily` and the spacing of a kind, are read and have no effect. So are the settings of another kind of diagram. These settings change the drawing: `sequence.mirrorActors`, `class.hierarchicalNamespaces`, `pie.highlightSlice`, `xyChart.showDataLabel`, `xyChart.chartOrientation`, `sankey.showValues`, `sankey.prefix` and `sankey.suffix`.
+- **Mermaid syntax:** `mermaid.Parse` refuses text that it does not support. The error is a `*mermaid.Error` with the line, the column and the statement. Settings that change only how Mermaid draws, such as `look`, `layout`, `fontFamily` and the spacing of a kind, are read and have no effect. So are the settings of another kind of diagram. [Kinds of diagrams](docs/diagrams.md) names the settings that change the drawing.
 - **Large graphs:** time depends on the graph's structure and layout direction. Many edges that end at one node can take much longer than a sparse graph with the same number of nodes. See the [performance investigation](docs/performance/README.md) for measured workloads and reference comparisons. The context passed to `Render` can stop the work. A drawing that would need too much memory, such as a chain of thousands of nodes, is refused with a `*diagram.LimitError`, which names the quantity, the amount and the limit.
 - **Fonts:** Chinese, Japanese and Korean text in a PNG needs a font in `Options.Fonts`. Without one, `png.Render` and `png.Draw` return a `*png.GlyphError`.
 - **Layout:** some drawings keep a defect, such as an edge that runs through a box. The output then returns a `*diagram.DefectsError`, which lists each one, together with the complete drawing. Your program decides whether to use that drawing.
@@ -227,7 +198,7 @@ d := diagram.Themed{Diagram: chart, Theme: diagram.Theme{Background: diagram.RGB
 - [Architecture](ARCHITECTURE.md): phases, packages and design decisions
 - [Gallery](docs/gallery): diagrams that show each feature. `go run docs/gallery/gallery.go` draws them on one page, `docs/gallery/gallery.html`
 
-Run `make check` to check formatting, lint and tests. Run `go run docs/images/samples.go` to draw the images on this page again.
+Run `make check` to check formatting, lint and tests. Run `go run docs/images/samples.go` to draw the images of the documentation again.
 
 ## Licence
 
