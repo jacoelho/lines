@@ -46,9 +46,9 @@ func TestRefusedTextNamesItsPlace(t *testing.T) {
 			reason: mermaid.Syntax, line: 3, column: 12, start: "[",
 		},
 		{
-			name:   "gantt",
-			text:   "gantt\n  title Plan\n",
-			reason: mermaid.Unsupported, line: 1, whole: "gantt",
+			name:   "zenuml",
+			text:   "zenuml\n  title Plan\n",
+			reason: mermaid.Unsupported, line: 1, whole: "zenuml",
 		},
 		{
 			name:   "unknown setting in init",

@@ -39,7 +39,8 @@ lines/
 │   ├── kanban/             value, validation, arrangement of its own
 │   ├── packet/             value, validation, arrangement of its own
 │   ├── treeview/           value, validation, arrangement of its own
-│   └── eventmodel/         value, validation, arrangement of its own
+│   ├── eventmodel/         value, validation, arrangement of its own
+│   └── gantt/              value, validation, arrangement of its own
 ├── mermaid/                text to diagram value, one file per kind
 ├── render/
 │   ├── svg/                scene to SVG
@@ -47,7 +48,7 @@ lines/
 │   └── terminal/           scene to styled lines and node rectangles
 └── internal/
     ├── limit/              the check of a size against its limit
-    ├── validate/           checks that every kind makes, IDs of edges without one
+    ├── validate/           checks that every kind makes, IDs of edges and tasks without one
     ├── lettering/          line breaks for a width limit, size of text, title
     ├── columns/            the row of boxes at the top of a timeline and of a user journey
     ├── figure/             boxes and edges of a graph kind to a scene, box contents
@@ -73,7 +74,7 @@ lines/
 | `internal/figure` | What the four graph kinds share: known edge ends, box contents, fitting a width, scene building | `diagram`, `internal/layout` and its `graph`, `internal/lettering`, `internal/limit`, `internal/validate` |
 | `internal/columns` | The boxes of sections and of their items, side by side in columns of one width | `diagram`, `internal/lettering` |
 | `internal/limit` | The check of an amount or an area against its limit, and the default limits of edges and elements | `diagram` |
-| `internal/validate` | What all kinds check, and the IDs of edges without one | `diagram` |
+| `internal/validate` | What all kinds check, and the IDs of edges and tasks without one | `diagram` |
 | `internal/lettering` | Line breaks, size of text in a medium, whether a medium is a terminal, the title of a scene, moving a scene, a text in the middle of a box, the width of texts in columns and of the bars in a terminal | `diagram` |
 | `internal/layout` | Seeds, parallel attempts, choice of the winner, its improvement | `diagram`, its subpackages |
 | `internal/layout/graph` | The graph to lay out, and its geometry | `diagram` |
@@ -179,6 +180,7 @@ Full-width distances are separate from packed predecessor and generation metadat
 
 - **Whole numbers in layout.** Positions, sizes and scores are integers. Go may fuse floating-point operations on some processors, which would let one seed win on arm64 and another on amd64. A pie chart computes angles, and an XY chart and a Sankey diagram compute heights, in floating point. They round each position, so these positions are not promised to be equal either. PNG bytes are not promised to be equal, because the rasteriser in `golang.org/x/image` uses floating point.
 - **Values, not shared state.** Diagrams and scenes are plain data and are not changed after they are built. Only one seed attempt ever changes a layout graph.
+- **The present comes from the caller.** No package reads the clock. A Gantt chart marks today only when the Go value names the time.
 - **Order is explicit.** No decision depends on map iteration or on which goroutine ends first.
 - **Work is bounded.** Input size, elements of a chart, levels of namespaces, number of seeds, layers that edges pass, grid squares, terminal cells, placement steps and routing steps have limits. Above a limit on size, the result is a `*diagram.LimitError`. At most one goroutine runs per seed, also while layers are tried, and none outlives the call. Cancellation is checked inside placement and routing loops.
 - **Errors name their place.** Reading errors carry line and column; validation errors carry the ID. A limit has no place, so its error carries the quantity, the amount and the limit. Text that `mermaid.Parse` accepts is never an invalid diagram.

@@ -1,0 +1,19 @@
+gantt
+%% title: Tasks over time
+%% check: each bar covers its dates; a milestone is one sign; weekends are shaded and make tasks longer; the colour and the words beside the name say the same
+title Website launch
+dateFormat YYYY-MM-DD
+axisFormat %d %b
+excludes weekends
+section Design
+Research :done, research, 2025-03-03, 4d
+Wireframes :active, wires, after research, 5d
+Design approved :milestone, approved, after wires, 0d
+section Build
+Pages :crit, pages, after wires, 8d
+Search :search, after wires, 5d
+Copy :copy, 2025-03-10, until launch
+section Release
+Tests :crit, active, tests, after pages search, 4d
+Launch :milestone, launch, after tests, 0d
+Budget review :vert, budget, 2025-03-19, 0d

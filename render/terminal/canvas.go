@@ -100,7 +100,9 @@ func (c *canvas) scene(s diagram.Scene) {
 	boxes := make(map[string]diagram.Box, len(s.Boxes))
 	var layers []int
 	for _, b := range s.Boxes {
-		boxes[b.ID] = b
+		if b.ID != "" {
+			boxes[b.ID] = b
+		}
 		layers = append(layers, b.Layer)
 	}
 	for _, l := range s.Lines {

@@ -1,4 +1,5 @@
-// Package validate holds the checks that every kind of diagram makes of its value, and the IDs of edges without one.
+// Package validate holds the checks that every kind of diagram makes of its value, and the IDs of edges and tasks without
+// one.
 package validate
 
 import (

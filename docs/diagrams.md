@@ -87,3 +87,11 @@ Icons are read and not drawn.
 ![Screens, commands, read models and events of a shop in lanes](images/eventmodel.png)
 
 Each frame has a column of its own, so a long model is wide. A terminal shows no lane borders and no colours; the word above the name of a frame tells its kind.
+
+## Gantt chart
+
+![The tasks of a website launch over March, with weekends in grey](images/gantt.png)
+
+Colours show the state of a task: planned, active, critical or done, and the words stand beside its name. No line shows today, because the same text must always give the same drawing. A Go program sets `Now` to draw it. `click` is refused.
+
+Settings: `gantt.displayMode`, `gantt.topAxis`, `gantt.axisFormat`, `gantt.tickInterval` and `gantt.weekday`.

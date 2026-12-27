@@ -95,6 +95,7 @@ var grammars = map[string]grammar{
 	"treeView":        treeViewGrammar,
 	"treeView-beta":   treeViewGrammar,
 	"eventmodeling":   eventModelGrammar,
+	"gantt":           ganttGrammar,
 }
 
 // Parse reads one diagram and its theme. The dynamic type of the diagram is the Diagram of a package below diagram, such
