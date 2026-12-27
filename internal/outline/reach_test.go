@@ -2,6 +2,7 @@ package outline_test
 
 import (
 	"math"
+	"slices"
 	"testing"
 
 	"github.com/jacoelho/lines/diagram"
@@ -18,11 +19,38 @@ func TestLinesEndOnTheOutlineOfTheirShape(t *testing.T) {
 	shapes := map[string]diagram.Shape{
 		"rounded": diagram.Rounded, "stadium": diagram.Stadium, "cylinder": diagram.Cylinder, "circle": diagram.Circle,
 		"diamond": diagram.Diamond, "hexagon": diagram.Hexagon, "parallelogram": diagram.Parallelogram,
-		"start dot": diagram.StartDot, "end dot": diagram.EndDot,
+		"start dot": diagram.StartDot, "end dot": diagram.EndDot, "hourglass": diagram.Hourglass, "bolt": diagram.Bolt, "crossed circle": diagram.CrossedCircle,
+		"lean left":           diagram.LeanLeft,
+		"trapezoid":           diagram.Trapezoid,
+		"inverted trapezoid":  diagram.InvertedTrapezoid,
+		"double circle":       diagram.DoubleCircle,
+		"asymmetric":          diagram.Asymmetric,
+		"ellipse":             diagram.Ellipse,
+		"document":            diagram.Document,
+		"documents":           diagram.Documents,
+		"stacked rectangle":   diagram.StackedRectangle,
+		"triangle":            diagram.Triangle,
+		"flipped triangle":    diagram.FlippedTriangle,
+		"sloped rectangle":    diagram.SlopedRectangle,
+		"delay":               diagram.Delay,
+		"horizontal cylinder": diagram.HorizontalCylinder,
+		"lined cylinder":      diagram.LinedCylinder,
+		"card":                diagram.Card,
+		"lined rectangle":     diagram.LinedRectangle,
+		"divided rectangle":   diagram.DividedRectangle,
+		"window pane":         diagram.WindowPane,
+		"lined document":      diagram.LinedDocument,
+		"tagged document":     diagram.TaggedDocument,
+		"tagged rectangle":    diagram.TaggedRectangle,
+		"paper tape":          diagram.PaperTape,
+		"stored data":         diagram.StoredData,
+		"display":             diagram.Display,
+		"loop limit":          diagram.LoopLimit,
 	}
 	for name, shape := range shapes {
 		sizes := map[string]diagram.Size{"wide": {Width: 120, Height: 48}, "tall": {Width: 60, Height: 144}}
-		if shape == diagram.StartDot || shape == diagram.EndDot {
+		switch shape {
+		case diagram.StartDot, diagram.EndDot, diagram.Hourglass, diagram.Bolt, diagram.CrossedCircle:
 			sizes = map[string]diagram.Size{"square": {Width: 24, Height: 24}}
 		}
 		for form, size := range sizes {
@@ -38,6 +66,9 @@ func TestLinesEndOnTheOutlineOfTheirShape(t *testing.T) {
 						switch e.ID {
 						case "a":
 							border = e.Marks[0].Path
+							if shape == diagram.Documents || shape == diagram.StackedRectangle {
+								border = slices.Concat(border, e.Marks[1].Path, e.Marks[2].Path)
+							}
 						case "l":
 							line = e.Marks[0].Path
 						}
@@ -78,25 +109,35 @@ func distance(path outline.Path, p outline.Point) float64 {
 		at = q
 	}
 	for _, s := range path {
-		switch s.Verb {
-		case outline.MoveTo:
-			start, at = s.Points[0], s.Points[0]
-		case outline.LineTo:
-			to(s.Points[0])
-		case outline.CurveTo:
-			const pieces = 32
-			a, b, c, d := at, s.Points[0], s.Points[1], s.Points[2]
-			for i := 1; i <= pieces; i++ {
-				v := float64(i) / pieces
-				u := 1 - v
-				to(outline.Point{
-					X: u*u*u*a.X + 3*u*u*v*b.X + 3*u*v*v*c.X + v*v*v*d.X,
-					Y: u*u*u*a.Y + 3*u*u*v*b.Y + 3*u*v*v*c.Y + v*v*v*d.Y,
-				})
+		for _, q := range flat(s, start, at) {
+			if s.Verb == outline.MoveTo {
+				start, at = q, q
+				continue
 			}
-		case outline.Close:
-			to(start)
+			to(q)
 		}
 	}
 	return least
+}
+
+// flat returns the ends of the straight pieces of a segment that starts at a point.
+func flat(s outline.Segment, start, a outline.Point) []outline.Point {
+	switch s.Verb {
+	case outline.Close:
+		return []outline.Point{start}
+	case outline.CurveTo:
+		const pieces = 32
+		b, c, d := s.Points[0], s.Points[1], s.Points[2]
+		points := make([]outline.Point, 0, pieces)
+		for i := 1; i <= pieces; i++ {
+			v := float64(i) / pieces
+			u := 1 - v
+			points = append(points, outline.Point{
+				X: u*u*u*a.X + 3*u*u*v*b.X + 3*u*v*v*c.X + v*v*v*d.X,
+				Y: u*u*u*a.Y + 3*u*u*v*b.Y + 3*u*v*v*c.Y + v*v*v*d.Y,
+			})
+		}
+		return points
+	}
+	return s.Points
 }

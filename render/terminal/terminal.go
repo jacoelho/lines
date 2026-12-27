@@ -60,19 +60,20 @@ func Render(ctx context.Context, d diagram.Diagram, o Options) (Drawing, error) 
 	if o.TextWidth == nil {
 		o.TextWidth = clusterWidth
 	}
-	signs := unicodeSigns
-	if o.Characters == ASCII {
-		signs = asciiSigns
-	}
 	scene, err := d.Arrange(ctx, diagram.Medium{
 		Measure: func(text string, _ diagram.TextRole) diagram.Size {
 			return diagram.Size{Width: o.width(o.printable(text)), Height: 1}
 		},
-		Gap:         diagram.Size{Width: 4, Height: 3},
-		Padding:     diagram.Size{Width: 2, Height: 1},
-		MaxWidth:    max(0, o.Width),
-		MarkerSize:  markerSize,
-		Sign:        func(s diagram.Shape) string { return signs[s] },
+		Gap:        diagram.Size{Width: 4, Height: 3},
+		Padding:    diagram.Size{Width: 2, Height: 1},
+		MaxWidth:   max(0, o.Width),
+		MarkerSize: markerSize,
+		Sign: func(s diagram.Shape) string {
+			if o.Characters == ASCII {
+				return signs[s].ascii
+			}
+			return signs[s].unicode
+		},
 		Cardinality: diagram.Written,
 	}, o.Layout)
 	if err != nil {

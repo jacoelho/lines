@@ -23,9 +23,9 @@ func imageMedium() diagram.Medium {
 	}
 }
 
-func arrange(t *testing.T, d diagram.Diagram, m diagram.Medium, o diagram.Options) diagram.Scene {
+func arrange(t *testing.T, d diagram.Diagram, m diagram.Medium) diagram.Scene {
 	t.Helper()
-	s, err := d.Arrange(t.Context(), m, o)
+	s, err := d.Arrange(t.Context(), m, diagram.Options{})
 	if err != nil {
 		t.Fatalf("Arrange failed: %v", err)
 	}

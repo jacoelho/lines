@@ -181,7 +181,9 @@ func Draw(s diagram.Scene, t *typeface.Typeface) Picture {
 		}
 		if box >= 0 {
 			b := boxes.placed[box]
-			asked.under = fillAt(b, rect)
+			if asked.under = fillAt(b, rect); asked.under.None() {
+				asked.under = ground(containers, text.Rect)
+			}
 			if b.Shape != diagram.Container && b.Shape != diagram.Note {
 				asked.color.Fixed = s.Theme.NodeText
 			}
@@ -361,6 +363,7 @@ func areaMark(a diagram.Area) Mark {
 	switch a.Finish {
 	case diagram.Stroked:
 		mark.Stroke = strokeOf(NodeStroke, a.Style)
+		mark.Width, mark.Dash = pen(mark.Width, nil, a.Style)
 	case diagram.Gapped:
 		mark.Stroke = theme(Background)
 	case diagram.Sheer:
@@ -370,6 +373,39 @@ func areaMark(a diagram.Area) Mark {
 }
 
 func boxMarks(b diagram.Box) []Mark {
+	marks := shapeMarks(b)
+	for i := range marks {
+		if m := &marks[i]; !m.Stroke.None() {
+			m.Width, m.Dash = pen(m.Width, m.Dash, b.Style)
+			if m.Rect != nil && len(m.Dash) > 0 {
+				m.Path, m.Rect = rectangle(edges(*m.Rect)), nil
+			}
+		}
+	}
+	return marks
+}
+
+const thickWidth = 3.5
+
+var dashes = map[diagram.Dash][]float64{diagram.ShortDash: {3, 3}, diagram.LongDash: {8, 4}}
+
+// pen returns the width and the pattern of a line, which a style can replace.
+func pen(width float64, dash []float64, s diagram.Style) (float64, []float64) {
+	switch s.Weight {
+	case diagram.ThinWeight:
+		width = 1
+	case diagram.NormalWeight:
+		width = lineWidth
+	case diagram.ThickWeight:
+		width = thickWidth
+	}
+	if s.Dash != 0 {
+		dash = dashes[s.Dash]
+	}
+	return width, dash
+}
+
+func shapeMarks(b diagram.Box) []Mark {
 	if len(b.Bands) > 0 {
 		return table(b)
 	}
@@ -384,7 +420,7 @@ func boxMarks(b diagram.Box) []Mark {
 	case diagram.Stadium:
 		return shape(roundedRect(r, min(h, w)/2))
 	case diagram.Subroutine:
-		in := subroutineInset
+		in := inset
 		return append([]Mark{{Rect: &r, Fill: fill, Stroke: stroke, Width: lineWidth}},
 			Mark{Path: polyline(Point{x0 + in, y0}, Point{x0 + in, y1}), Stroke: stroke, Width: lineWidth},
 			Mark{Path: polyline(Point{x1 - in, y0}, Point{x1 - in, y1}), Stroke: stroke, Width: lineWidth})
@@ -415,6 +451,9 @@ func boxMarks(b diagram.Box) []Mark {
 			{Path: ellipse(centre(r), w/4, h/4), Fill: stroke},
 		}
 	}
+	if f, ok := figureOf(b.Shape, r); ok {
+		return f.marks(fill, stroke)
+	}
 	return []Mark{{Rect: &r, Fill: fill, Stroke: stroke, Width: lineWidth}}
 }
 
@@ -427,6 +466,8 @@ func boxFill(b diagram.Box) Paint {
 		name = NoteFill
 	case b.Shape == diagram.Container:
 		name = ContainerFill
+	case slices.Contains(bare, b.Shape):
+		return Paint{Fixed: b.Style.Fill}
 	}
 	return fillOf(name, b.Style)
 }
@@ -457,8 +498,6 @@ func table(b diagram.Box) []Mark {
 	}
 	return append(marks, Mark{Rect: &r, Stroke: stroke, Width: lineWidth})
 }
-
-const subroutineInset = 8.0
 
 func capHeight(h float64) float64 { return min(8, h/4) }
 
@@ -503,6 +542,8 @@ func reach(b diagram.Box, p Point) float64 {
 	}
 	part := min(1, off/half)
 	switch b.Shape {
+	case diagram.Rectangle, diagram.Rounded, diagram.Subroutine:
+		return 0
 	case diagram.Diamond:
 		return deep * part
 	case diagram.Circle, diagram.StartDot, diagram.EndDot:
@@ -538,6 +579,18 @@ func reach(b diagram.Box, p Point) float64 {
 		if over := (off - (h/2 - lid)) / lid; over > 0 {
 			return w / 2 * (1 - math.Sqrt(1-over*over))
 		}
+	default:
+		if f, ok := figureOf(b.Shape, b.Rect); ok {
+			switch {
+			case p.X == x0:
+				return f.depth(p, Point{1, 0})
+			case p.X == x1:
+				return f.depth(p, Point{-1, 0})
+			case p.Y == y0:
+				return f.depth(p, Point{0, 1})
+			}
+			return f.depth(p, Point{0, -1})
+		}
 	}
 	return 0
 }
@@ -550,7 +603,7 @@ func lineMarks(l diagram.Line, boxes placedBoxes) []Mark {
 	last := len(points) - 1
 	color, width := LineColor, lineWidth
 	if l.Stroke == diagram.Thick {
-		width = 3.5
+		width = thickWidth
 	}
 	switch l.Role {
 	case diagram.DividerLine:
@@ -581,10 +634,11 @@ func lineMarks(l diagram.Line, boxes placedBoxes) []Mark {
 	m := Mark{Path: rounded(points, 6), Stroke: stroke, Width: width}
 	switch l.Stroke {
 	case diagram.Dotted:
-		m.Dash = []float64{3, 3}
+		m.Dash = dashes[diagram.ShortDash]
 	case diagram.Dashed:
-		m.Dash = []float64{8, 4}
+		m.Dash = dashes[diagram.LongDash]
 	}
+	m.Width, m.Dash = pen(m.Width, m.Dash, l.Style)
 	return append(append([]Mark{m}, tail...), head...)
 }
 

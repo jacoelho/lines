@@ -301,12 +301,34 @@ func (c Color) RGB() (r, g, b uint8, ok bool) { return c.r, c.g, c.b, c.set }
 // SeriesColors is the number of colours that a theme has to tell series of data apart.
 const SeriesColors = 9
 
-// Style sets the colours of an element. The zero value takes all of them from the theme.
+// Style sets the look of an element. The zero value takes its colours from the theme and its lines from the element.
 type Style struct {
 	Fill, Stroke, Text Color
 
+	Weight Weight
+	Dash   Dash
 	Series int // place in a series of data, from 1; its colour in the theme takes the place of a Fill or Stroke that is not set
 }
+
+// Weight is the width of the lines of an element.
+type Weight int
+
+// The weights. The zero value is that of the element.
+const (
+	ThinWeight Weight = iota + 1
+	NormalWeight
+	ThickWeight
+)
+
+// Dash is the pattern of the lines of an element.
+type Dash int
+
+// The patterns. The zero value is that of the element.
+const (
+	NoDash Dash = iota + 1
+	ShortDash
+	LongDash
+)
 
 // SeriesColor returns the index in Theme.Series of the colour of the series, and false for an element of no series. All
 // series after the last colour share it, so no two of the others look like one.
@@ -341,12 +363,46 @@ const (
 	Hexagon
 	Parallelogram
 	Container
-	Bar        // fork, join
-	StartDot   // filled circle
-	EndDot     // ringed circle
-	Note       // remark
-	Tab        // behind the word of a frame, in its corner
-	Activation // time in which a participant is active, on its lifeline
+	Bar               // fork, join
+	StartDot          // filled circle
+	EndDot            // ringed circle
+	Note              // remark
+	Tab               // behind the word of a frame, in its corner
+	Activation        // time in which a participant is active, on its lifeline
+	LeanLeft          // parallelogram that leans to the left
+	Trapezoid         // the bottom is the wide side
+	InvertedTrapezoid // the top is the wide side
+	DoubleCircle
+	Asymmetric // rectangle with a notch in its left side
+	Ellipse
+	Document  // rectangle with a wave below
+	Documents // stack of them
+	StackedRectangle
+	Triangle
+	FlippedTriangle
+	SlopedRectangle // rectangle with a slope above
+	Delay           // rectangle with a round right side
+	HorizontalCylinder
+	LinedCylinder
+	DataStore        // lines above and below
+	PlainText        // text without an outline
+	Card             // rectangle without its top left corner
+	LinedRectangle   // a line beside its left side
+	DividedRectangle // a line below its top
+	WindowPane       // both lines
+	LinedDocument
+	TaggedDocument // a line across its bottom right corner
+	TaggedRectangle
+	PaperTape  // waves above and below
+	StoredData // both sides bend to the left
+	Display    // pointed left side and round right side
+	LoopLimit  // rectangle without its top corners
+	LeftBrace
+	RightBrace
+	Braces
+	Hourglass // symbol without a text, like the ones after it
+	Bolt
+	CrossedCircle
 )
 
 // LineRole says what a line is for, which sets its width and colour.

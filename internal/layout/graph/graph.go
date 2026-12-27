@@ -60,6 +60,7 @@ const (
 type Link struct {
 	ID       string
 	From, To ItemIndex
+	Hidden   bool // it is placed and not judged
 	Labels   []Tag
 	TailSize Size // of the sign at From, across the link and along it
 	HeadSize Size // of the sign at To

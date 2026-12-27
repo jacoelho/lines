@@ -4,6 +4,7 @@ package mermaid
 import (
 	"cmp"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/jacoelho/lines/diagram"
@@ -46,8 +47,9 @@ func (e *Error) Error() string {
 	return fmt.Sprintf("line %d, column %d: %v: %q", e.Line, e.Column, e.Reason, e.Text)
 }
 
-// IgnoredError lists the settings of a theme that have no effect because they cannot be used, in the order of the
-// text. Parse returns it together with the complete diagram, so a caller can ignore it and use the diagram.
+// IgnoredError lists the settings of colours, the properties of styles, the labels of symbols and the shapes of subgraphs
+// that have no effect because they cannot be drawn, in the order of the text. Parse returns it together with the
+// complete diagram, so a caller can ignore it and use the diagram.
 type IgnoredError struct{ Settings []*Error }
 
 func (e *IgnoredError) Error() string {
@@ -113,8 +115,12 @@ func Parse(text string, o Options) (diagram.Themed, error) {
 		return diagram.Themed{}, err
 	}
 	theme, ignored := doc.theme(kind)
+	ignored = append(ignored, *doc.ignored...)
 	d := diagram.Themed{Diagram: read, Theme: theme}
 	if len(ignored) > 0 {
+		slices.SortStableFunc(ignored, func(a, b *Error) int {
+			return cmp.Or(cmp.Compare(a.Line, b.Line), cmp.Compare(a.Column, b.Column))
+		})
 		return d, &IgnoredError{Settings: ignored}
 	}
 	return d, nil

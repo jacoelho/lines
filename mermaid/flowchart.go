@@ -1,6 +1,7 @@
 package mermaid
 
 import (
+	"cmp"
 	"regexp"
 	"slices"
 	"strconv"
@@ -32,6 +33,19 @@ type flowchartReader struct {
 	direction diagram.Direction
 	nest      nest[element]
 	edges     []flowchart.Edge
+	linkLooks []linkLook
+}
+
+// linkLook is what a linkStyle statement says of the edges with some numbers, or of all.
+type linkLook struct {
+	every   bool
+	numbers []edgeNumber
+	style   diagram.Style
+}
+
+type edgeNumber struct {
+	number int
+	from   cursor
 }
 
 var flowchartGrammar = grammar{read: readFlowchart, section: "flowchart", looks: []string{
@@ -40,7 +54,9 @@ var flowchartGrammar = grammar{read: readFlowchart, section: "flowchart", looks:
 }}
 
 func readFlowchart(doc document) (diagram.Diagram, error) {
-	r := flowchartReader{doc: doc, nest: newNest[element](takeNodeID, "style")}
+	r := flowchartReader{doc: doc, nest: newNest[element](doc, takeNodeID, "style")}
+	r.nest.edges = map[string]bool{}
+	r.doc.joinObject(&doc.afterKind)
 	statements, err := r.doc.statements(&doc.afterKind, nestedText, nil)
 	if err != nil {
 		return nil, err
@@ -55,6 +71,7 @@ func readFlowchart(doc document) (diagram.Diagram, error) {
 		statements = statements[1:]
 	}
 	for line := r.doc.next(); line != nil; line = r.doc.next() {
+		r.doc.joinObject(line)
 		more, err := r.doc.statements(line, nestedText, nil)
 		if err != nil {
 			return nil, err
@@ -69,7 +86,33 @@ func readFlowchart(doc document) (diagram.Diagram, error) {
 	if err := r.nest.expectClosed(0); err != nil {
 		return nil, err
 	}
+	if err := r.styleEdges(); err != nil {
+		return nil, err
+	}
 	return r.diagram(), nil
+}
+
+// styleEdges gives each edge the look for all of them, then that of its classes and then that of its number.
+func (r *flowchartReader) styleEdges() error {
+	var every diagram.Style
+	numbered := map[int]diagram.Style{}
+	for _, l := range r.linkLooks {
+		if l.every {
+			every = overlay(every, l.style)
+		}
+		for _, n := range l.numbers {
+			if n.number >= len(r.edges) {
+				return n.from.unexpected()
+			}
+			numbered[n.number] = overlay(numbered[n.number], l.style)
+		}
+	}
+	for i := range r.edges {
+		e := &r.edges[i]
+		l := r.nest.looks[e.ID]
+		e.Style = overlay(overlay(r.nest.classes.join(every, l.classes), l.style), numbered[i])
+	}
+	return nil
 }
 
 var directions = map[string]diagram.Direction{
@@ -86,7 +129,7 @@ func readDirection(c *cursor) (diagram.Direction, error) {
 	return direction, c.expectEnd()
 }
 
-var refusedFlowchartStatement = regexp.MustCompile(`^(click|linkStyle)\s`)
+var refusedFlowchartStatement = regexp.MustCompile(`^click\s`)
 
 func (r *flowchartReader) statement(c *cursor) error {
 	switch {
@@ -96,6 +139,8 @@ func (r *flowchartReader) statement(c *cursor) error {
 		return r.openSubgraph(c)
 	case c.takeWord("end"):
 		return r.closeSubgraph(c)
+	case c.takeWord("linkStyle"):
+		return r.readLinkStyle(c)
 	case c.takeWord("direction"):
 		direction, err := readDirection(c)
 		if err != nil {
@@ -111,7 +156,69 @@ func (r *flowchartReader) statement(c *cursor) error {
 	if found, err := r.nest.styleStatement(c); found {
 		return err
 	}
+	if len(r.nest.edges) > 0 {
+		if m := aboutID.FindStringSubmatch(c.rest()); m != nil && r.nest.edges[m[1]] {
+			c.at += offset(len(m[1]))
+			return r.aboutEdge(c, m[1])
+		}
+	}
 	return r.chain(c)
+}
+
+var (
+	aboutID    = regexp.MustCompile(`^([^\s@{}:]+)(?:@\{|:::)`)
+	linkNumber = regexp.MustCompile(`^\d+`)
+	linkCurve  = regexp.MustCompile(`^interpolate\s+\w+\s*`)
+)
+
+// readLinkStyle reads "0,2 property:value" or "default property:value" after linkStyle.
+func (r *flowchartReader) readLinkStyle(c *cursor) error {
+	look := linkLook{every: c.takeWord("default")}
+	for !look.every {
+		start := *c
+		m := c.takeMatch(linkNumber)
+		if m == nil {
+			return start.unexpected()
+		}
+		number, err := strconv.Atoi(m[0])
+		if err != nil {
+			return start.unexpected()
+		}
+		look.numbers = append(look.numbers, edgeNumber{number, start})
+		c.skipSpace()
+		if !c.take(",") {
+			break
+		}
+		c.skipSpace()
+	}
+	var err error
+	if c.takeMatch(linkCurve) == nil || !c.done() {
+		look.style, err = r.nest.classes.read(c)
+	}
+	r.linkLooks = append(r.linkLooks, look)
+	return err
+}
+
+// aboutEdge reads the classes or the object after the ID of an edge. A picture does not move, and its lines have one
+// kind of bend.
+func (r *flowchartReader) aboutEdge(c *cursor, id string) error {
+	if c.take(":::") {
+		if err := r.nest.addClasses(c, id); err != nil {
+			return err
+		}
+		return c.expectEnd()
+	}
+	c.take("@")
+	fields, err := readFields(c)
+	if err != nil {
+		return err
+	}
+	for _, f := range fields {
+		if !slices.Contains([]string{"animate", "animation", "curve", "step"}, f.name()) {
+			return c.src.fail(Unsupported, f.at, f.name())
+		}
+	}
+	return c.expectEnd()
 }
 
 func isIDRune(r rune) bool {
@@ -221,26 +328,49 @@ func (r *flowchartReader) chain(c *cursor) error {
 		if c.done() {
 			return nil
 		}
+		id, err := r.takeEdgeID(c)
+		if err != nil {
+			return err
+		}
 		link, err := readLink(c)
 		if err != nil {
 			return err
 		}
+		link.ID = id
 		c.skipSpace()
 		to, err := r.nodeList(c)
 		if err != nil {
 			return err
 		}
-		for _, a := range from {
-			for _, b := range to {
+		for i, a := range from {
+			for k, b := range to {
 				if err := r.doc.edges.add(); err != nil {
 					return err
 				}
-				link.From, link.To = r.nest.boxes[a].id, r.nest.boxes[b].id
-				r.edges = append(r.edges, link)
+				e := link
+				e.From, e.To = r.nest.boxes[a].id, r.nest.boxes[b].id
+				if i != len(from)-1 || k != 0 {
+					e.ID = ""
+				}
+				r.edges = append(r.edges, e)
 			}
 		}
 		from = to
 	}
+}
+
+// takeEdgeID takes the name before an @ and a link, when there is one.
+func (r *flowchartReader) takeEdgeID(c *cursor) (string, error) {
+	id, link, found := strings.Cut(c.rest(), "@")
+	if !found || id == "" || strings.ContainsFunc(id, unicode.IsSpace) || linkStart.MatchString(id) || !linkStart.MatchString(link) && !hiddenLink.MatchString(link) {
+		return "", nil
+	}
+	if r.nest.edges[id] {
+		return "", c.unexpected()
+	}
+	r.nest.edges[id] = true
+	c.at += offset(len(id) + 1)
+	return id, nil
 }
 
 func (r *flowchartReader) nodeList(c *cursor) ([]boxIndex, error) {
@@ -266,20 +396,25 @@ type bracket struct {
 	shape       flowchart.Shape
 }
 
-// brackets has the longer openings first.
+// brackets has the longer openings first. The next bracket with the same opening is tried when the closing one does not
+// fit, and (-5) is a rounded box when it is no ellipse.
 var brackets = []bracket{
+	{"(((", ")))", flowchart.DoubleCircle},
 	{"([", "])", flowchart.Stadium},
 	{"[[", "]]", flowchart.Subroutine},
 	{"[(", ")]", flowchart.Cylinder},
 	{"((", "))", flowchart.Circle},
 	{"{{", "}}", flowchart.Hexagon},
 	{"[/", "/]", flowchart.Parallelogram},
+	{"[/", "\\]", flowchart.Trapezoid},
+	{"[\\", "\\]", flowchart.LeanLeft},
+	{"[\\", "/]", flowchart.InvertedTrapezoid},
+	{"(-", "-)", flowchart.Ellipse},
+	{">", "]", flowchart.Asymmetric},
 	{"[", "]", flowchart.Rectangle},
 	{"(", ")", flowchart.Rounded},
 	{"{", "}", flowchart.Diamond},
 }
-
-var refusedShape = regexp.MustCompile(`^(\({3}|\[\\|\[/[^\]]*\\\]|>|@\{)`)
 
 func (r *flowchartReader) node(c *cursor) (boxIndex, error) {
 	i, err := r.nest.take(c)
@@ -287,22 +422,73 @@ func (r *flowchartReader) node(c *cursor) (boxIndex, error) {
 		return 0, err
 	}
 	r.nest.mention(i)
-	if refusedShape.MatchString(c.rest()) {
-		return 0, c.refuse()
+	text, shape, found, err := takeShape(c)
+	if err != nil {
+		return 0, err
 	}
-	for _, b := range brackets {
-		if !c.take(b.open) {
-			continue
-		}
-		text, err := takeLabel(c, b.close)
-		if err != nil {
+	if found {
+		e := r.nest.content(i)
+		e.label, e.shape = text, shape
+	}
+	if strings.HasPrefix(c.rest(), "@{") {
+		c.at++
+		if err := r.nodeObject(c, i); err != nil {
 			return 0, err
 		}
-		e := r.nest.content(i)
-		e.label, e.shape = text, b.shape
-		break
 	}
 	return i, r.nest.takeClasses(c, i)
+}
+
+// takeShape takes a label between brackets, when there is one.
+func takeShape(c *cursor) (text string, shape flowchart.Shape, found bool, err error) {
+	opened := ""
+	for _, b := range brackets {
+		attempt := *c
+		if opened != "" && opened != "(-" && b.open != opened || !attempt.take(b.open) {
+			continue
+		}
+		text, wrong := takeLabel(&attempt, b.close)
+		if wrong == nil {
+			*c = attempt
+			return text, b.shape, true, nil
+		}
+		err, opened = cmp.Or(err, wrong), b.open
+	}
+	return "", 0, false, err
+}
+
+// nodeObject reads the shape and the label of a node between braces.
+func (r *flowchartReader) nodeObject(c *cursor, i boxIndex) error {
+	start := c.at
+	fields, err := readFields(c)
+	if err != nil {
+		return err
+	}
+	e := r.nest.content(i)
+	for _, f := range fields {
+		switch f.name() {
+		case "shape":
+			if e.role == subgraphElement {
+				*r.doc.ignored = append(*r.doc.ignored, c.src.fail(Unsupported, f.at, "shape: "+f.value))
+				continue
+			}
+			shape, known := shapeNames[f.value]
+			if !known {
+				return c.src.fail(Unsupported, f.at, "shape: "+f.value)
+			}
+			e.shape = shape
+		case "label":
+			start = f.at
+			e.label = label(f.value)
+		default:
+			return c.src.fail(Unsupported, f.at, f.name())
+		}
+	}
+	if e.shape.Symbol() && e.label != "" {
+		*r.doc.ignored = append(*r.doc.ignored, c.src.fail(Unsupported, start, "label: "+e.label))
+		e.label = ""
+	}
+	return nil
 }
 
 // takeLabel takes a text up to its closing bracket. Text without quotes holds no bracket and no quote.
@@ -333,9 +519,10 @@ func takeLabel(c *cursor, closing string) (string, error) {
 }
 
 var (
-	wholeLink = regexp.MustCompile(`^([xo<]?)(?:(--+)([-xo>])|(==+)([=xo>])|(-\.+-)([xo>]?))`)
-	linkStart = regexp.MustCompile(`^([xo<]?)(--|==|-\.)`)
-	linkEnds  = map[string]*regexp.Regexp{
+	hiddenLink = regexp.MustCompile(`^~~~+`)
+	wholeLink  = regexp.MustCompile(`^([xo<]?)(?:(--+)([-xo>])|(==+)([=xo>])|(-\.+-)([xo>]?))`)
+	linkStart  = regexp.MustCompile(`^([xo<]?)(--|==|-\.)`)
+	linkEnds   = map[string]*regexp.Regexp{
 		"--": regexp.MustCompile(`--+([-xo>])`),
 		"==": regexp.MustCompile(`==+([=xo>])`),
 		"-.": regexp.MustCompile(`\.+-([xo>]?)`),
@@ -353,8 +540,11 @@ func headOf(sign string) flowchart.Head {
 }
 
 func readLink(c *cursor) (flowchart.Edge, error) {
-	if strings.HasPrefix(c.rest(), "~~~") {
-		return flowchart.Edge{}, c.refuse()
+	if c.takeMatch(hiddenLink) != nil {
+		if strings.HasPrefix(c.rest(), "|") {
+			return flowchart.Edge{}, c.unsupported()
+		}
+		return flowchart.Edge{Line: flowchart.Hidden, Head: flowchart.HeadNone}, nil
 	}
 	start := *c
 	if m := c.takeMatch(wholeLink); m != nil {

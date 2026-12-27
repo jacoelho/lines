@@ -41,9 +41,12 @@ func (d Diagram) Arrange(ctx context.Context, m diagram.Medium, o diagram.Option
 		if err != nil {
 			return diagram.Scene{}, err
 		}
+		if e.Line == Hidden && e.Label != "" {
+			return diagram.Scene{}, &diagram.InvalidError{ID: name, Reason: "a hidden edge has no place for a label"}
+		}
 		f.Edges = append(f.Edges, figure.Edge{
 			ID: e.ID, From: e.From, To: e.To, Stroke: stroke, Tail: tail, Head: head,
-			Texts: []figure.Text{{Text: e.Label}},
+			Texts: []figure.Text{{Text: e.Label}}, Style: e.Style, Hidden: e.Line == Hidden,
 		})
 	}
 	return f.Arrange(ctx, m, o)
@@ -55,10 +58,14 @@ func addContent(f *figure.Figure, parent graph.ItemIndex, nodes []Node, containe
 		if err != nil {
 			return err
 		}
-		f.Add(figure.Box{
-			ID: n.ID, Parent: parent, Shape: shape, Style: n.Style,
-			Sections: figure.Label(cmp.Or(n.Label, n.ID)),
-		})
+		box := figure.Box{ID: n.ID, Parent: parent, Shape: shape, Style: n.Style}
+		switch {
+		case !n.Shape.Symbol():
+			box.Sections = figure.Label(cmp.Or(n.Label, n.ID))
+		case n.Label != "":
+			return &diagram.InvalidError{ID: n.ID, Reason: "a symbol has no room for a label"}
+		}
+		f.Add(box)
 	}
 	for _, c := range containers {
 		self := f.Add(figure.Box{
@@ -75,10 +82,54 @@ func addContent(f *figure.Figure, parent graph.ItemIndex, nodes []Node, containe
 var shapes = map[Shape]diagram.Shape{
 	Rectangle: diagram.Rectangle, Rounded: diagram.Rounded, Stadium: diagram.Stadium, Subroutine: diagram.Subroutine,
 	Cylinder: diagram.Cylinder, Circle: diagram.Circle, Diamond: diagram.Diamond, Hexagon: diagram.Hexagon,
-	Parallelogram: diagram.Parallelogram,
+	Parallelogram:      diagram.Parallelogram,
+	LeanLeft:           diagram.LeanLeft,
+	Trapezoid:          diagram.Trapezoid,
+	InvertedTrapezoid:  diagram.InvertedTrapezoid,
+	DoubleCircle:       diagram.DoubleCircle,
+	Asymmetric:         diagram.Asymmetric,
+	Ellipse:            diagram.Ellipse,
+	Document:           diagram.Document,
+	Documents:          diagram.Documents,
+	StackedRectangle:   diagram.StackedRectangle,
+	Triangle:           diagram.Triangle,
+	FlippedTriangle:    diagram.FlippedTriangle,
+	SlopedRectangle:    diagram.SlopedRectangle,
+	Delay:              diagram.Delay,
+	HorizontalCylinder: diagram.HorizontalCylinder,
+	LinedCylinder:      diagram.LinedCylinder,
+	DataStore:          diagram.DataStore,
+	PlainText:          diagram.PlainText,
+	Card:               diagram.Card,
+	LinedRectangle:     diagram.LinedRectangle,
+	DividedRectangle:   diagram.DividedRectangle,
+	WindowPane:         diagram.WindowPane,
+	LinedDocument:      diagram.LinedDocument,
+	TaggedDocument:     diagram.TaggedDocument,
+	TaggedRectangle:    diagram.TaggedRectangle,
+	PaperTape:          diagram.PaperTape,
+	StoredData:         diagram.StoredData,
+	Display:            diagram.Display,
+	LoopLimit:          diagram.LoopLimit,
+	LeftBrace:          diagram.LeftBrace,
+	RightBrace:         diagram.RightBrace,
+	Braces:             diagram.Braces,
+	Hourglass:          diagram.Hourglass,
+	Bolt:               diagram.Bolt,
+	CrossedCircle:      diagram.CrossedCircle,
+	Bar:                diagram.Bar, StartDot: diagram.StartDot, EndDot: diagram.EndDot,
 }
 
-var strokes = map[Line]diagram.Stroke{Solid: diagram.Solid, Dotted: diagram.Dotted, Thick: diagram.Thick}
+// Symbol reports whether a shape has no room for a text.
+func (s Shape) Symbol() bool {
+	switch s {
+	case Hourglass, Bolt, CrossedCircle, Bar, StartDot, EndDot:
+		return true
+	}
+	return false
+}
+
+var strokes = map[Line]diagram.Stroke{Solid: diagram.Solid, Dotted: diagram.Dotted, Thick: diagram.Thick, Hidden: diagram.Solid}
 
 var heads = map[Head]diagram.Marker{
 	HeadArrow: diagram.ArrowMarker, HeadCircle: diagram.CircleMarker, HeadCross: diagram.CrossMarker, HeadNone: diagram.NoMarker,
@@ -91,7 +142,7 @@ var tails = map[Tail]diagram.Marker{
 // Node is a labelled shape.
 type Node struct {
 	ID    string
-	Label string // empty shows the ID
+	Label string // empty shows the ID, and a symbol has none
 	Shape Shape
 	Style diagram.Style
 }
@@ -114,6 +165,7 @@ type Edge struct {
 	Line     Line
 	Tail     Tail
 	Head     Head
+	Style    diagram.Style // of the line and its label
 }
 
 // Shape is the outline of a node.
@@ -130,6 +182,43 @@ const (
 	Diamond
 	Hexagon
 	Parallelogram
+	LeanLeft          // parallelogram that leans to the left
+	Trapezoid         // the bottom is the wide side
+	InvertedTrapezoid // the top is the wide side
+	DoubleCircle
+	Asymmetric // rectangle with a notch in its left side
+	Ellipse
+	Document  // rectangle with a wave below
+	Documents // stack of them
+	StackedRectangle
+	Triangle
+	FlippedTriangle
+	SlopedRectangle // rectangle with a slope above
+	Delay           // rectangle with a round right side
+	HorizontalCylinder
+	LinedCylinder
+	DataStore        // lines above and below
+	PlainText        // text without an outline
+	Card             // rectangle without its top left corner
+	LinedRectangle   // a line beside its left side
+	DividedRectangle // a line below its top
+	WindowPane       // both lines
+	LinedDocument
+	TaggedDocument // a line across its bottom right corner
+	TaggedRectangle
+	PaperTape  // waves above and below
+	StoredData // both sides bend to the left
+	Display    // pointed left side and round right side
+	LoopLimit  // rectangle without its top corners
+	LeftBrace
+	RightBrace
+	Braces
+	Hourglass // symbol without a text, like the ones after it
+	Bolt
+	CrossedCircle
+	Bar      // symbol of a fork or a join
+	StartDot // filled circle
+	EndDot   // ringed circle
 )
 
 // Line is the pattern of an edge.
@@ -140,6 +229,7 @@ const (
 	Solid Line = iota
 	Dotted
 	Thick
+	Hidden // takes part in the arrangement and is not drawn
 )
 
 // Head is the sign at the To end of an edge.

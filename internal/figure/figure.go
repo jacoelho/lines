@@ -3,6 +3,7 @@
 package figure
 
 import (
+	"cmp"
 	"fmt"
 
 	"github.com/jacoelho/lines/diagram"
@@ -90,6 +91,8 @@ type Edge struct {
 	Stroke     diagram.Stroke
 	Tail, Head diagram.Marker
 	Texts      []Text
+	Style      diagram.Style
+	Hidden     bool // it takes part in the arrangement and is not in the scene
 }
 
 // Text is a label at a place along an edge.
@@ -115,7 +118,7 @@ func (f *Figure) check(o diagram.Options) (map[string]graph.ItemIndex, []Edge, e
 	}
 	index := make(map[string]graph.ItemIndex, len(f.Boxes))
 	for i, b := range f.Boxes {
-		if err := validate.Known(b.Direction, b.ID, directions...); err != nil {
+		if err := cmp.Or(validate.Known(b.Direction, b.ID, directions...), checkStyle(b.Style, b.ID)); err != nil {
 			return nil, nil, err
 		}
 		if b.Kind == graph.Group {
@@ -140,6 +143,9 @@ func (f *Figure) check(o diagram.Options) (map[string]graph.ItemIndex, []Edge, e
 	edges := make([]Edge, len(f.Edges))
 	for i, e := range f.Edges {
 		e.ID = ids[i]
+		if err := checkStyle(e.Style, e.ID); err != nil {
+			return nil, nil, err
+		}
 		edges[i] = e
 		for _, end := range []string{e.From, e.To} {
 			if _, ok := index[end]; !ok {
@@ -148,6 +154,13 @@ func (f *Figure) check(o diagram.Options) (map[string]graph.ItemIndex, []Edge, e
 		}
 	}
 	return index, edges, nil
+}
+
+func checkStyle(s diagram.Style, id string) error {
+	return cmp.Or(
+		validate.Known(s.Weight, id, 0, diagram.ThinWeight, diagram.NormalWeight, diagram.ThickWeight),
+		validate.Known(s.Dash, id, 0, diagram.NoDash, diagram.ShortDash, diagram.LongDash),
+	)
 }
 
 var directions = []diagram.Direction{diagram.Free, diagram.Down, diagram.Up, diagram.Right, diagram.Left}

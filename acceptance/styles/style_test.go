@@ -1,8 +1,10 @@
 package styles_test
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -27,13 +29,43 @@ func TestEveryShapeIsDrawnAndSignedInTheTerminal(t *testing.T) {
 		{"diamond", flowchart.Diamond, diagram.Diamond, true},
 		{"hexagon", flowchart.Hexagon, diagram.Hexagon, true},
 		{"parallelogram", flowchart.Parallelogram, diagram.Parallelogram, true},
+		{"lean left", flowchart.LeanLeft, diagram.LeanLeft, true},
+		{"trapezoid", flowchart.Trapezoid, diagram.Trapezoid, true},
+		{"inverted trapezoid", flowchart.InvertedTrapezoid, diagram.InvertedTrapezoid, true},
+		{"double circle", flowchart.DoubleCircle, diagram.DoubleCircle, true},
+		{"asymmetric", flowchart.Asymmetric, diagram.Asymmetric, true},
+		{"ellipse", flowchart.Ellipse, diagram.Ellipse, true},
+		{"document", flowchart.Document, diagram.Document, true},
+		{"documents", flowchart.Documents, diagram.Documents, true},
+		{"stacked rectangle", flowchart.StackedRectangle, diagram.StackedRectangle, true},
+		{"triangle", flowchart.Triangle, diagram.Triangle, true},
+		{"flipped triangle", flowchart.FlippedTriangle, diagram.FlippedTriangle, true},
+		{"sloped rectangle", flowchart.SlopedRectangle, diagram.SlopedRectangle, true},
+		{"delay", flowchart.Delay, diagram.Delay, true},
+		{"horizontal cylinder", flowchart.HorizontalCylinder, diagram.HorizontalCylinder, true},
+		{"lined cylinder", flowchart.LinedCylinder, diagram.LinedCylinder, true},
+		{"data store", flowchart.DataStore, diagram.DataStore, true},
+		{"card", flowchart.Card, diagram.Card, true},
+		{"lined rectangle", flowchart.LinedRectangle, diagram.LinedRectangle, true},
+		{"divided rectangle", flowchart.DividedRectangle, diagram.DividedRectangle, true},
+		{"window pane", flowchart.WindowPane, diagram.WindowPane, true},
+		{"lined document", flowchart.LinedDocument, diagram.LinedDocument, true},
+		{"tagged document", flowchart.TaggedDocument, diagram.TaggedDocument, true},
+		{"tagged rectangle", flowchart.TaggedRectangle, diagram.TaggedRectangle, true},
+		{"paper tape", flowchart.PaperTape, diagram.PaperTape, true},
+		{"stored data", flowchart.StoredData, diagram.StoredData, true},
+		{"display", flowchart.Display, diagram.Display, true},
+		{"loop limit", flowchart.LoopLimit, diagram.LoopLimit, true},
+		{"left brace", flowchart.LeftBrace, diagram.LeftBrace, true},
+		{"right brace", flowchart.RightBrace, diagram.RightBrace, true},
+		{"braces", flowchart.Braces, diagram.Braces, true},
 	}
 	documents, signs := map[string]string{}, map[string]string{}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			d := flowchart.Diagram{Direction: diagram.Down, Nodes: []flowchart.Node{{ID: "n", Label: "Valid", Shape: tt.shape}}}
 
-			s := arrange(t, d, imageMedium(), diagram.Options{})
+			s := arrange(t, d, imageMedium())
 			if len(s.Boxes) != 1 || s.Boxes[0].Shape != tt.want {
 				t.Errorf("scene has boxes %+v, want one with shape %d", s.Boxes, tt.want)
 			}
@@ -67,6 +99,81 @@ func TestEveryShapeIsDrawnAndSignedInTheTerminal(t *testing.T) {
 			}
 			signs[sign] = tt.name
 		})
+	}
+}
+
+func TestSymbolsAreDrawnWithoutAText(t *testing.T) {
+	drawn := map[string]flowchart.Shape{}
+	for _, shape := range []flowchart.Shape{
+		flowchart.Hourglass, flowchart.Bolt, flowchart.CrossedCircle, flowchart.Bar, flowchart.StartDot, flowchart.EndDot,
+	} {
+		d := flowchart.Diagram{Nodes: []flowchart.Node{{ID: "n", Shape: shape}}}
+		if s := arrange(t, d, imageMedium()); len(s.Boxes) != 1 || len(s.Texts) != 0 {
+			t.Errorf("shape %d: got %d boxes and texts %+v, want one box and no text", shape, len(s.Boxes), s.Texts)
+		}
+		for _, picture := range []string{string(renderSVG(t, d).Data), strings.Join(render(t, d, terminal.Options{}).Lines, "\n")} {
+			if other, ok := drawn[picture]; ok {
+				t.Errorf("shapes %d and %d have the same picture\n%s", shape, other, picture)
+			}
+			drawn[picture] = shape
+		}
+
+		d.Nodes[0].Label = "now"
+		_, err := d.Arrange(t.Context(), imageMedium(), diagram.Options{})
+		if invalid, ok := errors.AsType[*diagram.InvalidError](err); !ok || invalid.ID != "n" {
+			t.Errorf("shape %d with a label: got error %v, want a *diagram.InvalidError for n", shape, err)
+		}
+	}
+}
+
+func TestPlainTextHasNoBorder(t *testing.T) {
+	d := flowchart.Diagram{Nodes: []flowchart.Node{{ID: "n", Label: "Valid", Shape: flowchart.PlainText}}}
+	if got := strings.TrimSpace(strings.Join(render(t, d, terminal.Options{}).Lines, "\n")); got != "Valid" {
+		t.Errorf("got\n%s\nwant only Valid", got)
+	}
+}
+
+func TestHiddenEdgeOnlyHoldsItsNodesInPlace(t *testing.T) {
+	d := flowchart.Diagram{
+		Direction: diagram.Down, Nodes: []flowchart.Node{{ID: "a"}, {ID: "b"}},
+		Edges: []flowchart.Edge{{ID: "e", From: "a", To: "b", Line: flowchart.Hidden}},
+	}
+	s := arrange(t, d, imageMedium())
+	if len(s.Lines) != 0 {
+		t.Errorf("got lines %+v, want none", s.Lines)
+	}
+	if a, b := s.Boxes[0].Rect, s.Boxes[1].Rect; b.Y < a.Y+a.Height {
+		t.Errorf("got b at %+v, want it below a at %+v", b, a)
+	}
+
+	d.Edges[0].Label = "why"
+	_, err := d.Arrange(t.Context(), imageMedium(), diagram.Options{})
+	if invalid, ok := errors.AsType[*diagram.InvalidError](err); !ok || invalid.ID != "e" {
+		t.Errorf("with a label: got error %v, want a *diagram.InvalidError for e", err)
+	}
+}
+
+func TestLookOfALinkInTheTerminal(t *testing.T) {
+	d := flowchart.Diagram{
+		Direction: diagram.Right, Nodes: []flowchart.Node{{ID: "a"}, {ID: "b"}},
+		Edges: []flowchart.Edge{{ID: "e", From: "a", To: "b", Line: flowchart.Dotted, Style: diagram.Style{Dash: diagram.NoDash, Weight: diagram.ThickWeight}}},
+	}
+	if got := strings.Join(render(t, d, terminal.Options{}).Lines, "\n"); !strings.Contains(got, "━━") {
+		t.Errorf("got\n%s\nwant a heavy line without gaps", got)
+	}
+}
+
+func TestUnknownLooksAreRefused(t *testing.T) {
+	for _, style := range []diagram.Style{{Dash: 7}, {Weight: 7}} {
+		for id, d := range map[string]flowchart.Diagram{
+			"n": {Nodes: []flowchart.Node{{ID: "n", Style: style}}},
+			"e": {Nodes: []flowchart.Node{{ID: "n"}}, Edges: []flowchart.Edge{{ID: "e", From: "n", To: "n", Style: style}}},
+		} {
+			_, err := d.Arrange(t.Context(), imageMedium(), diagram.Options{})
+			if invalid, ok := errors.AsType[*diagram.InvalidError](err); !ok || invalid.ID != id {
+				t.Errorf("%+v on %s: got error %v, want a *diagram.InvalidError for it", style, id, err)
+			}
+		}
 	}
 }
 
@@ -107,7 +214,7 @@ func TestEveryEdgeStyleIsDrawnAndOnlyThemeColoursAreVariables(t *testing.T) {
 						Edges:     []flowchart.Edge{{From: "a", To: "b", Line: line, Head: head, Tail: tail}},
 					}
 
-					s := arrange(t, d, imageMedium(), diagram.Options{})
+					s := arrange(t, d, imageMedium())
 					if len(s.Lines) != 1 {
 						t.Fatalf("scene has %d lines, want 1", len(s.Lines))
 					}
@@ -200,5 +307,37 @@ func checkColoursAreVariables(t *testing.T, root *element) {
 	}
 	if found == 0 {
 		t.Error("SVG has no colour written var(--lines-NAME, #rrggbb), want its theme colours in that form")
+	}
+}
+
+func TestHiddenEdgeTakesNoRoomAtTheBorder(t *testing.T) {
+	s := arrange(t, flowchart.Diagram{
+		Nodes: []flowchart.Node{{ID: "a"}, {ID: "b"}, {ID: "c"}},
+		Edges: []flowchart.Edge{{From: "a", To: "b"}, {From: "b", To: "c"}, {From: "c", To: "a", Line: flowchart.Hidden}},
+	}, imageMedium())
+	left, right := s.Size.Width, 0
+	for _, b := range s.Boxes {
+		left, right = min(left, b.Rect.X), max(right, b.Rect.X+b.Rect.Width)
+	}
+	for _, l := range s.Lines {
+		for _, p := range l.Points {
+			left, right = min(left, p.X), max(right, p.X)
+		}
+	}
+	if left != 0 || right != s.Size.Width {
+		t.Errorf("the drawing covers %d to %d of a width of %d", left, right, s.Size.Width)
+	}
+}
+
+func TestWideDottedEdgeKeepsItsDotsInTheTerminal(t *testing.T) {
+	d := flowchart.Diagram{
+		Direction: diagram.Right,
+		Nodes:     []flowchart.Node{{ID: "a"}, {ID: "b"}},
+		Edges:     []flowchart.Edge{{From: "a", To: "b", Line: flowchart.Dotted}},
+	}
+	want := render(t, d, terminal.Options{}).Lines
+	d.Edges[0].Style.Weight = diagram.ThickWeight
+	if got := render(t, d, terminal.Options{}).Lines; !slices.Equal(got, want) {
+		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }

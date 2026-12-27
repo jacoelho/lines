@@ -142,6 +142,34 @@ func TestThemeThatCannotBeUsedIsIgnoredWithItsPlace(t *testing.T) {
 	}
 }
 
+func TestStylesThatCannotBeDrawnAreIgnoredWithTheirPlace(t *testing.T) {
+	for _, tt := range []struct {
+		text, plain string
+		want        mermaid.Error
+	}{
+		{"graph\na\nstyle a fill:url(x),color:red", "graph\na\nstyle a color:red", mermaid.Error{Line: 3, Column: 9, Text: "fill:url(x)"}},
+		{"graph\na\nstyle a stroke:none", "graph\na", mermaid.Error{Line: 3, Column: 9, Text: "stroke:none"}},
+		{"graph\na\nclassDef default font:12px Arial, sans-serif,color:red", "graph\na\nclassDef default color:red", mermaid.Error{Line: 3, Column: 18, Text: "font:12px Arial, sans-serif"}},
+		{"graph\na\nstyle a fill:red !important,color:blue", "graph\na\nstyle a color:blue", mermaid.Error{Line: 3, Column: 9, Text: "fill:red !important"}},
+		{"graph\nsubgraph s [Orders]\na\nend\ns@{ shape: fork }", "graph\nsubgraph s [Orders]\na\nend", mermaid.Error{Line: 5, Column: 5, Text: "shape: fork"}},
+		{"graph\na\nstyle a stroke-width:0", "graph\na", mermaid.Error{Line: 3, Column: 9, Text: "stroke-width:0"}},
+		{"graph\na --> b\nlinkStyle 0 opacity:0.5", "graph\na --> b", mermaid.Error{Line: 3, Column: 13, Text: "opacity:0.5"}},
+		{"stateDiagram-v2\na\nclassDef a font-style:italic", "stateDiagram-v2\na", mermaid.Error{Line: 3, Column: 12, Text: "font-style:italic"}},
+		{"graph\na@{ shape: bolt, label: \"now\" }", "graph\na@{ shape: bolt }", mermaid.Error{Line: 2, Column: 18, Text: "label: now"}},
+		{"---\nconfig:\n  sankey:\n    nodeColors:\n      A: sky\n---\nsankey\nA,B,1", "sankey\nA,B,1", mermaid.Error{Line: 5, Column: 10, Text: "sky"}},
+	} {
+		tt.want.Reason = mermaid.Unsupported
+		got, err := mermaid.Parse(tt.text, mermaid.Options{})
+		ignored, ok := errors.AsType[*mermaid.IgnoredError](err)
+		if !ok || len(ignored.Settings) != 1 || *ignored.Settings[0] != tt.want {
+			t.Errorf("got  %v\nwant %v in\n%s", err, &tt.want, tt.text)
+		}
+		if plain := parse(t, tt.plain); !reflect.DeepEqual(got, plain) {
+			t.Errorf("got  %+v\nwant %+v in\n%s", got, plain, tt.text)
+		}
+	}
+}
+
 func TestSettingsBesideAnIgnoredOneKeepTheirEffect(t *testing.T) {
 	got, err := mermaid.Parse(`---
 config:

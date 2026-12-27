@@ -19,13 +19,50 @@ var (
 		diagram.ArrowMarker: "^v<>", diagram.TriangleMarker: "AV{}", diagram.CircleMarker: "o", diagram.CrossMarker: "x",
 		diagram.FilledDiamondMarker: "*", diagram.OpenDiamondMarker: "O",
 	}
-
-	unicodeSigns = map[diagram.Shape]string{
-		diagram.Stadium: "⬭", diagram.Subroutine: "▥", diagram.Cylinder: "⌭", diagram.Circle: "○", diagram.Diamond: "◇",
-		diagram.Hexagon: "⬡", diagram.Parallelogram: "▱",
-	}
-	asciiSigns = map[diagram.Shape]string{
-		diagram.Stadium: "()", diagram.Subroutine: "||", diagram.Cylinder: "(=)", diagram.Circle: "(o)", diagram.Diamond: "<>",
-		diagram.Hexagon: "{}", diagram.Parallelogram: "//",
-	}
 )
+
+// sign marks the shape of a box, because its border is a rectangle.
+type sign struct{ unicode, ascii string }
+
+var signs = map[diagram.Shape]sign{
+	diagram.Stadium:            {"⬭", "()"},
+	diagram.Subroutine:         {"▥", "||"},
+	diagram.Cylinder:           {"⌭", "(=)"},
+	diagram.Circle:             {"○", "(o)"},
+	diagram.Diamond:            {"◇", "<>"},
+	diagram.Hexagon:            {"⬡", "{}"},
+	diagram.Parallelogram:      {"▱", "//"},
+	diagram.LeanLeft:           {"▰", "\\\\"},
+	diagram.Trapezoid:          {"⏢", "/_\\"},
+	diagram.InvertedTrapezoid:  {"⏷", "\\_/"},
+	diagram.DoubleCircle:       {"◎", "((o))"},
+	diagram.Asymmetric:         {"▷", ">"},
+	diagram.Ellipse:            {"⬯", "(-)"},
+	diagram.Document:           {"▤", "[~]"},
+	diagram.Documents:          {"❐", "[~~]"},
+	diagram.StackedRectangle:   {"❏", "[[]]"},
+	diagram.Triangle:           {"△", "/\\"},
+	diagram.FlippedTriangle:    {"▽", "\\/"},
+	diagram.SlopedRectangle:    {"◿", "[/]"},
+	diagram.Delay:              {"◗", "|)"},
+	diagram.HorizontalCylinder: {"⊃", "(])"},
+	diagram.LinedCylinder:      {"≣", "(==)"},
+	diagram.DataStore:          {"═", "="},
+	diagram.Card:               {"◢", "/]"},
+	diagram.LinedRectangle:     {"◧", "|["},
+	diagram.DividedRectangle:   {"⬒", "[-]"},
+	diagram.WindowPane:         {"⊞", "[+]"},
+	diagram.LinedDocument:      {"▧", "|~"},
+	diagram.TaggedDocument:     {"◪", "[~/"},
+	diagram.TaggedRectangle:    {"◲", "[]/"},
+	diagram.PaperTape:          {"≈", "~~"},
+	diagram.StoredData:         {"⊂", "(("},
+	diagram.Display:            {"⊲", "<)"},
+	diagram.LoopLimit:          {"⌂", "/-\\"},
+	diagram.LeftBrace:          {"{", "{"},
+	diagram.RightBrace:         {"}", "}"},
+	diagram.Braces:             {"{}", "{..}"},
+	diagram.Hourglass:          {"⧗", "><"},
+	diagram.Bolt:               {"ϟ", "/\\/"},
+	diagram.CrossedCircle:      {"⊗", "(x)"},
+}

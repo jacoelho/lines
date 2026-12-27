@@ -180,7 +180,7 @@ func measure(text string, role diagram.TextRole) diagram.Size {
 // initialSize is the size of a leaf before either layout can stretch it. Supplying
 // it to D2 gives both engines the same initial rectangles, including shapes.
 func initialSize(shape string, text, pad diagram.Size) (float64, float64) {
-	s := figure.RoomFor(outlineShape(shape), graph.Size(text), graph.Size(pad))
+	s, _ := figure.RoomFor(outlineShape(shape), graph.Size(text), graph.Size(pad))
 	return float64(s.Width), float64(s.Height)
 }
 

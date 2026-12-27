@@ -24,7 +24,7 @@ var entityGrammar = grammar{read: readEntities, section: "er", looks: []string{
 }}
 
 func readEntities(doc document) (diagram.Diagram, error) {
-	r := entityReader{doc: doc, nest: newNest[entity.Entity](quotedID(`"`), "")}
+	r := entityReader{doc: doc, nest: newNest[entity.Entity](doc, quotedID(`"`), "")}
 	if err := doc.afterKind.expectEnd(); err != nil {
 		return nil, err
 	}

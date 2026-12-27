@@ -120,6 +120,12 @@ func (a *arranger) measure(text []string, role diagram.TextRole) graph.Size {
 	return graph.Size(lettering.Measure(a.m, text, role))
 }
 
+// rigid holds the shapes that look wrong when they are stretched.
+var rigid = []diagram.Shape{
+	diagram.Circle, diagram.Diamond, diagram.StartDot, diagram.EndDot, diagram.DoubleCircle, diagram.Triangle, diagram.FlippedTriangle,
+	diagram.Hourglass, diagram.Bolt, diagram.CrossedCircle,
+}
+
 // problem returns the graph with the sizes of its boxes and texts, and the texts of each edge.
 func (a *arranger) problem() (*graph.Problem, [][]diagram.Text) {
 	p := &graph.Problem{Direction: a.direction(a.f.Direction), Gap: graph.Size(a.m.Gap)}
@@ -130,7 +136,7 @@ func (a *arranger) problem() (*graph.Problem, [][]diagram.Text) {
 		if b.Kind == graph.Leaf {
 			it.Size = a.boxes[i].size
 			it.LongSides = b.Shape == diagram.Bar
-			it.Rigid = len(b.Sections) > 1 || slices.Contains([]diagram.Shape{diagram.Circle, diagram.Diamond, diagram.StartDot, diagram.EndDot}, b.Shape)
+			it.Rigid = len(b.Sections) > 1 || slices.Contains(rigid, b.Shape)
 			if a.m.Slants != nil {
 				it.Slants = func(s graph.Size, p graph.Point) bool { return a.m.Slants(b.Shape, diagram.Size(s), diagram.Point(p)) }
 			}
@@ -148,17 +154,17 @@ func (a *arranger) problem() (*graph.Problem, [][]diagram.Text) {
 	}
 	texts := make([][]diagram.Text, len(a.edges))
 	for i, e := range a.edges {
-		l := graph.Link{ID: e.ID, From: a.index[e.From], To: a.index[e.To]}
-		if a.m.MarkerSize != nil {
+		l := graph.Link{ID: e.ID, From: a.index[e.From], To: a.index[e.To], Hidden: e.Hidden}
+		if a.m.MarkerSize != nil && !e.Hidden {
 			l.TailSize, l.HeadSize = graph.Size(a.m.MarkerSize(e.Tail)), graph.Size(a.m.MarkerSize(e.Head))
 		}
 		for _, t := range e.Texts {
-			if t.Text == "" {
+			if t.Text == "" || e.Hidden {
 				continue
 			}
 			wrapped := a.wrap(t.Text)
 			l.Labels = append(l.Labels, graph.Tag{Size: a.measure(wrapped, diagram.EdgeText), At: t.At})
-			texts[i] = append(texts[i], diagram.Text{Owner: e.ID, Lines: wrapped, Role: diagram.EdgeText})
+			texts[i] = append(texts[i], diagram.Text{Owner: e.ID, Lines: wrapped, Role: diagram.EdgeText, Style: e.Style})
 		}
 		p.Links = append(p.Links, l)
 	}
@@ -289,8 +295,8 @@ func (a *arranger) content(b Box) boxText {
 
 // grow makes room for the shape around a box with one section. In a table without rows, that section is the header.
 func (t *boxText) grow(b Box, text, pad graph.Size) {
-	grown := RoomFor(b.Shape, text, pad)
-	t.shift((grown.Width-t.size.Width)/2, (grown.Height-t.size.Height)/2)
+	grown, nudge := RoomFor(b.Shape, text, pad)
+	t.shift((grown.Width-t.size.Width)/2+nudge.X, (grown.Height-t.size.Height)/2+nudge.Y)
 	t.size = grown
 	if b.Look == Table {
 		t.bands = append(t.bands, diagram.Band{Kind: diagram.HeaderBand, Height: grown.Height})
@@ -352,19 +358,56 @@ func (t *boxText) shift(dx, dy int) {
 	}
 }
 
-// RoomFor returns a size at which the outline of a shape encloses a text with some padding.
-func RoomFor(shape diagram.Shape, text, pad graph.Size) graph.Size {
-	s := graph.Size{Width: text.Width + 2*pad.Width, Height: text.Height + 2*pad.Height}
+// insets is the room between the edge of a shape and the rectangle for its text.
+type insets struct{ left, top, right, bottom int }
+
+var shapeInsets = map[diagram.Shape]insets{
+	diagram.Asymmetric:         {left: 10},
+	diagram.Document:           {bottom: 10},
+	diagram.Documents:          {top: 10, right: 10, bottom: 10},
+	diagram.StackedRectangle:   {top: 10, right: 10},
+	diagram.SlopedRectangle:    {top: 10},
+	diagram.HorizontalCylinder: {left: 8, right: 16},
+	diagram.LinedCylinder:      {top: 20, bottom: 8},
+	diagram.LinedRectangle:     {left: 8},
+	diagram.DividedRectangle:   {top: 8},
+	diagram.WindowPane:         {left: 8, top: 8},
+	diagram.LinedDocument:      {left: 8, bottom: 10},
+	diagram.TaggedDocument:     {bottom: 10},
+	diagram.PaperTape:          {top: 10, bottom: 10},
+	diagram.StoredData:         {left: 10, right: 10},
+}
+
+// RoomFor returns a size at which the outline of a shape encloses a text with some padding, and how far from the middle
+// that text is.
+func RoomFor(shape diagram.Shape, text, pad graph.Size) (graph.Size, graph.Point) {
+	in := shapeInsets[shape]
+	s := graph.Size{Width: text.Width + 2*pad.Width + in.left + in.right, Height: text.Height + 2*pad.Height + in.top + in.bottom}
+	nudge := graph.Point{X: (in.left - in.right) / 2, Y: (in.top - in.bottom) / 2}
 	switch shape {
 	case diagram.Diamond:
 		s = graph.Size{Width: text.Width*3/2 + 2*pad.Width, Height: text.Height*2 + 2*pad.Height}
-	case diagram.Circle:
+	case diagram.Circle, diagram.DoubleCircle:
 		side := 1
 		for side*side < text.Width*text.Width+text.Height*text.Height {
 			side++
 		}
+		if shape == diagram.DoubleCircle {
+			side += 10
+		}
 		s = graph.Size{Width: side + pad.Width, Height: side + pad.Width}
-	case diagram.Hexagon, diagram.Parallelogram:
+	case diagram.Ellipse:
+		s = graph.Size{Width: text.Width*3/2 + pad.Width, Height: text.Height*3/2 + pad.Height}
+	case diagram.Triangle, diagram.FlippedTriangle:
+		s = graph.Size{Width: 2 * (text.Width + pad.Width), Height: 2 * (text.Height + pad.Height)}
+		nudge.Y = text.Height / 2
+		if shape == diagram.FlippedTriangle {
+			nudge.Y = -nudge.Y
+		}
+	case diagram.Delay:
+		s.Width += s.Height / 4
+		nudge.X = -s.Height / 8
+	case diagram.Hexagon, diagram.Parallelogram, diagram.LeanLeft, diagram.Trapezoid, diagram.InvertedTrapezoid, diagram.Display:
 		s.Width += s.Height / 2
 	case diagram.Stadium:
 		s.Width += s.Height / 3
@@ -372,8 +415,16 @@ func RoomFor(shape diagram.Shape, text, pad graph.Size) graph.Size {
 		s.Height += pad.Height * 3 / 2
 	case diagram.Subroutine:
 		s.Width += pad.Width
+	case diagram.PlainText: // less room where no outline is between the text and the end of a line
+		s.Width -= pad.Width / 2 * 2
+	case diagram.LeftBrace, diagram.RightBrace:
+		s.Width -= pad.Width / 2
+		nudge.X = pad.Width / 4
+		if shape == diagram.RightBrace {
+			nudge.X = -nudge.X
+		}
 	}
-	return s
+	return s, nudge
 }
 
 // symbolSize returns the size of a leaf without a text, such as a start dot. Other kinds of box get no size
@@ -392,7 +443,7 @@ func (a *arranger) symbolSize(b Box) graph.Size {
 			return graph.Size{Width: thick, Height: long.Height}
 		}
 		return graph.Size{Width: long.Width, Height: thick}
-	case diagram.Diamond:
+	case diagram.Diamond, diagram.Hourglass, diagram.Bolt, diagram.CrossedCircle:
 		return graph.Size{Width: 2 * line.Height, Height: 2 * line.Height}
 	}
 	return graph.Size{Width: a.m.Padding.Width * 2, Height: a.m.Padding.Height * 2}
@@ -448,12 +499,15 @@ func (a *arranger) scene(p *graph.Problem, d layout.Drawing, edgeTexts [][]diagr
 		}
 	}
 	for i, e := range a.edges {
+		if e.Hidden {
+			continue
+		}
 		points := make([]diagram.Point, len(d.Points[i]))
 		for k, q := range d.Points[i] {
 			points[k] = diagram.Point(q)
 		}
 		s.Lines = append(s.Lines, diagram.Line{
-			ID: e.ID, From: e.From, To: e.To, Points: points, Stroke: e.Stroke, Tail: e.Tail, Head: e.Head,
+			ID: e.ID, From: e.From, To: e.To, Points: points, Stroke: e.Stroke, Tail: e.Tail, Head: e.Head, Style: e.Style,
 		})
 		for k, t := range edgeTexts[i] {
 			t.Rect = diagram.Rect(d.Texts[i][k])

@@ -47,7 +47,7 @@ var namespaceModes = choice[namespaceMode]{
 
 func readClasses(doc document) (diagram.Diagram, error) {
 	r := classReader{
-		doc: doc, mode: namespaceModes.of(doc.settings), nest: newNest[classContent](quotedID("`"), ""), namespaces: map[string]boxIndex{},
+		doc: doc, mode: namespaceModes.of(doc.settings), nest: newNest[classContent](doc, quotedID("`"), ""), namespaces: map[string]boxIndex{},
 	}
 	if err := doc.afterKind.expectEnd(); err != nil {
 		return nil, err

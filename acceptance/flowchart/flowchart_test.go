@@ -160,12 +160,12 @@ func TestLaterLabelStylesAndTitleAreRead(t *testing.T) {
 		t.Errorf("got %d titles %q, want 1", titles, "Orders")
 	}
 
-	d, err := mermaid.Parse(strings.Replace(styled, "color:#00f", "stroke-width:4px", 1), mermaid.Options{})
-	var refused *mermaid.Error
-	if !errors.As(err, &refused) {
-		t.Fatalf("stroke-width: got %v and error %v, want a *mermaid.Error", d, err)
+	d, err := mermaid.Parse(strings.Replace(styled, "color:#00f", "font-size:4px", 1), mermaid.Options{})
+	ignored, ok := errors.AsType[*mermaid.IgnoredError](err)
+	if !ok || len(ignored.Settings) != 1 || ignored.Settings[0].Text != "font-size:4px" {
+		t.Errorf("font-size: got error %v, want one ignored property", err)
 	}
-	if refused.Reason != mermaid.Unsupported {
-		t.Errorf("stroke-width: got reason %v, want Unsupported (%v)", refused.Reason, mermaid.Unsupported)
+	if d.Diagram == nil {
+		t.Error("font-size: got no diagram, want a complete one")
 	}
 }

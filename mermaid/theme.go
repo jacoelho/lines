@@ -158,8 +158,8 @@ func (d *document) theme(g grammar) (theme diagram.Theme, ignored []*Error) {
 
 func (s source) colorOf(asked setting) (diagram.Color, bool) {
 	value := newCursor(s, asked.valueAt, asked.valueAt+offset(len(asked.value)))
-	color, err := readColor(&value)
-	return color, err == nil && value.expectEnd() == nil
+	color, known := readColor(&value)
+	return color, known && value.expectEnd() == nil
 }
 
 func (s source) unusable(asked setting) *Error {
