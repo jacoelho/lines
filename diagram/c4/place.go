@@ -27,7 +27,7 @@ type place struct {
 	queue    bool // its round ends grow with its height
 }
 
-func (p *plan) rects(problem *graph.Problem, sizes []graph.Size) []graph.Rect {
+func (p *plan) rects(problem *graph.Problem, sizes []graph.Size) ([]graph.Rect, int) {
 	cells := make([]tracks.Cell, len(p.places))
 	for i, at := range p.places {
 		if at.boundary {
@@ -37,7 +37,7 @@ func (p *plan) rects(problem *graph.Problem, sizes []graph.Size) []graph.Rect {
 		}
 		cells[i] = tracks.Cell{Row: at.index / p.elements, Column: at.index % p.elements, Span: 1, KeepHeight: at.queue}
 	}
-	return tracks.Table(problem, sizes, cells, p.gap(problem), false)
+	return tracks.Table(problem, sizes, cells, p.gap(problem), false), 0
 }
 
 // gap leaves room for the lines of several relations between two elements.

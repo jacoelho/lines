@@ -8,7 +8,7 @@ import (
 	"github.com/jacoelho/lines/internal/tracks"
 )
 
-func (p *plan) rects(g *graph.Problem, sizes []graph.Size) []graph.Rect {
+func (p *plan) rects(g *graph.Problem, sizes []graph.Size) ([]graph.Rect, int) {
 	grid := graph.Grid(g.Gap)
 	sizes = slices.Clone(sizes)
 	cells := make([]tracks.Cell, len(g.Items))
@@ -41,7 +41,7 @@ func (p *plan) rects(g *graph.Problem, sizes []graph.Size) []graph.Rect {
 			gap.Height = 0
 		}
 	}
-	return tracks.Table(g, sizes, cells, gap, true)
+	return tracks.Table(g, sizes, cells, gap, true), 0
 }
 
 // makeRoom adds the heads of an arrow in an image to the size of its text.

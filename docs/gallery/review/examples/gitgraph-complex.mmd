@@ -1,0 +1,22 @@
+gitGraph
+  title How a release is made
+  commit id: "Start"
+  branch develop order: 1
+  commit id: "Search page"
+  checkout main
+  branch hotfix order: 3
+  commit id: "Fix leak"
+  checkout main
+  merge hotfix id: "Patch" tag: "v1.0"
+  checkout develop
+  commit id: "Slow query" type: REVERSE
+  commit id: "Faster query"
+  branch release order: 2
+  commit id: "Freeze" type: HIGHLIGHT
+  cherry-pick id: "Fix leak"
+  checkout develop
+  commit id: "Next idea"
+  checkout main
+  commit id: "Update docs"
+  merge release id: "Release" tag: "v1.1" tag: "stable"
+  commit id: "Announce"

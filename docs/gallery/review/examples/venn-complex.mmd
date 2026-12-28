@@ -1,0 +1,15 @@
+venn-beta
+title "Skills of a product team"
+set Design:20
+  text D1["Research"]
+  text D2["Typography"]
+set Code:16
+  text C1["Testing"]
+  text C2["Databases"]
+set Business:12
+  text B1["Pricing"]
+union Design,Code["Prototypes"]:5
+union Code,Business["Analytics"]:4
+union Design,Business["Brand"]:4
+union Design,Code,Business["Product"]:2
+style Design,Code fill:#ffd166, color:#222222

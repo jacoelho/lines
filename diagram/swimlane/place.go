@@ -20,7 +20,7 @@ type plan struct {
 	last     int // rank
 }
 
-func place(p *graph.Problem, sizes []graph.Size, sideLabels bool) []graph.Rect {
+func place(p *graph.Problem, sizes []graph.Size, sideLabels bool) (rects []graph.Rect, strip int) {
 	count := len(p.Items)
 	l := plan{p: p, children: make([][]graph.ItemIndex, count), along: make([]tracks.Span, count), across: make([]tracks.Span, count)}
 	var lanes, loose []graph.ItemIndex
@@ -156,7 +156,7 @@ func (l *plan) line(items []graph.ItemIndex) {
 	}
 }
 
-func (l *plan) rects(sizes []graph.Size, lanes []graph.ItemIndex, sideLabels bool) []graph.Rect {
+func (l *plan) rects(sizes []graph.Size, lanes []graph.ItemIndex, sideLabels bool) (rects []graph.Rect, strip int) {
 	p, grid := l.p, graph.Grid(l.p.Gap)
 	across, down := l.across, l.along
 	if sideways(p.Direction) {
@@ -164,11 +164,10 @@ func (l *plan) rects(sizes []graph.Size, lanes []graph.ItemIndex, sideLabels boo
 	}
 	l.leaveForLoops()
 	tracks.Frame(p, across, down)
-	strip := 0
 	if sideLabels {
 		for _, lane := range lanes {
 			h := p.Items[lane].Heading
-			strip = max(strip, stripWidth(h.Width, grid.X))
+			strip = max(strip, graph.RoundUp(h.Width, grid.X)+4*grid.X)
 			down[lane].Lead -= graph.RoundUp(h.Height, grid.Y)
 		}
 	}
@@ -216,14 +215,7 @@ func (l *plan) rects(sizes []graph.Size, lanes []graph.ItemIndex, sideLabels boo
 			tracks.WidenFor(columns, across[i], it.Heading.Width+across[i].Lead+across[i].Trail, 2*grid.X)
 		}
 	}
-	rects := tracks.Rects(p, sizes, across, down, columns, rows)
-	if sideLabels {
-		for _, lane := range lanes {
-			// Keep the full heading strip clear when routing between lanes.
-			p.Items[lane].Heading = graph.Size{Width: strip - 2*grid.X, Height: rects[lane].Height}
-		}
-	}
-	return rects
+	return tracks.Rects(p, sizes, across, down, columns, rows), strip
 }
 
 // leaveForLoops makes room beside an item for a link from it to itself.

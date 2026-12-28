@@ -1,0 +1,27 @@
+cynefin-beta
+  title How the support team decides
+
+  complex
+    "Customers leave after the trial"
+    "New chat assistant"
+
+  complicated
+    "Slow reports on large accounts"
+    "Choice of a database"
+
+  clear
+    "Password reset"
+    "Refund within 14 days"
+
+  chaotic
+    "Payment service is down"
+
+  confusion
+    "Angry call without details"
+
+  complex --> complicated : "Pattern found"
+  complicated --> clear : "Written down as a routine"
+  clear --> chaotic : "Routine fails"
+  chaotic --> complex : "Stable again"
+  confusion --> complicated : "Expert asked"
+  confusion --> chaotic

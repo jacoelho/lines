@@ -1,0 +1,35 @@
+wardley-beta
+title How a tea shop works
+evolution Genesis -> Custom Built -> Product@0.72 -> Commodity / Utility
+anchor Customer [0.96, 0.60]
+component Cup of tea [0.82, 0.55]
+component Phone app [0.86, 0.22] (build)
+component Ordering [0.68, 0.36] (build) (inertia)
+component Payments [0.62, 0.84] (buy)
+component Cake [0.74, 0.66]
+component Oven [0.36, 0.55]
+component Hot water [0.52, 0.80] label [10, -5]
+component Kettle [0.44, 0.30] (inertia)
+component Power [0.06, 0.88] (market)
+pipeline Oven {
+  component "Wood oven" [0.42]
+  component "Gas oven" [0.58]
+  component "Electric oven" [0.70]
+}
+Customer -> Cup of tea
+Customer -> Cake
+Customer +'orders'> Phone app
+Phone app -> Ordering
+Ordering +<> Payments
+Cup of tea -> Hot water
+Cake -> Oven
+Hot water -> Kettle
+Kettle -> Power
+"Electric oven" -.-> Power; from 2030
+evolve Kettle 0.62
+evolve Ordering 0.60
+accelerator "Cheap phones" [0.95, 0.10]
+deaccelerator "Old wiring" [0.10, 0.40]
+annotation 1,[0.76, 0.10] "The app is what sets the shop apart"
+annotation 2,[0.20, 0.70] "One supplier for all power"
+note "A standard kettle needs no staff" [0.24, 0.16]

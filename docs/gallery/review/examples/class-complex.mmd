@@ -1,0 +1,57 @@
+classDiagram
+  direction TB
+  namespace Catalogue {
+    class Product {
+      <<abstract>>
+      +id UUID
+      +name String
+      +price() Money*
+    }
+    class Book {
+      +isbn String
+      +price() Money
+    }
+    class Voucher {
+      +code String
+      +price() Money
+    }
+  }
+  namespace Sales {
+    class Order {
+      -lines List~Line~
+      -state State
+      +add(Product, int) Line
+      +total() Money
+      +pay(Payment) bool
+    }
+    class Line {
+      +quantity int
+      +total() Money
+    }
+    class State {
+      <<enumeration>>
+      Open
+      Paid
+      Shipped
+    }
+  }
+  class Payment {
+    <<interface>>
+    +charge(Money) Receipt
+  }
+  class CardPayment
+  class InvoicePayment
+  class Customer {
+    +email String
+    +orders() List~Order~
+  }
+  Product <|-- Book
+  Product <|-- Voucher
+  Order "1" *-- "1..*" Line : holds
+  Line "*" --> "1" Product : names
+  Order --> State
+  Customer "1" o-- "*" Order : places
+  Payment <|.. CardPayment
+  Payment <|.. InvoicePayment
+  Order ..> Payment : uses
+  note for Order "Cannot change after it is paid"

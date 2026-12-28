@@ -1,0 +1,50 @@
+erDiagram
+  CUSTOMER ||--o{ ORDER : places
+  CUSTOMER ||--|{ ADDRESS : has
+  ORDER ||--|{ ORDER_LINE : contains
+  ORDER }o--|| ADDRESS : "ships to"
+  ORDER ||--o| PAYMENT : "paid by"
+  PRODUCT ||--o{ ORDER_LINE : "appears in"
+  PRODUCT }|--|{ CATEGORY : "belongs to"
+  WAREHOUSE ||--o{ STOCK : keeps
+  PRODUCT ||--o{ STOCK : "stored as"
+  PRODUCT |o..o{ PRODUCT : replaces
+  CUSTOMER {
+    int id PK
+    string name
+    string email UK "used to log in"
+  }
+  ADDRESS {
+    int id PK
+    int customer_id FK
+    string street
+    string city
+  }
+  ORDER {
+    int id PK
+    int customer_id FK
+    int address_id FK
+    date placed_on
+    string state
+  }
+  ORDER_LINE {
+    int order_id PK, FK
+    int product_id PK, FK
+    int quantity
+    decimal price "at the time of the order"
+  }
+  PAYMENT {
+    int id PK
+    int order_id FK
+    decimal amount
+  }
+  PRODUCT {
+    int id PK
+    string name
+    decimal price
+  }
+  STOCK {
+    int warehouse_id PK, FK
+    int product_id PK, FK
+    int amount
+  }

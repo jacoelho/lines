@@ -11,15 +11,15 @@ Browser storage is specific to the browser profile and may depend on the file lo
 
 ## Rebuild
 
-From the repository root with the saved pele-go v0.2.0 comparison in the adjacent directory, run
+From the repository root, run
 
 ```sh
 mkdir -p bin
-go run docs/gallery/gallery.go -examples ../lines-pele-comparison/examples -output bin/visual-review.html
+go run docs/gallery/gallery.go -examples docs/gallery/review/examples -output bin/visual-review.html
 python3 docs/gallery/review/build.py
 ```
 
-The builder matches Mermaid sources, takes current Lines SVGs from the generated gallery and uses the second SVG in each reference pair for Pele. Review the manual observations in `observations.txt` when changing the images. Each row contains the diagram type, simple note and complex note separated by vertical bars.
+The builder takes the current Lines SVGs from the generated gallery and the Pele SVGs from `pele/`, which pele-go v0.2.0 drew from the Mermaid text in `examples/`. When you change an example, draw its Pele SVG again and update its checksum in `pele/sources.sha256`. The builder stops when they differ. Review the manual observations in `observations.txt` when changing the images. Each row contains the diagram type, its title, the simple note and the complex note separated by vertical bars.
 
 ## Feedback format
 

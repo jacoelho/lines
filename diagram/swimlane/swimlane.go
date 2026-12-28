@@ -42,9 +42,8 @@ func (d Diagram) Arrange(ctx context.Context, m diagram.Medium, o diagram.Option
 		return diagram.Scene{}, err
 	}
 	cells := lettering.InCells(m)
-	sideLabels := !cells && sideways(f.Direction) && len(d.Lanes) > 0
-	arrange := func(p *graph.Problem, sizes []graph.Size) []graph.Rect {
-		return place(p, sizes, sideLabels && sideways(p.Direction))
+	arrange := func(p *graph.Problem, sizes []graph.Size) ([]graph.Rect, int) {
+		return place(p, sizes, !cells && sideways(p.Direction))
 	}
 	s, err := f.ArrangeAt(ctx, m, o, arrange)
 	if err != nil {
@@ -58,42 +57,12 @@ func (d Diagram) Arrange(ctx context.Context, m diagram.Medium, o diagram.Option
 		}
 		if down.Size.Width < s.Size.Width {
 			s = down
-			sideLabels = false
 		}
-	}
-	if sideLabels {
-		d.headings(&s, graph.Grid(graph.Size(m.Gap)).X)
 	}
 	if cells && len(d.Lanes) > 1 {
 		d.joinBorders(&s)
 	}
 	return s, nil
-}
-
-func stripWidth(width, step int) int { return graph.RoundUp(width, step) + 4*step }
-
-func (d Diagram) headings(s *diagram.Scene, step int) {
-	lanes := make(map[string]diagram.Rect, len(d.Lanes))
-	for _, b := range s.Boxes {
-		if b.Parent == "" && b.Shape == diagram.Container {
-			lanes[b.ID] = b.Rect
-		}
-	}
-	width := 0
-	for _, t := range s.Texts {
-		if _, ok := lanes[t.Owner]; ok && t.Role == diagram.NameText {
-			width = max(width, stripWidth(t.Rect.Width, step))
-		}
-	}
-	for i, t := range s.Texts {
-		if r, ok := lanes[t.Owner]; ok && t.Role == diagram.NameText {
-			s.Texts[i].Rect.X = r.X + (width-t.Rect.Width)/2
-			s.Texts[i].Rect.Y = r.Y + (r.Height-t.Rect.Height)/2
-		}
-	}
-	first, last := lanes[d.Lanes[0].ID], lanes[d.Lanes[len(d.Lanes)-1].ID]
-	x := first.X + width
-	s.Lines = append(s.Lines, diagram.Line{Role: diagram.DividerLine, Points: []diagram.Point{{X: x, Y: first.Y}, {X: x, Y: last.Y + last.Height}}})
 }
 
 // joinBorders draws the outline of all lanes again, because each lane in cells covers a border of the one before it.
