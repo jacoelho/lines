@@ -66,9 +66,9 @@ func (l *pointLook) set(property string, value *cursor) (known bool) {
 type quadrantReader struct {
 	chart   quadrant.Diagram
 	classes map[string]pointLook
-	used    []string    // class of each point
-	own     []pointLook // of each point
-	ignored *[]*Error   // of the document
+	used    []string       // class of each point
+	own     []pointLook    // of each point
+	ignored *ignoredErrors // of the document
 }
 
 func readQuadrantChart(doc document) (diagram.Diagram, error) {
@@ -191,7 +191,7 @@ func (r *quadrantReader) readPoint(c *cursor) error {
 	p := quadrant.Point{Label: name}
 	c.skipSpace()
 	if c.takeMatch(pointPlace) == nil {
-		return c.src.fail(Syntax, c.start, c.statement())
+		return c.invalidStatement()
 	}
 	if p.X, err = readCoordinate(c); err != nil {
 		return err

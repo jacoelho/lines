@@ -85,10 +85,7 @@ type picture struct {
 
 // draw places the graph with its lanes in a direction.
 func (h history) draw(ctx context.Context, m diagram.Medium, direction diagram.Direction) (diagram.Scene, error) {
-	p := picture{measures: measuresOf(m), direction: direction, notes: make([][]note, len(h.Commits))}
-	if p.cells {
-		p.unit = 1
-	}
+	p := picture{measures: measuresOf(m), notes: make([][]note, len(h.Commits))}
 	placement, place := h.Placement, p.level
 	if direction == diagram.Down || direction == diagram.Up {
 		placement, place = InTimeOrder, p.upright
@@ -97,7 +94,7 @@ func (h history) draw(ctx context.Context, m diagram.Medium, direction diagram.D
 	if p.routes, err = h.route(ctx, placement); err != nil {
 		return diagram.Scene{}, err
 	}
-	place()
+	place(direction)
 	p.drawLines()
 	p.drawCommits()
 	return p.scene, nil
@@ -105,19 +102,20 @@ func (h history) draw(ctx context.Context, m diagram.Medium, direction diagram.D
 
 // level has the lanes below each other, with the name before the first step, the label of a commit below its dot and the
 // tags above.
-func (p *picture) level() {
+func (p *picture) level(direction diagram.Direction) {
 	type extent struct{ before, after int }
 	half := p.dot / 2
 	dot := extent{half, p.dot - half}
 	steps, lanes := slices.Repeat([]extent{dot}, len(p.leaving)), slices.Repeat([]extent{dot}, len(p.Branches))
 	cover := func(e *extent, from, to int) { e.before, e.after = max(e.before, -from), max(e.after, to) }
+	start := 0
 	names := make([]note, len(p.Branches))
 	for i, name := range p.Branches {
 		if p.BranchNames == Shown {
 			names[i] = p.name(name, p.widest)
 			height := names[i].at.Height
 			cover(&lanes[i], -(height / 2), height-height/2)
-			p.steps.start = max(p.steps.start, names[i].at.Width+p.across.least)
+			start = max(start, names[i].at.Width+p.across.least)
 		}
 	}
 	for i, c := range p.Commits {
@@ -140,14 +138,15 @@ func (p *picture) level() {
 			add(n)
 		}
 	}
-	p.steps.spacing, p.lanes.spacing = p.across, p.down
+	p.steps = axis{start: start, spacing: p.across}
+	p.lanes = axis{spacing: p.down}
 	for i, e := range steps {
 		p.steps.add(e.before, e.after, len(p.leaving[i])+len(p.coming[i]))
 	}
 	for i, e := range lanes {
 		p.lanes.add(e.before, e.after, len(p.beside[i]))
 	}
-	p.size(p.breadth())
+	p.size(direction, p.breadth())
 	for i, n := range names {
 		p.starts = append(p.starts, n.at.Width)
 		if p.BranchNames == Shown {
@@ -163,9 +162,9 @@ func (p *picture) level() {
 
 // upright has the lanes beside each other, with the names above each other before the first step, and all texts of a
 // commit in its row beside the lanes.
-func (p *picture) upright() {
+func (p *picture) upright(direction diagram.Direction) {
 	half := p.dot / 2
-	p.lanes.spacing, p.steps.spacing = p.across, p.down
+	p.lanes = axis{spacing: p.across}
 	for i := range p.Branches {
 		p.lanes.add(half, p.dot-half, len(p.beside[i]))
 	}
@@ -175,19 +174,21 @@ func (p *picture) upright() {
 		limit = max(p.widest, p.MaxWidth-list)
 	}
 	breadth := p.breadth()
+	start := 0
 	names := make([]note, len(p.Branches))
 	for i, name := range p.Branches {
 		if p.BranchNames == Shown {
 			names[i] = p.name(name, limit)
-			names[i].at.X, names[i].at.Y = p.lanes.middle[i]-half, p.steps.start
-			p.steps.start += names[i].at.Height + p.branch.Height
+			names[i].at.X, names[i].at.Y = p.lanes.middle[i]-half, start
+			start += names[i].at.Height + p.branch.Height
 			breadth = max(breadth, names[i].at.X+names[i].at.Width)
 		}
-		p.starts = append(p.starts, p.steps.start)
+		p.starts = append(p.starts, start)
 	}
 	if p.BranchNames == Shown {
-		p.steps.start += p.down.least
+		start += p.down.least
 	}
+	p.steps = axis{start: start, spacing: p.down}
 	first := p.tag.Height + p.Measure("x", diagram.MemberText).Height/2
 	blocks := make([]diagram.Size, len(p.Commits))
 	for i, c := range p.Commits {
@@ -198,7 +199,7 @@ func (p *picture) upright() {
 			breadth = max(breadth, list+size.Width)
 		}
 	}
-	p.size(breadth)
+	p.size(direction, breadth)
 	for i, n := range names {
 		if p.BranchNames == Shown {
 			p.drawName(i, n, p.rect(n.at.Y, n.at.X, n.at.Height, n.at.Width))
@@ -244,13 +245,18 @@ func (p *picture) breadth() int {
 	return p.lanes.end[last]
 }
 
-// size sets that of the scene, whose steps are known.
-func (p *picture) size(breadth int) {
-	p.length = p.steps.start + p.dot
+// size sets that of the scene, whose steps are known, and the frame that rect and point need.
+func (p *picture) size(direction diagram.Direction, breadth int) {
+	length := p.steps.start + p.dot
 	if n := len(p.steps.end); n > 0 {
-		p.length = p.steps.end[n-1]
+		length = p.steps.end[n-1]
 	}
-	r := p.rect(0, 0, p.length, breadth)
+	unit := 0
+	if p.cells {
+		unit = 1
+	}
+	p.frame = frame{direction: direction, length: length, unit: unit}
+	r := p.rect(0, 0, length, breadth)
 	p.scene.Size = diagram.Size{Width: r.Width, Height: r.Height}
 }
 

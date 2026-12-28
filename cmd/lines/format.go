@@ -12,18 +12,8 @@ const (
 	formatPNG
 )
 
-func (f format) MarshalText() ([]byte, error) {
-	switch f {
-	case formatSVG:
-		return []byte("svg"), nil
-	case formatPNG:
-		return []byte("png"), nil
-	}
-	return nil, fmt.Errorf("unknown image format %d", int(f))
-}
-
-func (f *format) UnmarshalText(text []byte) error {
-	switch strings.ToLower(string(text)) {
+func (f *format) set(text string) error {
+	switch strings.ToLower(text) {
 	case "svg":
 		*f = formatSVG
 	case "png":

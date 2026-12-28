@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -123,5 +124,37 @@ func TestReadOnlyOutputIsKept(t *testing.T) {
 func TestDrawsToADevice(t *testing.T) {
 	if code, stderr := drawTo(t, os.DevNull); code != 0 {
 		t.Errorf("exit status %d: %s", code, stderr)
+	}
+}
+
+func TestFailedRenameLeavesOnlyOriginalDirectory(t *testing.T) {
+	dir := t.TempDir()
+	target := filepath.Join(dir, "original")
+	if err := os.Mkdir(target, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := replace(target, []byte("image"), nil); err == nil {
+		t.Fatal("replaced a directory with a file")
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 || !entries[0].IsDir() || entries[0].Name() != "original" {
+		t.Errorf("after failed replacement, found %v", entries)
+	}
+}
+
+func TestFillReportsFailedWrite(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "read-only")
+	writeOld(t, path, 0o600)
+	f, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	err = fill(f, []byte("new"), path, nil)
+	if failure, ok := errors.AsType[*os.PathError](err); !ok || failure.Op != "write" || failure.Path != path {
+		t.Errorf("got %v, want write failure for %s", err, path)
 	}
 }

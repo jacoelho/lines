@@ -78,17 +78,8 @@ type useCaseReader struct {
 }
 
 func readUseCases(doc document) (diagram.Diagram, error) {
-	r := useCaseReader{doc: doc, direction: diagram.Right, nest: newNest[useCaseElement](doc, nil, "")}
-	r.nest.edges = map[string]bool{}
-	if err := doc.afterKind.expectEnd(); err != nil {
-		return nil, err
-	}
-	for line := r.doc.next(); line != nil; line = r.doc.next() {
-		if err := r.statement(line); err != nil {
-			return nil, err
-		}
-	}
-	if err := r.nest.expectClosed(0); err != nil {
+	r := useCaseReader{doc: doc, direction: diagram.Right, nest: newNest[useCaseElement](doc, takeUseCaseID, "")}
+	if err := r.nest.read(&r.doc, r.statement); err != nil {
 		return nil, err
 	}
 	if err := cmp.Or(r.complete(), r.check(), r.count()); err != nil {
@@ -205,10 +196,9 @@ func (r *useCaseReader) relation(c *cursor, from string) error {
 	var id string
 	if m := c.takeMatch(relationName); m != nil {
 		id = m[1]
-		if _, taken := r.nest.byID[id]; taken || r.nest.edges[id] {
+		if _, taken := r.nest.byID[id]; taken || !r.nest.registerEdge(id) {
 			return start.unexpected()
 		}
-		r.nest.edges[id] = true
 	}
 	value, err := r.takeArrow(c)
 	if err != nil {
@@ -268,7 +258,7 @@ func (r *useCaseReader) takeArrow(c *cursor) (usecase.Relation, error) {
 	attempt := *c
 	attempt.skipSpace()
 	_, label, err := r.takeText(&attempt)
-	c.end = attempt.end // a Markdown string can have taken more lines, also when it is the name of the other end
+	*c = c.through(attempt) // a Markdown string can have taken more lines, also when it is the name of the other end
 	attempt.skipSpace()
 	if m := attempt.takeMatch(closing); err == nil && m != nil {
 		value.Label = label
@@ -313,8 +303,7 @@ func (r *useCaseReader) note(c *cursor) error {
 }
 
 func (r *useCaseReader) table(c *cursor, id string) error {
-	start := *c
-	start.at = start.start
+	start := c.whole()
 	if useCaseKeywords[id] {
 		return start.unexpected()
 	}
@@ -342,10 +331,10 @@ func isUseCaseIDRune(r rune) bool {
 }
 
 func takeUseCaseID(c *cursor) string {
-	start := c.at
+	start := *c
 	id := c.takeWhile(isUseCaseIDRune)
 	if useCaseKeywords[id] {
-		c.at = start
+		*c = start
 		return ""
 	}
 	return id
@@ -428,11 +417,8 @@ func (r *useCaseReader) takeText(c *cursor) (written, text string, err error) {
 	start := *c
 	switch {
 	case c.take("\"`"):
-		for last := *c; !strings.Contains(last.rest(), "`\""); last.end = c.end {
-			last.at = c.end
-			if !r.doc.joinNext(c) {
-				return "", "", start.unexpected()
-			}
+		if !r.doc.joinUntil(c, func(line string) bool { return strings.Contains(line, "`\"") }) {
+			return "", "", start.unexpected()
 		}
 		written, _ = c.takeUntil("`\"")
 		lines := strings.Split(written, "\n")
@@ -453,7 +439,7 @@ func (r *useCaseReader) takeText(c *cursor) (written, text string, err error) {
 		if at := reservedText.FindStringIndex(written); at != nil {
 			written = written[:at[0]]
 		}
-		c.at += offset(len(written))
+		c.takeBytes(len(written))
 		text = label(written)
 	}
 	if text == "" {
@@ -496,21 +482,11 @@ func (r *useCaseReader) declare(w writtenElement) error {
 	}
 	i := r.nest.find(w.id)
 	e := r.nest.content(i)
-	switch {
-	case e.sharesID(w.element):
-		return w.element.at.unexpected()
-	case e.role == atRelation:
-		*e = w.element
-	case e.differs(w.element):
-		return w.element.at.unexpected()
-	default:
-		e.bracket, e.stereotype = cmp.Or(e.bracket, w.element.bracket), cmp.Or(e.stereotype, w.element.stereotype)
+	if err := e.declare(w.element); err != nil {
+		return err
 	}
-	if parent := r.nest.current(); parent != topLevel {
-		if own := r.nest.boxes[i].parent; own != topLevel && own != parent {
-			return w.element.at.unexpected()
-		}
-		r.nest.boxes[i].parent = parent
+	if !r.nest.place(i) {
+		return w.element.at.unexpected()
 	}
 	return r.setFields(e, w.fields)
 }
@@ -535,11 +511,15 @@ func (r *useCaseReader) mention(w writtenElement) error {
 		return w.element.at.unexpected()
 	}
 	e := r.nest.content(r.nest.find(w.id))
-	if e.sharesID(w.element) {
-		return w.element.at.unexpected()
+	return e.mention(w.element)
+}
+
+func (e *useCaseElement) mention(o useCaseElement) error {
+	if e.sharesID(o) {
+		return o.at.unexpected()
 	}
 	if e.role == atRelation && e.label == "" {
-		e.at, e.label, e.generated = w.element.at, w.element.label, w.element.generated
+		e.at, e.label, e.generated = o.at, o.label, o.generated
 	}
 	return nil
 }
@@ -550,7 +530,7 @@ func (r *useCaseReader) setFields(e *useCaseElement, fields []setting) error {
 			return r.doc.src.fail(Syntax, f.at, f.name()+": "+f.value)
 		}
 		if e.role == actorRole && (f.name() == "icon" || f.name() == "type" && f.value != "normal") {
-			*r.doc.ignored = append(*r.doc.ignored, r.doc.src.fail(Unsupported, f.at, f.name()+": "+f.value))
+			r.doc.ignored.add(r.doc.src.fail(Unsupported, f.at, f.name()+": "+f.value))
 		}
 	}
 	return nil
@@ -604,15 +584,7 @@ func (r *useCaseReader) complete() error {
 			return err
 		}
 	}
-	r.nest.takeID = func(c *cursor) string {
-		start := c.at
-		id := takeUseCaseID(c)
-		if _, known := r.nest.byID[id]; !known && !r.nest.edges[id] {
-			c.at = start
-			return ""
-		}
-		return id
-	}
+	r.nest.requireKnownIDs()
 	for i := range r.styles {
 		if _, err := r.nest.styleStatement(&r.styles[i]); err != nil {
 			return err
@@ -722,4 +694,18 @@ func (r *useCaseReader) members(of []boxIndex) (actors []usecase.Actor, cases []
 		}
 	}
 	return actors, cases
+}
+
+func (e *useCaseElement) declare(o useCaseElement) error {
+	switch {
+	case e.sharesID(o):
+		return o.at.unexpected()
+	case e.role == atRelation:
+		*e = o
+	case e.differs(o):
+		return o.at.unexpected()
+	default:
+		e.bracket, e.stereotype = cmp.Or(e.bracket, o.bracket), cmp.Or(e.stereotype, o.stereotype)
+	}
+	return nil
 }

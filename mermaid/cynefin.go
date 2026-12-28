@@ -1,7 +1,6 @@
 package mermaid
 
 import (
-	"cmp"
 	"regexp"
 
 	"github.com/jacoelho/lines/diagram"
@@ -33,23 +32,12 @@ func readCynefin(doc document) (diagram.Diagram, error) {
 	items := map[string]*[]string{
 		"complex": &d.Complex, "complicated": &d.Complicated, "clear": &d.Clear, "chaotic": &d.Chaotic, "confusion": &d.Confusion,
 	}
-	var title string
 	var open *[]string
 	header := doc.afterKind
-	header.skipSpace()
-	header.start = header.at
-	for line := &header; line != nil; line = doc.next() {
-		if found, err := doc.readAccessible(line); err != nil {
+	header.nextStatement()
+	for line, err := range doc.titledLines(&header, cynefinStatement) {
+		if err != nil {
 			return nil, err
-		} else if found {
-			continue
-		}
-		if _, err := line.dropComment(cynefinStatement); err != nil {
-			return nil, err
-		}
-		if line.takeWord("title") {
-			title = label(line.rest())
-			continue
 		}
 		if name := line.takeMatch(cynefinDomain); name != nil {
 			if line.take("-->") {
@@ -82,7 +70,7 @@ func readCynefin(doc document) (diagram.Diagram, error) {
 			line.skipSpace()
 		}
 	}
-	d.Title, d.Accessible = cmp.Or(title, doc.title), doc.accessible
+	d.Title, d.Accessible = doc.title, doc.accessible
 	return d, nil
 }
 

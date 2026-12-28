@@ -43,11 +43,57 @@ type scope struct {
 	statement cursor
 }
 
+func (n *nest[T]) read(doc *document, statement func(*cursor) error) error {
+	if err := doc.afterKind.expectEnd(); err != nil {
+		return err
+	}
+	if err := doc.readBody(statement); err != nil {
+		return err
+	}
+	return n.expectClosed(0)
+}
+
 func newNest[T any](doc document, takeID func(*cursor) string, adding string) nest[T] {
 	return nest[T]{
 		byID: map[string]boxIndex{}, looks: map[string]look{}, takeID: takeID, adding: adding,
 		classes: styleSheet{byName: map[string]diagram.Style{}, ignored: doc.ignored},
 	}
+}
+
+func (n *nest[T]) registerEdge(id string) bool {
+	if n.edges[id] {
+		return false
+	}
+	if n.edges == nil {
+		n.edges = map[string]bool{}
+	}
+	n.edges[id] = true
+	return true
+}
+
+func (n *nest[T]) requireKnownIDs() {
+	take := n.takeID
+	n.takeID = func(c *cursor) string {
+		before := *c
+		id := take(c)
+		if _, known := n.byID[id]; !known && !n.edges[id] {
+			*c = before
+			return ""
+		}
+		return id
+	}
+}
+
+func (n *nest[T]) place(i boxIndex) bool {
+	parent := n.current()
+	if parent == topLevel {
+		return true
+	}
+	if own := n.boxes[i].parent; own != topLevel && own != parent {
+		return false
+	}
+	n.boxes[i].parent = parent
+	return true
 }
 
 // find returns the box with an ID, and adds it when the text names it for the first time.
@@ -91,7 +137,7 @@ func (n *nest[T]) current() boxIndex {
 }
 
 func (n *nest[T]) enter(self boxIndex, statement cursor) {
-	statement.at = statement.start
+	statement = statement.whole()
 	n.open = append(n.open, scope{self: self, statement: statement})
 }
 

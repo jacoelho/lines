@@ -25,38 +25,19 @@ func fanDrawing(p *graph.Problem, source []graph.Rect) (Drawing, bool) {
 	if flat {
 		grid.X, grid.Y = grid.Y, grid.X
 	}
-	rects := make([]graph.Rect, len(source))
-	for i, item := range p.Items {
-		if item.Kind != graph.Leaf || item.LongSides || len(item.Rules) > 0 {
-			return Drawing{}, false
-		}
-		rects[i] = source[i]
-		if flat {
-			rects[i] = source[i].Transposed()
-		}
+	rects := fanRects(p, source, flat)
+	if rects == nil {
+		return Drawing{}, false
 	}
-	type branch struct{ index, x, y int }
-	leaves := make([]branch, n)
 	h := rects[hub]
 	sign, hy := 1, h.Bottom()
 	if (p.Direction == diagram.Left || p.Direction == diagram.Up) != inward {
 		sign, hy = -1, h.Y
 	}
-	for i, l := range p.Links {
-		if l.Hidden || len(l.Labels) > 0 || l.Docked() || max(l.HeadSize.Width, l.TailSize.Width) > 2*grid.X || max(l.HeadSize.Height, l.TailSize.Height) > 2*grid.Y {
-			return Drawing{}, false
-		}
-		leaf := rects[l.To]
-		if inward {
-			leaf = rects[l.From]
-		}
-		y := leaf.Y
-		if sign < 0 {
-			y = leaf.Bottom()
-		}
-		leaves[i] = branch{i, leaf.X + leaf.Width/2, y}
+	leaves := fanBranches(p, rects, grid, inward, sign)
+	if leaves == nil {
+		return Drawing{}, false
 	}
-	slices.SortFunc(leaves, func(a, b branch) int { return cmp.Compare(a.x, b.x) })
 	mid := leaves[0].x + ((leaves[n-1].x-leaves[0].x+grid.X)/(2*grid.X))*grid.X
 	h.Width = max(h.Width, 2*(n+1)*grid.X)
 	h.X = mid - h.Width/2
@@ -101,4 +82,40 @@ func fanDrawing(p *graph.Problem, source []graph.Rect) (Drawing, bool) {
 		d.even[i] = true
 	}
 	return d, true
+}
+
+type branch struct{ index, x, y int }
+
+func fanBranches(p *graph.Problem, rects []graph.Rect, grid graph.Pitch, inward bool, sign int) []branch {
+	leaves := make([]branch, len(p.Links))
+	for i, l := range p.Links {
+		if l.Hidden || len(l.Labels) > 0 || l.Docked() || max(l.HeadSize.Width, l.TailSize.Width) > 2*grid.X || max(l.HeadSize.Height, l.TailSize.Height) > 2*grid.Y {
+			return nil
+		}
+		leaf := rects[l.To]
+		if inward {
+			leaf = rects[l.From]
+		}
+		y := leaf.Y
+		if sign < 0 {
+			y = leaf.Bottom()
+		}
+		leaves[i] = branch{i, leaf.X + leaf.Width/2, y}
+	}
+	slices.SortFunc(leaves, func(a, b branch) int { return cmp.Compare(a.x, b.x) })
+	return leaves
+}
+
+func fanRects(p *graph.Problem, source []graph.Rect, flat bool) []graph.Rect {
+	rects := make([]graph.Rect, len(source))
+	for i, item := range p.Items {
+		if item.Kind != graph.Leaf || item.LongSides || len(item.Rules) > 0 {
+			return nil
+		}
+		rects[i] = source[i]
+		if flat {
+			rects[i] = source[i].Transposed()
+		}
+	}
+	return rects
 }

@@ -204,6 +204,10 @@ func (d Diagram) validate(o diagram.Options) error {
 			return &diagram.InvalidError{ID: name, Reason: "a link needs two components"}
 		}
 	}
+	return d.validateOverlays()
+}
+
+func (d Diagram) validateOverlays() error {
 	for _, n := range d.Notes {
 		if n.Text == "" {
 			return &diagram.InvalidError{Reason: "a note has no text"}

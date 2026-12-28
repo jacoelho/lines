@@ -79,28 +79,15 @@ func readTreemap(doc document) (diagram.Diagram, error) {
 			d.Format, _ = readValueFormat(cmp.Or(s.value, ","))
 		}
 	}
-	header := doc.afterKind
-	if _, err := header.dropComment(treemapString); err != nil {
-		return nil, err
-	}
-	if err := header.expectEnd(); err != nil {
+	if err := doc.expectEmptyHeader(treemapString); err != nil {
 		return nil, err
 	}
 	r := treemapReader{classes: styleSheet{byName: map[string]diagram.Style{}, ignored: doc.ignored}}
-	title := ""
-	for line := doc.next(); line != nil; line = doc.next() {
-		if found, err := doc.readAccessible(line); err != nil {
-			return nil, err
-		} else if found {
-			continue
-		}
-		if _, err := line.dropComment(treemapString); err != nil {
+	for line, err := range doc.titledLines(doc.next(), treemapString) {
+		if err != nil {
 			return nil, err
 		}
 		switch {
-		case line.done():
-		case line.takeWord("title"):
-			title = label(line.rest())
 		case line.takeWord("classDef"):
 			if err := r.classes.define(line); err != nil {
 				return nil, err
@@ -111,7 +98,7 @@ func readTreemap(doc document) (diagram.Diagram, error) {
 			}
 		}
 	}
-	d.Title, d.Accessible = cmp.Or(title, doc.title), doc.accessible
+	d.Title, d.Accessible = doc.title, doc.accessible
 	var total float64
 	var err error
 	if d.Nodes, total, err = r.nodes(r.roots); err != nil {
@@ -144,7 +131,7 @@ func (r *treemapReader) read(c *cursor) error {
 		r.open = r.open[:n-1]
 	}
 	if index > 0 && r.rows[index-1].leaf && row.indent > r.rows[index-1].indent {
-		return c.src.fail(Syntax, c.start, c.statement())
+		return c.invalidStatement()
 	}
 	r.rows = append(r.rows, row)
 	if n := len(r.open); n > 0 {

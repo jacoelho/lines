@@ -448,11 +448,10 @@ type Workspace struct {
 func (w *Workspace) Reroute(
 	ctx context.Context, p *graph.Problem, rects []graph.Rect, flows []diagram.Direction, stretched []bool, points [][]graph.Point,
 ) (Result, error) {
-	r, err := w.newRouter(ctx, p, rects, flows)
+	r, err := w.newRouter(ctx, p, rects, flows, stretched)
 	if err != nil {
 		return Result{}, err
 	}
-	r.stretched = stretched
 	for i, along := range points {
 		if path := r.steps(r.moveEnds(graph.LinkIndex(i), along, -1, 0)); r.clear(graph.LinkIndex(i), path) {
 			r.record(graph.LinkIndex(i), path)
@@ -558,34 +557,24 @@ func (r *router) settle() (Result, error) {
 			r.eraseTexts(texts)
 		}
 		redrawn := false
+		var err error
 		if pass > 0 {
-			for _, i := range order {
-				if p.Links[i].From != p.Links[i].To && !stays[i] && r.disturbed(i) {
-					redrawn = true
-					r.remove(i)
-					if err := r.draw(i); err != nil {
-						return Result{}, err
-					}
-				}
+			redrawn, err = r.redraw(order, stays, r.disturbed)
+			if err != nil {
+				return Result{}, err
 			}
 		}
-		var err error
 		if texts, err = r.placeTexts(order, siblings); err != nil {
 			return Result{}, err
 		}
 		if pass == passes {
 			break
 		}
-		for _, i := range order {
-			if p.Links[i].From != p.Links[i].To && !stays[i] && r.underText(i) {
-				redrawn = true
-				r.remove(i)
-				if err := r.draw(i); err != nil {
-					return Result{}, err
-				}
-			}
+		under, err := r.redraw(order, stays, r.underText)
+		if err != nil {
+			return Result{}, err
 		}
-		if pass > 0 && !redrawn {
+		if pass > 0 && !redrawn && !under {
 			break
 		}
 	}
@@ -599,6 +588,20 @@ func (r *router) settle() (Result, error) {
 		res.Points[i] = r.moveEnds(graph.LinkIndex(i), r.corners(path), 0, -1)
 	}
 	return res, nil
+}
+
+func (r *router) redraw(order []graph.LinkIndex, stays []bool, conflict func(graph.LinkIndex) bool) (bool, error) {
+	redrawn := false
+	for _, i := range order {
+		if r.p.Links[i].From != r.p.Links[i].To && !stays[i] && conflict(i) {
+			redrawn = true
+			r.remove(i)
+			if err := r.draw(i); err != nil {
+				return false, err
+			}
+		}
+	}
+	return redrawn, nil
 }
 
 // moveEnds moves the ends of a link that run into their own boxes, between two distances from the far sides. In
@@ -623,8 +626,8 @@ func (r *router) moveEnds(l graph.LinkIndex, points []graph.Point, from, to int)
 	return points
 }
 
-func (w *Workspace) newRouter(ctx context.Context, p *graph.Problem, rects []graph.Rect, flows []diagram.Direction) (*router, error) {
-	r := &router{ctx: ctx, p: p, rects: rects, flows: flows, grid: graph.Grid(p.Gap), free: noVisit}
+func (w *Workspace) newRouter(ctx context.Context, p *graph.Problem, rects []graph.Rect, flows []diagram.Direction, stretched []bool) (*router, error) {
+	r := &router{ctx: ctx, p: p, rects: rects, flows: flows, stretched: stretched, grid: graph.Grid(p.Gap), free: noVisit}
 	r.patience = max(1000, searchWork/max(1, len(p.Links)))
 	for _, l := range p.Links {
 		r.widestSign = max(r.widestSign, l.TailSize.Width, l.HeadSize.Width)
@@ -652,13 +655,12 @@ func (w *Workspace) newRouter(ctx context.Context, p *graph.Problem, rects []gra
 		w.best = make([]cost, n*int(headings))
 		w.reached = make([]reached, n*int(headings))
 	} else {
-		clear(w.cells[:n])
 		clear(w.reached[:n*int(headings)])
 	}
-	r.cells = w.cells[:n]
-	for i := range r.cells {
-		r.cells[i].owner, r.cells[i].visits = graph.NoItem, noVisit
+	for i := range w.cells[:n] {
+		w.cells[i] = square{owner: graph.NoItem, visits: noVisit}
 	}
+	r.cells = w.cells[:n]
 	r.best = w.best[:n*int(headings)]
 	r.reached = w.reached[:n*int(headings)]
 	r.paths = make([][]step, len(p.Links))
@@ -667,11 +669,29 @@ func (w *Workspace) newRouter(ctx context.Context, p *graph.Problem, rects []gra
 	r.stepX = max(1, gapCost*cost(r.grid.X)/cost(p.Gap.Width))
 	r.stepY = max(1, gapCost*cost(r.grid.Y)/cost(p.Gap.Height))
 
+	r.markBoxes()
 	for i, it := range p.Items {
 		if it.Kind == graph.Group {
 			continue
 		}
 		b := rects[i]
+		x0, y0, x1, y1 := r.column(b.X), r.row(b.Y), r.column(b.Right()), r.row(b.Bottom())
+		for _, away := range []int{1, 2} {
+			r.guideAround(x0-away, y0-away, x1+away, y1+away)
+			if it.Kind == graph.Container {
+				r.guideAround(x0+away, y0+away, x1-away, y1-away)
+			}
+		}
+	}
+	return r, nil
+}
+
+func (r *router) markBoxes() {
+	for i, it := range r.p.Items {
+		if it.Kind == graph.Group {
+			continue
+		}
+		b := r.rects[i]
 		x0, y0 := r.column(b.X), r.row(b.Y)
 		x1, y1 := r.column(b.Right()), r.row(b.Bottom())
 		for y := y0; y <= y1; y++ {
@@ -695,28 +715,18 @@ func (w *Workspace) newRouter(ctx context.Context, p *graph.Problem, rects []gra
 				}
 			}
 		}
-		for y := y0 - 1; y <= y1+1; y++ {
-			for x := x0 - 1; x <= x1+1; x++ {
-				if (y < y0 || y > y1 || x < x0 || x > x1) && r.cells[r.at(x, y)].near < 255 {
-					r.cells[r.at(x, y)].near++
-				}
+		r.markNearby(x0, y0, x1, y1)
+	}
+}
+
+func (r *router) markNearby(x0, y0, x1, y1 int) {
+	for y := y0 - 1; y <= y1+1; y++ {
+		for x := x0 - 1; x <= x1+1; x++ {
+			if (y < y0 || y > y1 || x < x0 || x > x1) && r.cells[r.at(x, y)].near < 255 {
+				r.cells[r.at(x, y)].near++
 			}
 		}
 	}
-	for i, it := range p.Items {
-		if it.Kind == graph.Group {
-			continue
-		}
-		b := rects[i]
-		x0, y0, x1, y1 := r.column(b.X), r.row(b.Y), r.column(b.Right()), r.row(b.Bottom())
-		for _, away := range []int{1, 2} {
-			r.guideAround(x0-away, y0-away, x1+away, y1+away)
-			if it.Kind == graph.Container {
-				r.guideAround(x0+away, y0+away, x1-away, y1-away)
-			}
-		}
-	}
-	return r, nil
 }
 
 // guideAround adds the four lines through the sides of a rectangle, which may lie partly outside the grid.
@@ -895,6 +905,19 @@ func (r *router) preferredSide(l graph.LinkIndex, end, other graph.ItemIndex, ro
 	return want, r.sidePenalty(end, other, want)
 }
 
+// Break ties in favour of the narrower box only when its centre
+// projects well inside the opposite side.
+func (r *router) preferCentre(l graph.LinkIndex, end, other graph.ItemIndex, midX, midY int) (bool, bool) {
+	b := r.rects[end]
+	var preferX, preferY bool
+	if r.p.Items[end].Rigid && r.p.Items[other].Rigid && len(r.p.Links[l].Labels) == 0 && r.grid.Fine() {
+		o := r.rects[other]
+		preferX = b.Width < o.Width && midX >= r.column(o.X)+2 && midX <= r.column(o.Right())-2
+		preferY = b.Height < o.Height && midY >= r.row(o.Y)+2 && midY <= r.row(o.Bottom())-2
+	}
+	return preferX, preferY
+}
+
 // The doors belong to the router until the next call with the same role.
 func (r *router) doors(l graph.LinkIndex, end, other graph.ItemIndex, role endRole) []door {
 	b := r.rects[end]
@@ -933,14 +956,7 @@ func (r *router) doors(l graph.LinkIndex, end, other graph.ItemIndex, role endRo
 	fromY, toY := min(y0+1, midY), max(lastY, midY)
 	found := slices.Grow(r.doorBuffer[role][:0], 2*(toX-fromX+1)+2*(toY-fromY+1))
 	pair := r.port(l, role)
-	// Break ties in favour of the narrower box only when its centre
-	// projects well inside the opposite side.
-	var preferX, preferY bool
-	if item.Rigid && r.p.Items[other].Rigid && len(r.p.Links[l].Labels) == 0 && r.grid.Fine() {
-		o := r.rects[other]
-		preferX = b.Width < o.Width && midX >= r.column(o.X)+2 && midX <= r.column(o.Right())-2
-		preferY = b.Height < o.Height && midY >= r.row(o.Y)+2 && midY <= r.row(o.Bottom())-2
-	}
+	preferX, preferY := r.preferCentre(l, end, other, midX, midY)
 	add := func(side heading, x, y, off int) {
 		if only && side != asked {
 			return
@@ -1372,46 +1388,8 @@ func (r *router) loop(l graph.LinkIndex) []step {
 	var best []step
 	least := 2 * unreached
 	try := func(side heading, start cell, back heading, span int, extra cost) {
-		c := start
-		path := []step{{c, arm(side)}}
-		total := extra
-		unblocked := true
-		walk := func(h, next heading, n int) {
-			for k := range n {
-				c += r.delta[h]
-				out := h
-				if k == n-1 {
-					out = next
-				}
-				path = append(path, step{c, arm(h.opposite()) | arm(out)})
-				unblocked = unblocked && r.passable(l, c)
-				if r.cells[c].text != noText {
-					total += textCost
-				}
-				if r.cells[c].near > 1 {
-					total += nearCost
-				}
-			}
-		}
-		pitch := r.grid.Y
-		if side.flat() {
-			pitch = r.grid.X
-		}
-		depth := 3
-		if pitch > 1 && marker >= depth*pitch {
-			depth = min(gridMargin, graph.RoundUp(marker, pitch)/pitch+2)
-		}
-		walk(side, back, depth)
-		walk(back, side.opposite(), span)
-		walk(side.opposite(), side.opposite(), depth-1)
-		c += r.delta[side.opposite()]
-		path = append(path, step{c, arm(side)})
-		for _, s := range path {
-			total += r.meet(l, s.at, s.arms)
-		}
-		if !unblocked {
-			total += unreached
-		}
+		path, total := r.loopPath(l, side, start, back, span, marker)
+		total += extra
 		if total < least {
 			best, least = path, total
 		}
@@ -1438,6 +1416,50 @@ func (r *router) loop(l graph.LinkIndex) []step {
 		panic("route: a box is too small for a loop")
 	}
 	return best
+}
+
+func (r *router) loopPath(l graph.LinkIndex, side heading, start cell, back heading, span, marker int) ([]step, cost) {
+	c := start
+	path := []step{{c, arm(side)}}
+	var total cost
+	unblocked := true
+	walk := func(h, next heading, n int) {
+		for k := range n {
+			c += r.delta[h]
+			out := h
+			if k == n-1 {
+				out = next
+			}
+			path = append(path, step{c, arm(h.opposite()) | arm(out)})
+			unblocked = unblocked && r.passable(l, c)
+			if r.cells[c].text != noText {
+				total += textCost
+			}
+			if r.cells[c].near > 1 {
+				total += nearCost
+			}
+		}
+	}
+	pitch := r.grid.Y
+	if side.flat() {
+		pitch = r.grid.X
+	}
+	depth := 3
+	if pitch > 1 && marker >= depth*pitch {
+		depth = min(gridMargin, graph.RoundUp(marker, pitch)/pitch+2)
+	}
+	walk(side, back, depth)
+	walk(back, side.opposite(), span)
+	walk(side.opposite(), side.opposite(), depth-1)
+	c += r.delta[side.opposite()]
+	path = append(path, step{c, arm(side)})
+	for _, s := range path {
+		total += r.meet(l, s.at, s.arms)
+	}
+	if !unblocked {
+		total += unreached
+	}
+	return path, total
 }
 
 func (r *router) record(l graph.LinkIndex, path []step) {

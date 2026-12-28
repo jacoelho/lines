@@ -125,6 +125,33 @@ type meeting struct {
 }
 
 func meetings(d graph.Drawing) meeting {
+	across, down := sortedSegments(d)
+	met, touched, over := map[pair][]graph.Rect{}, map[pair]struct{}{}, map[pair]struct{}{}
+	meet := func(a, b int, r graph.Rect, how manner) {
+		if a == b {
+			return
+		}
+		key := pair{min(a, b), max(a, b)}
+		if r.Width+r.Height > 0 {
+			over[key] = struct{}{}
+		}
+		if !commonEnd(d.Edges[a], d.Edges[b]) {
+			met[key] = append(met[key], r)
+		} else if how == touching {
+			touched[key] = struct{}{}
+		}
+	}
+	perpendicularMeetings(across, down, meet)
+	parallelMeetings(across, down, meet)
+	m := meeting{shared: len(touched), overlaps: slices.Collect(maps.Keys(over))}
+	for _, places := range met {
+		m.crossings += clusters(places)
+	}
+	slices.SortFunc(m.overlaps, func(p, q pair) int { return cmp.Or(cmp.Compare(p.a, q.a), cmp.Compare(p.b, q.b)) })
+	return m
+}
+
+func sortedSegments(d graph.Drawing) ([]segment, []segment) {
 	var across, down []segment
 	for i, e := range d.Edges {
 		for j := 1; j < len(e.Points); j++ {
@@ -142,26 +169,17 @@ func meetings(d graph.Drawing) meeting {
 	slices.SortFunc(across, byPlace)
 	slices.SortFunc(down, byPlace)
 
-	type manner int
-	const (
-		through manner = iota
-		touching
-	)
-	met, touched, over := map[pair][]graph.Rect{}, map[pair]struct{}{}, map[pair]struct{}{}
-	meet := func(a, b int, r graph.Rect, how manner) {
-		if a == b {
-			return
-		}
-		key := pair{min(a, b), max(a, b)}
-		if r.Width+r.Height > 0 {
-			over[key] = struct{}{}
-		}
-		if !commonEnd(d.Edges[a], d.Edges[b]) {
-			met[key] = append(met[key], r)
-		} else if how == touching {
-			touched[key] = struct{}{}
-		}
-	}
+	return across, down
+}
+
+type manner int
+
+const (
+	through manner = iota
+	touching
+)
+
+func perpendicularMeetings(across, down []segment, meet func(int, int, graph.Rect, manner)) {
 	for _, h := range across {
 		from, _ := slices.BinarySearchFunc(down, h.lo, func(s segment, at int) int { return cmp.Compare(s.at, at) })
 		for _, v := range down[from:] {
@@ -177,6 +195,9 @@ func meetings(d graph.Drawing) meeting {
 			}
 		}
 	}
+}
+
+func parallelMeetings(across, down []segment, meet func(int, int, graph.Rect, manner)) {
 	for flat, segments := range [][]segment{across, down} {
 		for i, a := range segments {
 			for _, b := range segments[i+1:] {
@@ -192,12 +213,6 @@ func meetings(d graph.Drawing) meeting {
 			}
 		}
 	}
-	m := meeting{shared: len(touched), overlaps: slices.Collect(maps.Keys(over))}
-	for _, places := range met {
-		m.crossings += clusters(places)
-	}
-	slices.SortFunc(m.overlaps, func(p, q pair) int { return cmp.Or(cmp.Compare(p.a, q.a), cmp.Compare(p.b, q.b)) })
-	return m
 }
 
 func clusters(places []graph.Rect) int {

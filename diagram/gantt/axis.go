@@ -149,16 +149,24 @@ func verb(format string, t time.Time) (text string, length int) {
 	if layout, ok := layouts[letter]; ok {
 		return t.Format(layout), length
 	}
+	if !signed {
+		fill = "0"
+		if letter == 'e' {
+			fill = " "
+		}
+	}
+	text = formatVerb(letter, fill, t)
+	if text == "" {
+		return "", 0
+	}
+	return text, length
+}
+
+func formatVerb(letter byte, fill string, t time.Time) string {
+	var text string
 	number := func(value, width int) string {
 		written := strconv.Itoa(value)
-		filler := "0"
-		if letter == 'e' {
-			filler = " "
-		}
-		if signed {
-			filler = fill
-		}
-		return strings.Repeat(filler, max(0, width-len(written))) + written
+		return strings.Repeat(fill, max(0, width-len(written))) + written
 	}
 	weekday := int(t.Weekday())
 	isoYear, isoWeek := t.ISOWeek()
@@ -207,8 +215,6 @@ func verb(format string, t time.Time) (text string, length int) {
 		text = number(t.Year(), 4)
 	case '%':
 		text = "%"
-	default:
-		return "", 0
 	}
-	return text, length
+	return text
 }

@@ -57,6 +57,39 @@ func (c *cursor) unsupported() *Error { return c.src.fail(Unsupported, c.at, c.r
 // refuse reports the whole statement as one that is not supported.
 func (c *cursor) refuse() *Error { return c.src.fail(Unsupported, c.start, c.statement()) }
 
+func (c *cursor) takeBytes(n int) string {
+	text := c.rest()[:n]
+	c.at += offset(n)
+	return text
+}
+
+func (c *cursor) takeByte() byte {
+	return c.takeBytes(1)[0]
+}
+
+func (c cursor) through(last cursor) cursor {
+	c.end = last.end
+	return c
+}
+
+func (c *cursor) takeRest() string {
+	return c.takeBytes(len(c.rest()))
+}
+
+func (c *cursor) nextStatement() {
+	c.skipSpace()
+	c.start = c.at
+}
+
+func (c cursor) whole() cursor {
+	c.at = c.start
+	return c
+}
+
+func (c *cursor) invalidStatement() *Error {
+	return c.src.fail(Syntax, c.start, c.statement())
+}
+
 func (c *cursor) skipSpace() {
 	rest := c.rest()
 	c.at += offset(len(rest) - len(strings.TrimLeftFunc(rest, unicode.IsSpace)))
@@ -88,8 +121,7 @@ func (c *cursor) takeWhile(accept func(rune) bool) string {
 	if n < 0 {
 		n = len(rest)
 	}
-	c.at += offset(n)
-	return rest[:n]
+	return c.takeBytes(n)
 }
 
 func (c *cursor) takeMatch(p *regexp.Regexp) []string {
@@ -123,6 +155,13 @@ func (c *cursor) takeQuoted() (text string, found bool, err error) {
 		return "", false, c.src.fail(Unsupported, open.at, `"`+text+`"`)
 	}
 	return label(text), true, nil
+}
+
+func (c *cursor) expectOnlyComment(literal *regexp.Regexp) error {
+	if _, err := c.dropComment(literal); err != nil {
+		return err
+	}
+	return c.expectEnd()
 }
 
 // beforeComment is the literal of a kind where %% is text only between quotes.

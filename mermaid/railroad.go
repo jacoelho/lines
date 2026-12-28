@@ -130,10 +130,7 @@ func (r *railroadReader) head(doc *document) (title string, err error) {
 			}
 			title = label(title)
 		}
-		r.at = r.end
-		if len(doc.body) > 0 {
-			r.at = min(r.end, doc.body[0].start)
-		}
+		doc.resume(&r.cursor)
 	}
 }
 
@@ -343,7 +340,7 @@ func (r *railroadReader) itemOfEBNF() (railroad.Expression, error) {
 		if _, err := r.primary(); err != nil {
 			return nil, err
 		}
-		e = railroad.Sequence{e, railroad.Special{Text: "except " + r.written(start)}}
+		e = railroad.Sequence{e, railroad.Special{Text: "except " + r.written(start, r.at)}}
 	}
 }
 
@@ -399,28 +396,25 @@ func (r *railroadReader) itemOfPEG() (railroad.Expression, error) {
 		end = r.at
 	}
 	if ahead && !inside {
-		part := *r
-		part.at = end
-		return railroad.Special{Text: part.written(start)}, nil
+		return railroad.Special{Text: r.written(start, end)}, nil
 	}
 	return e, nil
 }
 
-// written returns what stands between a place and the cursor, with one blank for each run of blanks and comments.
-func (r *railroadReader) written(from offset) string {
-	part := *r
-	part.at, part.end = from, r.at
+// written returns what stands between two places, with one blank for each run of blanks and comments.
+func (r *railroadReader) written(from, to offset) string {
+	part := cursor{src: r.src, start: from, at: from, end: to}
 	var b strings.Builder
 	for !part.done() {
 		start := part.at
-		if part.takeMatch(part.blank) != nil {
+		if part.takeMatch(r.blank) != nil {
 			if !strings.HasSuffix(b.String(), " ") {
 				b.WriteByte(' ')
 			}
 			continue
 		}
-		if part.takeMatch(part.text) == nil && part.takeMatch(part.name) == nil {
-			part.at++
+		if part.takeMatch(r.text) == nil && part.takeMatch(r.name) == nil {
+			part.takeByte()
 		}
 		b.WriteString(string(part.src[start:part.at]))
 	}

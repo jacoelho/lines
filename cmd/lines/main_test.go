@@ -47,6 +47,7 @@ func TestDrawsToStandardOutput(t *testing.T) {
 		stdin  string
 		format string
 	}{
+		"exact input limit":      {nil, source + "%%" + strings.Repeat("x", 50000-len(source)-2), "svg"},
 		"standard input":         {nil, source, "svg"},
 		"dash as standard input": {[]string{"-format", "png", "-"}, source, "png"},
 		"dash as output":         {[]string{"-o", "-"}, source, "svg"},
@@ -129,6 +130,9 @@ func TestReportsFailure(t *testing.T) {
 			if stdout.Len() != 0 {
 				t.Errorf("standard output has %d bytes, want none", stdout.Len())
 			}
+			if test.code == exitUsage && !strings.Contains(stderr.String(), "usage: lines") {
+				t.Errorf("usage missing from %q", &stderr)
+			}
 			if !strings.Contains(stderr.String(), test.want) {
 				t.Errorf("standard error %q does not mention %q", &stderr, test.want)
 			}
@@ -141,8 +145,10 @@ func TestHelpSucceeds(t *testing.T) {
 	if code := run(t.Context(), []string{"-h"}, strings.NewReader(""), &stdout, &stderr); code != 0 {
 		t.Errorf("exit status %d, want 0", code)
 	}
-	if !strings.Contains(stderr.String(), "usage: lines") {
-		t.Errorf("standard error %q has no usage", &stderr)
+	for _, text := range []string{"usage: lines", "-format format", "-o file", "standard output"} {
+		if !strings.Contains(stderr.String(), text) {
+			t.Errorf("help %q is missing %q", &stderr, text)
+		}
 	}
 }
 

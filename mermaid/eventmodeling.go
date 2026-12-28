@@ -65,14 +65,18 @@ func readEventModel(doc document) (diagram.Diagram, error) {
 			return nil, err
 		}
 	}
+	return r.diagram()
+}
+
+func (r *eventReader) diagram() (eventmodel.Diagram, error) {
 	for _, s := range r.shown {
 		lines, found := r.blocks[s.name]
 		if !found {
-			return nil, r.wrong(s.at)
+			return eventmodel.Diagram{}, r.wrong(s.at)
 		}
 		r.frames[s.frame].Data = lines
 	}
-	return eventmodel.Diagram{Title: cmp.Or(r.title, doc.title), Accessible: r.doc.accessible, Frames: r.frames}, nil
+	return eventmodel.Diagram{Title: cmp.Or(r.title, r.doc.title), Accessible: r.doc.accessible, Frames: r.frames}, nil
 }
 
 // wrong reports the rest of a line as an error in the grammar.
@@ -139,10 +143,7 @@ func (r *eventReader) readStatement() error {
 	if found, err := r.doc.readAccessible(&line); err != nil {
 		return err
 	} else if found {
-		c.at = c.end
-		if len(r.doc.body) > 0 {
-			c.at = min(c.end, r.doc.body[0].start)
-		}
+		r.doc.resume(c)
 		return nil
 	}
 	if end := line.end; line.takeWord("title") {

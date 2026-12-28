@@ -326,17 +326,22 @@ func TestInvalidDiagramIsRefused(t *testing.T) {
 		d  architecture.Diagram
 		id string
 	}{
-		"ID used twice":          {architecture.Diagram{Services: services, Junctions: []architecture.Junction{{ID: "a"}}}, "a"},
-		"no ID":                  {architecture.Diagram{Services: []architecture.Service{{Label: "A"}}}, ""},
-		"unknown end":            {joined(end("a"), end("c")), "a->c"},
-		"group as an end":        {joined(end("a"), end("g")), "a->g"},
-		"edge to itself":         {joined(end("a"), end("a")), "a->a"},
-		"no side":                {joined(end("a"), architecture.End{ID: "b"}), "a->b"},
-		"border of no group":     {joined(end("a"), architecture.End{ID: "b", Side: architecture.Left, AtGroup: true}), "a->b"},
-		"one member":             {aligned(architecture.Alignment{Members: []string{"a"}}), ""},
-		"unknown member":         {aligned(architecture.Alignment{Members: []string{"a", "c"}}), "c"},
-		"member twice":           {aligned(architecture.Alignment{Members: []string{"a", "a"}}), "a"},
-		"unknown axis":           {aligned(architecture.Alignment{Axis: 7, Members: []string{"a", "b"}}), ""},
+		"ID used twice":      {architecture.Diagram{Services: services, Junctions: []architecture.Junction{{ID: "a"}}}, "a"},
+		"no ID":              {architecture.Diagram{Services: []architecture.Service{{Label: "A"}}}, ""},
+		"unknown end":        {joined(end("a"), end("c")), "a->c"},
+		"group as an end":    {joined(end("a"), end("g")), "a->g"},
+		"edge to itself":     {joined(end("a"), end("a")), "a->a"},
+		"no side":            {joined(end("a"), architecture.End{ID: "b"}), "a->b"},
+		"border of no group": {joined(end("a"), architecture.End{ID: "b", Side: architecture.Left, AtGroup: true}), "a->b"},
+		"one member":         {aligned(architecture.Alignment{Members: []string{"a"}}), ""},
+		"unknown member":     {aligned(architecture.Alignment{Members: []string{"a", "c"}}), "c"},
+		"member twice":       {aligned(architecture.Alignment{Members: []string{"a", "a"}}), "a"},
+		"unknown axis":       {aligned(architecture.Alignment{Axis: 7, Members: []string{"a", "b"}}), ""},
+		"first alignment opposes edge": {architecture.Diagram{
+			Services:   services,
+			Edges:      []architecture.Edge{{From: architecture.End{ID: "a", Side: architecture.Right}, To: end("b")}},
+			Alignments: []architecture.Alignment{{Members: []string{"b", "a"}}},
+		}, "a"},
 		"order that is a circle": {aligned(architecture.Alignment{Members: []string{"a", "b"}}, architecture.Alignment{Members: []string{"b", "a"}}), "a"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -703,4 +708,21 @@ func TestDiagramIsDrawnConcurrently(t *testing.T) {
 		})
 	}
 	all.Wait()
+}
+
+func TestIndependentServicesStackOnlyWhenTheyExceedTheWidth(t *testing.T) {
+	d := architecture.Diagram{Services: []architecture.Service{{ID: "one"}, {ID: "two"}}}
+	free := image(t, d, 0)
+	a, b := free.Nodes()["one"], free.Nodes()["two"]
+	if a.Y != b.Y || a.X >= b.X {
+		t.Fatalf("unconstrained services should stand side by side, got %v and %v", a, b)
+	}
+	exact := image(t, d, free.Size.Width)
+	if exact.Size != free.Size || exact.Nodes()["two"] != b {
+		t.Errorf("exact fit moved the second service from %v to %v", b, exact.Nodes()["two"])
+	}
+	narrow := image(t, d, free.Size.Width-1)
+	if narrow.Size.Width >= free.Size.Width || narrow.Nodes()["two"].Y <= narrow.Nodes()["one"].Y {
+		t.Errorf("expected a narrower stack, got %v with nodes %v", narrow.Size, narrow.Nodes())
+	}
 }

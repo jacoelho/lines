@@ -156,8 +156,7 @@ func (p *plan) place(ctx context.Context) error {
 		for _, j := range joins[holder+1] {
 			from, fromAt := p.within(j.from, holder)
 			to, toAt := p.within(j.to, holder)
-			b.relations[from] = append(b.relations[from], relation{to, j.step, j.aligned, fromAt, toAt})
-			b.relations[to] = append(b.relations[to], relation{from, j.step.back(), j.aligned, toAt, fromAt})
+			b.connect(from, to, fromAt, toAt, j.step, j.aligned)
 		}
 		size, err := b.fill(children[holder+1], leading[holder+1])
 		if err != nil {
@@ -498,4 +497,9 @@ func (b *board) trim() area {
 		high = point{max(high.x, a.x+a.width), max(high.y, a.y+a.height)}
 	}
 	return area{width: high.x, height: high.y}
+}
+
+func (b *board) connect(from, to int, fromAt, toAt point, s step, aligned bool) {
+	b.relations[from] = append(b.relations[from], relation{to, s, aligned, fromAt, toAt})
+	b.relations[to] = append(b.relations[to], relation{from, s.back(), aligned, toAt, fromAt})
 }

@@ -77,15 +77,11 @@ func draw(ctx context.Context, d diagram.Diagram, o Options, withNodes bool) (Dr
 		return Drawing{}, fmt.Errorf("png: scale %d and pixel limit %d must not be negative", o.Scale, o.MaxPixels)
 	}
 	o.Scale, o.MaxPixels = cmp.Or(o.Scale, defaultScale), cmp.Or(o.MaxPixels, defaultMaxPixels)
-	face, err := typeface.Load(o.Fonts)
+	prepared, err := outline.Arrange(ctx, d, o.Fonts, o.Layout)
 	if err != nil {
 		return Drawing{}, err
 	}
-	scene, err := d.Arrange(ctx, outline.Medium(face), o.Layout)
-	if err != nil {
-		return Drawing{}, err
-	}
-	picture := outline.Draw(scene, face)
+	scene, face, picture := prepared.Scene, prepared.Face, prepared.Picture
 	width, height := scaled(picture.Size.Width, o.Scale), scaled(picture.Size.Height, o.Scale)
 	if err := limit.CheckArea(diagram.Pixels, width, height, o.MaxPixels); err != nil {
 		return Drawing{}, err
@@ -115,10 +111,7 @@ func draw(ctx context.Context, d diagram.Diagram, o Options, withNodes bool) (Dr
 	if withNodes {
 		drawing.Nodes = nodes(scene, o.Scale)
 	}
-	if len(scene.Defects) > 0 {
-		return drawing, &diagram.DefectsError{Defects: scene.Defects}
-	}
-	return drawing, nil
+	return drawing, prepared.Defects()
 }
 
 func nodes(s diagram.Scene, scale int) map[string]image.Rectangle {

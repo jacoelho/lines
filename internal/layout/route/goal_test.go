@@ -116,11 +116,10 @@ func TestDrawClearsGoals(t *testing.T) {
 				Gap:   graph.Size{Width: 4, Height: 4},
 			}
 			rects := []graph.Rect{{Width: 6, Height: 5}, {X: 12, Width: 6, Height: 5}}
-			r, err := new(Workspace).newRouter(ctx, p, rects, []diagram.Direction{diagram.Right})
+			r, err := new(Workspace).newRouter(ctx, p, rects, []diagram.Direction{diagram.Right}, make([]bool, len(p.Items)))
 			if err != nil {
 				t.Fatal(err)
 			}
-			r.stretched = make([]bool, len(p.Items))
 			err = r.draw(0)
 			if cancelled && !errors.Is(err, context.Canceled) || !cancelled && err != nil {
 				t.Fatalf("draw returned %v with cancellation %t", err, cancelled)

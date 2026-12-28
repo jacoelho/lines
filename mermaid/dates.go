@@ -65,51 +65,46 @@ func (l dateLayout) read(text string) (at time.Time, ok bool) {
 	if found == nil {
 		return at, false
 	}
-	year, month, day, dayOfYear := 1970, 1, 1, 0
-	var hour, minute, second, fraction, offset int
-	half := ""
+	d := calendarDate{year: 1970, month: 1, day: 1}
 	for i, field := range l.fields {
 		written := found[i+1]
 		n := digits(written)
 		switch field {
 		case "YYYY":
-			year = n
+			d.year = n
 		case "YY":
-			year = 1900 + n
-			if n <= 68 {
-				year += 100
-			}
+			d.year = expandYear(n)
 		case "Q":
-			month = 3*n - 2
+			d.month = 3*n - 2
 		case "M", "MM":
-			month = n
+			d.month = n
 		case "MMM", "MMMM":
-			if month = monthNamed(written, field == "MMM"); month == 0 {
+			if d.month = monthNamed(written, field == "MMM"); d.month == 0 {
 				return at, false
 			}
 		case "D", "DD", "Do":
-			day = n
+			d.day = n
 		case "DDD", "DDDD":
-			if dayOfYear = n; n == 0 {
+			if d.dayOfYear = n; n == 0 {
 				return at, false
 			}
 		case "H", "HH":
-			hour = n
+			d.hour = n
 		case "h", "hh":
-			if hour = n; n < 1 || n > 12 {
+			if d.hour = n; n < 1 || n > 12 {
 				return at, false
 			}
 		case "a", "A":
-			half = strings.ToLower(written)
+			d.half = strings.ToLower(written)
 		case "m", "mm":
-			minute = n
+			d.minute = n
 		case "s", "ss":
-			second = n
+			d.second = n
 		case "S", "SS", "SSS":
-			fraction = digits((written + "00")[:3])
+			d.fraction = digits((written + "00")[:3])
 		case "Z", "ZZ":
-			if offset = n/100*60 + n%100; written[0] == '-' {
-				offset = -offset
+			if d.offset = n/100*60 + n%100; written[0] == '-' {
+				d.offset = -d.offset
 			}
 		case "X":
 			seconds, err := strconv.ParseFloat(written, 64)
@@ -119,23 +114,41 @@ func (l dateLayout) read(text string) (at time.Time, ok bool) {
 			return time.UnixMilli(ms).UTC(), err == nil
 		}
 	}
-	if half != "" && hour > 12 || hour > 23 || minute > 59 || second > 59 {
+	return d.utc()
+}
+
+type calendarDate struct {
+	year, month, day, dayOfYear            int
+	hour, minute, second, fraction, offset int
+	half                                   string
+}
+
+func (d calendarDate) utc() (at time.Time, ok bool) {
+	if d.half != "" && d.hour > 12 || d.hour > 23 || d.minute > 59 || d.second > 59 {
 		return at, false
 	}
+	hour, month, day := d.hour, d.month, d.day
 	switch {
-	case half == "am" && hour == 12:
+	case d.half == "am" && hour == 12:
 		hour = 0
-	case half == "pm" && hour < 12:
+	case d.half == "pm" && hour < 12:
 		hour += 12
 	}
-	if dayOfYear > 0 {
-		month, day = 1, dayOfYear
+	if d.dayOfYear > 0 {
+		month, day = 1, d.dayOfYear
 	}
-	at = time.Date(year, time.Month(month), day, hour, minute, second, fraction*int(time.Millisecond), time.UTC)
-	if at.Year() != year || dayOfYear == 0 && (int(at.Month()) != month || at.Day() != day) {
+	at = time.Date(d.year, time.Month(month), day, hour, d.minute, d.second, d.fraction*int(time.Millisecond), time.UTC)
+	if at.Year() != d.year || d.dayOfYear == 0 && (int(at.Month()) != d.month || at.Day() != d.day) {
 		return at, false
 	}
-	return at.Add(-time.Duration(offset) * time.Minute), true
+	return at.Add(-time.Duration(d.offset) * time.Minute), true
+}
+
+func expandYear(n int) int {
+	if n <= 68 {
+		return 2000 + n
+	}
+	return 1900 + n
 }
 
 // digits reads the digits in a text as one number.

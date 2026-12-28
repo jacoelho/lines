@@ -63,9 +63,7 @@ func readFlowchart(doc document) (diagram.Diagram, error) {
 }
 
 func newFlowchartReader(doc document) flowchartReader {
-	r := flowchartReader{doc: doc, nest: newNest[element](doc, takeNodeID, "style")}
-	r.nest.edges = map[string]bool{}
-	return r
+	return flowchartReader{doc: doc, nest: newNest[element](doc, takeNodeID, "style")}
 }
 
 // read reads the direction after the keyword, and each statement with the given function. The literal is that of a
@@ -193,8 +191,7 @@ func (r *flowchartReader) takeKnownEdge(c *cursor) string {
 	if m == nil || !r.nest.edges[m[1]] {
 		return ""
 	}
-	c.at += offset(len(m[1]))
-	return m[1]
+	return c.takeBytes(len(m[1]))
 }
 
 var (
@@ -259,10 +256,10 @@ func isIDRune(r rune) bool {
 
 // takeNodeID takes a node ID. The word end closes a subgraph and is no ID.
 func takeNodeID(c *cursor) string {
-	start := c.at
+	start := *c
 	id := takeDashed(c, isIDRune)
 	if id == "end" {
-		c.at = start
+		*c = start
 		return ""
 	}
 	return id
@@ -280,7 +277,7 @@ func takeDashed(c *cursor, accept func(rune) bool) string {
 		if next, _ := utf8.DecodeRuneInString(rest[1:]); next == '.' || !accept(next) {
 			break
 		}
-		c.at++
+		c.take("-")
 	}
 	return string(c.src[start:c.at])
 }
@@ -342,8 +339,7 @@ func (r *flowchartReader) subgraphName(c *cursor) (id, title string, err error) 
 
 func (r *flowchartReader) closeSubgraph(c *cursor) error {
 	if !c.done() || len(r.nest.open) == 0 {
-		c.at = c.start
-		return c.unexpected()
+		return c.invalidStatement()
 	}
 	if r.lanes != nil {
 		r.lanes.close(&r.nest)
@@ -408,11 +404,10 @@ func (r *flowchartReader) takeEdgeID(c *cursor) (string, error) {
 	if !found || id == "" || strings.ContainsFunc(id, unicode.IsSpace) || linkStart.MatchString(id) || !linkStart.MatchString(link) && !hiddenLink.MatchString(link) {
 		return "", nil
 	}
-	if r.nest.edges[id] {
+	if !r.nest.registerEdge(id) {
 		return "", c.unexpected()
 	}
-	r.nest.edges[id] = true
-	c.at += offset(len(id) + 1)
+	c.takeBytes(len(id) + 1)
 	return id, nil
 }
 
@@ -478,7 +473,7 @@ func (r *flowchartReader) node(c *cursor) (boxIndex, error) {
 		e.label, e.shape = text, shape
 	}
 	if strings.HasPrefix(c.rest(), "@{") {
-		c.at++
+		c.take("@")
 		if err := r.nodeObject(c, i); err != nil {
 			return 0, err
 		}
@@ -516,7 +511,7 @@ func (r *flowchartReader) nodeObject(c *cursor, i boxIndex) error {
 		switch f.name() {
 		case "shape":
 			if e.role == subgraphElement {
-				*r.doc.ignored = append(*r.doc.ignored, c.src.fail(Unsupported, f.at, "shape: "+f.value))
+				r.doc.ignored.add(c.src.fail(Unsupported, f.at, "shape: "+f.value))
 				continue
 			}
 			shape, known := shapeNames[f.value]
@@ -538,7 +533,7 @@ func (r *flowchartReader) nodeObject(c *cursor, i boxIndex) error {
 // dropSymbolLabel notes the label of a shape that shows none.
 func (r *flowchartReader) dropSymbolLabel(e *element, at offset) {
 	if e.shape.Symbol() && e.label != "" {
-		*r.doc.ignored = append(*r.doc.ignored, r.doc.src.fail(Unsupported, at, "label: "+e.label))
+		r.doc.ignored.add(r.doc.src.fail(Unsupported, at, "label: "+e.label))
 		e.label = ""
 	}
 }
@@ -564,7 +559,7 @@ func takeLabel(c *cursor, closing string) (string, error) {
 		return "", before.unexpected()
 	}
 	if at := strings.IndexAny(raw, `[](){}"`); at >= 0 {
-		before.at += offset(at)
+		before.takeBytes(at)
 		return "", before.unexpected()
 	}
 	return label(raw), nil
@@ -635,7 +630,7 @@ func readLink(c *cursor) (flowchart.Edge, error) {
 	if text == "" {
 		return flowchart.Edge{}, start.unexpected()
 	}
-	c.at += offset(found[1])
+	c.takeBytes(found[1])
 	edge.Label, edge.Head = text, headOf(rest[found[2]:found[3]])
 	return edge, nil
 }

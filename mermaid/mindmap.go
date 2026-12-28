@@ -61,7 +61,7 @@ func readMindmap(doc document) (diagram.Diagram, error) {
 		}
 		start := *line
 		if len(topics) > 0 && (line.takeMatch(mindmapIcon) != nil || line.takeMatch(mindmapClasses) != nil) {
-			if err := expectOnlyComment(line); err != nil {
+			if err := line.expectOnlyComment(beforeComment); err != nil {
 				return nil, err
 			}
 			continue
@@ -118,7 +118,7 @@ func (d *document) readTopic(c *cursor) (mindmap.Topic, error) {
 		if text == "" {
 			return mindmap.Topic{}, open.unexpected()
 		}
-		return mindmap.Topic{Text: text, Shape: frame.shape}, expectOnlyComment(c)
+		return mindmap.Topic{Text: text, Shape: frame.shape}, c.expectOnlyComment(beforeComment)
 	}
 	return mindmap.Topic{}, c.unexpected()
 }
@@ -139,11 +139,8 @@ func (d *document) readTopicText(c *cursor, open cursor) (string, error) {
 		}
 		return strings.Contains(text, closing)
 	}
-	for last := *c; !ends(last.rest()); last.end = c.end {
-		last.at = c.end
-		if !d.joinNext(c) {
-			return "", open.unexpected()
-		}
+	if !d.joinUntil(c, ends) {
+		return "", open.unexpected()
 	}
 	var text string
 	if closing == "" {
@@ -167,12 +164,4 @@ func withoutEmphasis(text string) string {
 		text = signs.ReplaceAllString(text, "$1")
 	}
 	return text
-}
-
-func expectOnlyComment(c *cursor) error {
-	c.skipSpace()
-	if _, err := c.dropComment(beforeComment); err != nil {
-		return err
-	}
-	return c.expectEnd()
 }

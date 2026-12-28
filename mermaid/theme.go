@@ -95,6 +95,37 @@ func (g grammar) themeVariables() []themeVariable {
 
 func ofTheme(path []string) bool { return path[0] == "theme" || path[0] == "themeVariables" }
 
+type themeSettings struct {
+	theme  *diagram.Theme
+	colors map[string]diagram.Color
+}
+
+func (t *themeSettings) apply(src source, s setting, path []string, variables []themeVariable) *Error {
+	if path[0] == "theme" {
+		named, known := themes[s.value]
+		if !known || len(path) != 1 {
+			return src.unusable(s)
+		}
+		t.theme = &named
+		return nil
+	}
+	if len(path) == 1 {
+		if s.unread || s.value != "" && s.value != "null" {
+			return src.unusable(s)
+		}
+		return nil
+	}
+	if s.value == "null" || !slices.ContainsFunc(variables, func(v themeVariable) bool { return v.name == path[1] }) {
+		return nil
+	}
+	color, ok := src.colorOf(s)
+	if !ok || len(path) != 2 {
+		return src.unusable(s)
+	}
+	t.colors[path[1]] = color
+	return nil
+}
+
 // theme returns the colours that the settings ask for, and the settings that it cannot use, in the order of the text.
 // Of two settings with one name, the last that can be used counts. Those in the section of the kind win over those for all
 // kinds, and the variables win over the theme.
@@ -105,11 +136,7 @@ func (d *document) theme(g grammar) (theme diagram.Theme, ignored []*Error) {
 	}) {
 		return diagram.Theme{}, nil
 	}
-	type asked struct {
-		theme  *diagram.Theme
-		colors map[string]diagram.Color
-	}
-	shared, own := asked{colors: map[string]diagram.Color{}}, asked{colors: map[string]diagram.Color{}}
+	shared, own := themeSettings{colors: map[string]diagram.Color{}}, themeSettings{colors: map[string]diagram.Color{}}
 	variables := g.themeVariables()
 	for _, s := range d.settings {
 		path, scoped := g.scope(s)
@@ -120,27 +147,8 @@ func (d *document) theme(g grammar) (theme diagram.Theme, ignored []*Error) {
 		if scoped {
 			chosen = &own
 		}
-		if path[0] == "theme" {
-			if named, known := themes[s.value]; known && len(path) == 1 {
-				chosen.theme = &named
-			} else {
-				ignored = append(ignored, d.src.unusable(s))
-			}
-			continue
-		}
-		if len(path) == 1 {
-			if s.unread || s.value != "" && s.value != "null" {
-				ignored = append(ignored, d.src.unusable(s))
-			}
-			continue
-		}
-		if s.value == "null" || !slices.ContainsFunc(variables, func(v themeVariable) bool { return v.name == path[1] }) {
-			continue
-		}
-		if color, ok := d.src.colorOf(s); ok && len(path) == 2 {
-			chosen.colors[path[1]] = color
-		} else {
-			ignored = append(ignored, d.src.unusable(s))
+		if err := chosen.apply(d.src, s, path, variables); err != nil {
+			ignored = append(ignored, err)
 		}
 	}
 	if chosen := cmp.Or(own.theme, shared.theme); chosen != nil {

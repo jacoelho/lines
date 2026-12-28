@@ -1,7 +1,6 @@
 package mermaid
 
 import (
-	"cmp"
 	"regexp"
 	"strconv"
 	"strings"
@@ -69,7 +68,6 @@ func readNumber(c *cursor, most float64) (float64, error) {
 
 func readPie(doc document) (diagram.Diagram, error) {
 	var d pie.Diagram
-	var title string
 	header := doc.afterKind
 	header.skipSpace()
 	if header.takeMatch(pieShowData) != nil {
@@ -77,29 +75,17 @@ func readPie(doc document) (diagram.Diagram, error) {
 	}
 	index := map[string]int{}
 	total := 0.0
-	header.start = header.at
-	for line := &header; line != nil; line = doc.next() {
-		if found, err := doc.readAccessible(line); err != nil {
+	header.nextStatement()
+	for line, err := range doc.titledLines(&header, pieString) {
+		if err != nil {
 			return nil, err
-		} else if found {
-			continue
-		}
-		if _, err := line.dropComment(pieString); err != nil {
-			return nil, err
-		}
-		if line.done() {
-			continue
-		}
-		if line.takeWord("title") {
-			title = label(line.rest())
-			continue
 		}
 		s, err := readSlice(line)
 		if err != nil {
 			return nil, err
 		}
 		if _, twice := index[s.Label]; twice || s.Label == "" {
-			return nil, line.src.fail(Syntax, line.start, line.statement())
+			return nil, line.invalidStatement()
 		}
 		index[s.Label] = len(d.Slices)
 		d.Slices = append(d.Slices, s)
@@ -121,7 +107,7 @@ func readPie(doc document) (diagram.Diagram, error) {
 		}
 		d.Slices[i].Emphasis = pie.Highlighted
 	}
-	d.Title, d.Accessible = cmp.Or(title, doc.title), doc.accessible
+	d.Title, d.Accessible = doc.title, doc.accessible
 	return d, nil
 }
 

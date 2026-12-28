@@ -100,7 +100,7 @@ lines/
 | `internal/layout` | Seeds, parallel attempts, choice of the winner, its improvement | `diagram`, its subpackages |
 | `internal/layout/graph` | The graph to lay out, and its geometry | `diagram` |
 | `internal/layout/place`, `route`, `score` | One step of the layout each | `diagram`, `internal/layout/graph`; `place` and `route` also `internal/limit` |
-| `internal/outline` | Curves of shapes and line ends, and the medium of images | `diagram`, `internal/typeface`, `golang.org/x/image` |
+| `internal/outline` | Image arrangement, curves of shapes and line ends, and the medium of images | `diagram`, `internal/typeface`, `golang.org/x/image` |
 | `internal/typeface` | Fonts, emoji, width of text in images | `diagram`, `golang.org/x/image` |
 
 `imports_test.go` enforces the table. Three consequences matter most:
@@ -114,6 +114,8 @@ A PNG canvas reuses stroke vertices only until that render finishes. Each stroke
 ## Main types
 
 `diagram.Diagram` is the interface between kinds and outputs: `Arrange(ctx, Medium, Options) (Scene, error)`. A `Medium` holds a text measuring function, gaps, padding, the room that line ends need, where the outline of a shape leaves its rectangle, and a maximum width, all in whole units. A `Scene` holds placed areas, boxes, lines and texts, each with the ID it had in the input (a namespace with the ID of a class gets another), and the defects that remain.
+
+SVG and PNG call `outline.Arrange` so measurement and drawing use the same fonts. It returns the scene, typeface and picture together. Each renderer finishes drawing before reporting scene defects. Keeping preparation in each renderer would let their geometry and error handling diverge.
 
 A kind gives each area, box and line a layer, and an output draws the layers from the lowest to the highest. The kind knows whether a line runs behind a box, as an edge does, or in front of it, as the divider of a table does. An output knows only the shapes. Within one layer its order is fixed: areas, boxes, lines, and then lines with a text.
 

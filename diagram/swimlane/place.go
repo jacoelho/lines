@@ -23,8 +23,13 @@ type plan struct {
 func place(p *graph.Problem, sizes []graph.Size, sideLabels bool) (rects []graph.Rect, strip int) {
 	count := len(p.Items)
 	l := plan{p: p, children: make([][]graph.ItemIndex, count), along: make([]tracks.Span, count), across: make([]tracks.Span, count)}
+	lanes := l.assignSpans()
+	return l.rects(sizes, lanes, sideLabels)
+}
+
+func (l *plan) assignSpans() []graph.ItemIndex {
 	var lanes, loose []graph.ItemIndex
-	for i, it := range p.Items {
+	for i, it := range l.p.Items {
 		switch {
 		case it.Parent != graph.NoItem:
 			l.children[it.Parent] = append(l.children[it.Parent], graph.ItemIndex(i))
@@ -40,12 +45,12 @@ func place(p *graph.Problem, sizes []graph.Size, sideLabels bool) (rects []graph
 		l.along[lane] = tracks.Span{Last: l.last}
 	}
 	l.line(loose)
-	if p.Direction == diagram.Up || p.Direction == diagram.Left {
+	if l.p.Direction == diagram.Up || l.p.Direction == diagram.Left {
 		for i, s := range l.along {
 			l.along[i] = tracks.Span{First: l.last - s.Last, Last: l.last - s.First}
 		}
 	}
-	return l.rects(sizes, lanes, sideLabels)
+	return lanes
 }
 
 // stand returns the item in whose place a link to a container ends: the first leaf in it.

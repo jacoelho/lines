@@ -53,24 +53,7 @@ func (d Diagram) rows() []row {
 func (d Diagram) table(m diagram.Medium) diagram.Scene {
 	rows := d.rows()
 	gap := m.Padding.Width
-	numbers := 0
-	used := [wordColumns]bool{places: true}
-	for _, r := range rows {
-		numbers = max(numbers, m.Measure(r.number, diagram.MutedText).Width)
-		for c, text := range r.words {
-			used[c] = used[c] || text != ""
-		}
-	}
-	columns := 0
-	for _, u := range used {
-		if u {
-			columns++
-		}
-	}
-	wrap := 0
-	if m.MaxWidth > 0 {
-		wrap = max(1, (m.MaxWidth-lettering.FewestBars-gap-numbers-columns*gap)/columns)
-	}
+	numbers, used, wrap := tableColumns(m, rows)
 	var widths [wordColumns]int
 	for _, r := range rows {
 		for c, text := range r.words {
@@ -172,4 +155,27 @@ func (r Range) bar(value float64, units int) (from, length int) {
 		return max(0, min(a, units-1)), 1
 	}
 	return min(a, b), max(a, b) - min(a, b)
+}
+
+func tableColumns(m diagram.Medium, rows []row) (int, [wordColumns]bool, int) {
+	gap := m.Padding.Width
+	numbers := 0
+	used := [wordColumns]bool{places: true}
+	for _, r := range rows {
+		numbers = max(numbers, m.Measure(r.number, diagram.MutedText).Width)
+		for c, text := range r.words {
+			used[c] = used[c] || text != ""
+		}
+	}
+	columns := 0
+	for _, u := range used {
+		if u {
+			columns++
+		}
+	}
+	wrap := 0
+	if m.MaxWidth > 0 {
+		wrap = max(1, (m.MaxWidth-lettering.FewestBars-gap-numbers-columns*gap)/columns)
+	}
+	return numbers, used, wrap
 }

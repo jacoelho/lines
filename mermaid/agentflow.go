@@ -179,7 +179,7 @@ func (r *agentflowReader) node(c *cursor) (boxIndex, error) {
 // about reads the metadata and the classes after an ID.
 func (r *agentflowReader) about(c *cursor, self boxIndex) error {
 	if strings.HasPrefix(c.rest(), "@{") {
-		c.at++
+		c.take("@")
 		fields, err := readFields(c, allValues)
 		if err != nil {
 			return err
@@ -200,7 +200,7 @@ func (r *agentflowReader) metadata(self boxIndex, f setting) error {
 	switch f.name() {
 	case "shape":
 		if e.role == subgraphElement {
-			*r.doc.ignored = append(*r.doc.ignored, refused)
+			r.doc.ignored.add(refused)
 			return nil
 		}
 		shape, known := agentflowRoles[f.value]
@@ -282,14 +282,7 @@ func (r *agentflowReader) collapse() {
 			steps[shown[i]]++
 		}
 	}
-	r.edges = slices.DeleteFunc(r.edges, func(e flowchart.Edge) bool {
-		from, to := r.nest.byID[e.From], r.nest.byID[e.To]
-		return shown[from] == shown[to] && (shown[from] != from || shown[to] != to)
-	})
-	for i := range r.edges {
-		e := &r.edges[i]
-		e.From, e.To = r.nest.boxes[shown[r.nest.byID[e.From]]].id, r.nest.boxes[shown[r.nest.byID[e.To]]].id
-	}
+	r.collapseEdges(shown)
 	for i := range r.nest.boxes {
 		b := &r.nest.boxes[i]
 		if b.content.role != subgraphElement || !r.facts[boxIndex(i)].collapsed || shown[i] != boxIndex(i) {
@@ -301,5 +294,16 @@ func (r *agentflowReader) collapse() {
 		}
 		b.content.role, b.content.shape = nodeElement, flowchart.StackedRectangle
 		b.content.label = fmt.Sprintf("%s\n%d %s", cmp.Or(b.content.label, b.id), steps[boxIndex(i)], noun)
+	}
+}
+
+func (r *agentflowReader) collapseEdges(shown []boxIndex) {
+	r.edges = slices.DeleteFunc(r.edges, func(e flowchart.Edge) bool {
+		from, to := r.nest.byID[e.From], r.nest.byID[e.To]
+		return shown[from] == shown[to] && (shown[from] != from || shown[to] != to)
+	})
+	for i := range r.edges {
+		e := &r.edges[i]
+		e.From, e.To = r.nest.boxes[shown[r.nest.byID[e.From]]].id, r.nest.boxes[shown[r.nest.byID[e.To]]].id
 	}
 }

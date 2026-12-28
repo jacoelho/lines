@@ -68,19 +68,19 @@ func (r *router) branchPorts() map[graph.LinkIndex][2]branchPort {
 	return ports
 }
 
+func (r *router) branchEligible(id graph.LinkIndex) bool {
+	l := r.p.Links[id]
+	_, paired := r.paired[id]
+	return !paired && len(l.Labels) == 0 && !l.Docked() && len(r.p.Branches[l.From]) == 0
+}
+
 func (r *router) branchPair(i, j graph.LinkIndex, role endRole, hub, first, second graph.ItemIndex) (a, b [2]branchPort, ok bool) {
 	flow, ok := sides[r.flows[i]]
 	if !ok || r.flows[i] != r.flows[j] {
 		return a, b, false
 	}
-	for _, id := range [...]graph.LinkIndex{i, j} {
-		l := r.p.Links[id]
-		if _, ok := r.paired[id]; ok {
-			return a, b, false
-		}
-		if len(l.Labels) > 0 || l.Docked() || len(r.p.Branches[l.From]) != 0 {
-			return a, b, false
-		}
+	if !r.branchEligible(i) || !r.branchEligible(j) {
+		return a, b, false
 	}
 	if role == arriving {
 		flow = flow.opposite()

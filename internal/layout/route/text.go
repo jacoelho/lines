@@ -174,7 +174,6 @@ func (r *router) textPlace(l graph.LinkIndex, tag graph.Tag) graph.Rect {
 	var best graph.Rect
 	least := unreached
 	bestStep := -1
-	w, h := tag.Size.Width, tag.Size.Height
 	tryStep := func(i int) {
 		better := func(c cost) bool { return c < least || c == least && i < bestStep }
 		try := func(rect graph.Rect, extra cost) {
@@ -185,33 +184,7 @@ func (r *router) textPlace(l graph.LinkIndex, tag graph.Tag) graph.Rect {
 				best, least, bestStep = rect, total, i
 			}
 		}
-		s := path[i]
-		p := r.point(s.at)
-		away := awayCost * cost(max(i-wanted, wanted-i))
-		if s.arms.straight() && tag.At == graph.Middle && !loop {
-			try(graph.Rect{X: p.X - graph.Port(w, 1), Y: p.Y - graph.Port(h, 1), Width: w, Height: h}, away)
-		}
-		// A text at an end leaves room for the sign that stands there.
-		steps := 1
-		if tag.At != graph.Middle && r.grid.X > 1 {
-			steps = 2
-		}
-		dx, dy := steps*r.grid.X, steps*r.grid.Y
-		if r.grid.Y == 1 {
-			dy = 1
-		}
-		if s.arms&steepThrough != 0 {
-			for _, y := range []int{p.Y - graph.Port(h, 1), p.Y, p.Y - h} {
-				try(graph.Rect{X: p.X + dx, Y: y, Width: w, Height: h}, away+besideCost)
-				try(graph.Rect{X: p.X - dx + 1 - w, Y: y, Width: w, Height: h}, away+besideCost+1)
-			}
-		}
-		if s.arms&flatThrough != 0 {
-			for _, x := range []int{p.X - graph.Port(w, 1), p.X, p.X - w} {
-				try(graph.Rect{X: x, Y: p.Y - dy + 1 - h, Width: w, Height: h}, away+besideCost)
-				try(graph.Rect{X: x, Y: p.Y + dy, Width: w, Height: h}, away+besideCost+1)
-			}
-		}
+		r.textCandidates(path[i], tag, loop, awayCost*cost(max(i-wanted, wanted-i)), try)
 	}
 	// Start near the desired step for a low upper bound. Equal costs still prefer
 	// the earliest path step, then the first candidate tried at that step.
@@ -229,6 +202,36 @@ func (r *router) textPlace(l graph.LinkIndex, tag graph.Tag) graph.Rect {
 		}
 	}
 	return best
+}
+
+func (r *router) textCandidates(s step, tag graph.Tag, loop bool, away cost, try func(graph.Rect, cost)) {
+	w, h := tag.Size.Width, tag.Size.Height
+	p := r.point(s.at)
+
+	if s.arms.straight() && tag.At == graph.Middle && !loop {
+		try(graph.Rect{X: p.X - graph.Port(w, 1), Y: p.Y - graph.Port(h, 1), Width: w, Height: h}, away)
+	}
+	// A text at an end leaves room for the sign that stands there.
+	steps := 1
+	if tag.At != graph.Middle && r.grid.X > 1 {
+		steps = 2
+	}
+	dx, dy := steps*r.grid.X, steps*r.grid.Y
+	if r.grid.Y == 1 {
+		dy = 1
+	}
+	if s.arms&steepThrough != 0 {
+		for _, y := range []int{p.Y - graph.Port(h, 1), p.Y, p.Y - h} {
+			try(graph.Rect{X: p.X + dx, Y: y, Width: w, Height: h}, away+besideCost)
+			try(graph.Rect{X: p.X - dx + 1 - w, Y: y, Width: w, Height: h}, away+besideCost+1)
+		}
+	}
+	if s.arms&flatThrough != 0 {
+		for _, x := range []int{p.X - graph.Port(w, 1), p.X, p.X - w} {
+			try(graph.Rect{X: x, Y: p.Y - dy + 1 - h, Width: w, Height: h}, away+besideCost)
+			try(graph.Rect{X: x, Y: p.Y + dy, Width: w, Height: h}, away+besideCost+1)
+		}
+	}
 }
 
 // middle returns the step of a path in the middle of the line that shows between the signs. In cells, one end

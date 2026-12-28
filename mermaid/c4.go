@@ -180,12 +180,7 @@ func newC4Macros() map[string]c4Macro {
 
 func readC4(doc document, numbered bool) (diagram.Diagram, error) {
 	r := c4Reader{doc: &doc, open: []*c4Box{{}}, known: map[string]bool{}, styles: map[string]diagram.Style{}}
-	header := doc.afterKind
-	header.skipSpace()
-	if _, err := header.dropComment(beforeComment); err != nil {
-		return nil, err
-	}
-	if err := header.expectEnd(); err != nil {
+	if err := doc.expectEmptyHeader(beforeComment); err != nil {
 		return nil, err
 	}
 	title := doc.title
@@ -280,16 +275,10 @@ func (r *c4Reader) statement(c *cursor) error {
 		if err != nil {
 			return err
 		}
-		switch {
-		case parameter != "" && !slices.Contains(macro.parameters, parameter):
-			return at.unsupported()
-		case parameter == "" && i >= len(macro.parameters):
-			return at.unexpected()
-		case parameter == "":
-			parameter = macro.parameters[i]
-		}
 		argument.at = at
-		call.arguments[parameter] = argument
+		if err := call.bind(macro, i, parameter, argument); err != nil {
+			return err
+		}
 		if c.skipSpace(); !c.take(",") && !strings.HasPrefix(c.rest(), ")") {
 			return c.unexpected()
 		}
@@ -453,7 +442,7 @@ func (r *c4Reader) finish() ([]c4.Relation, error) {
 }
 
 func (r *c4Reader) ignore(statement cursor) {
-	*r.doc.ignored = append(*r.doc.ignored, statement.refuse())
+	r.doc.ignored.add(statement.refuse())
 }
 
 // style reads the colours that a statement sets, and notes those that are none.
@@ -470,7 +459,7 @@ func (r *c4Reader) style(call c4Call, fill, stroke, text string) diagram.Style {
 		value := argument.value
 		if !setColor(of.target, &value) || !value.done() {
 			*of.target = diagram.Color{}
-			*r.doc.ignored = append(*r.doc.ignored, argument.value.unsupported())
+			r.doc.ignored.add(argument.value.unsupported())
 		}
 	}
 	return style
@@ -487,4 +476,18 @@ func (r *c4Reader) content(b *c4Box) c4.Boundary {
 		all.Boundaries = append(all.Boundaries, r.content(inner))
 	}
 	return all
+}
+
+func (c *c4Call) bind(macro c4Macro, i int, parameter string, argument c4Argument) error {
+	switch {
+	case parameter != "" && !slices.Contains(macro.parameters, parameter):
+		return argument.at.unsupported()
+	case parameter == "" && i >= len(macro.parameters):
+		return argument.at.unexpected()
+	case parameter == "":
+		parameter = macro.parameters[i]
+	}
+
+	c.arguments[parameter] = argument
+	return nil
 }

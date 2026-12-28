@@ -50,13 +50,10 @@ type lanes struct {
 }
 
 func (f flow) lanes() (lanes, error) {
-	r := lanes{nodes: make([]node, len(f.nodes)), columns: make([][]int, len(f.columns)), paths: make([][]int, len(f.ends))}
 	column := make([]int, len(f.nodes))
 	for c, members := range f.columns {
-		r.columns[c] = slices.Clone(members)
 		for _, i := range members {
 			column[i] = c
-			r.nodes[i] = node{name: f.nodes[i].name, amount: f.nodes[i].amount}
 		}
 	}
 	passed := 0
@@ -66,24 +63,37 @@ func (f flow) lanes() (lanes, error) {
 	if err := limit.Check(diagram.Layers, passed, mostLanes); err != nil {
 		return lanes{}, err
 	}
+	nodes := make([]node, len(f.nodes), len(f.nodes)+passed)
+	columns := make([][]int, len(f.columns))
+	for i, n := range f.nodes {
+		nodes[i] = node{name: n.name, amount: n.amount}
+	}
+	for c, members := range f.columns {
+		columns[c] = slices.Clone(members)
+	}
+	r := lanes{nodes: nodes, columns: columns, paths: make([][]int, len(f.ends))}
 	for l, e := range f.ends {
-		from, value := e.from, f.Links[l].Value
-		for c := column[e.from] + 1; c <= column[e.to]; c++ {
-			to := e.to
-			if c < column[e.to] {
-				to = len(r.nodes)
-				r.nodes = append(r.nodes, node{amount: value})
-				r.columns[c] = append(r.columns[c], to)
-			}
-			h := len(r.hops)
-			r.hops = append(r.hops, hop{ends{from, to}, value})
-			r.paths[l] = append(r.paths[l], h)
-			r.nodes[from].out = append(r.nodes[from].out, h)
-			r.nodes[to].in = append(r.nodes[to].in, h)
-			from = to
-		}
+		r.connect(l, e, f.Links[l].Value, column)
 	}
 	return r, nil
+}
+
+func (r *lanes) connect(l int, e ends, value float64, column []int) {
+	from := e.from
+	for c := column[e.from] + 1; c <= column[e.to]; c++ {
+		to := e.to
+		if c < column[e.to] {
+			to = len(r.nodes)
+			r.nodes = append(r.nodes, node{amount: value})
+			r.columns[c] = append(r.columns[c], to)
+		}
+		h := len(r.hops)
+		r.hops = append(r.hops, hop{ends{from, to}, value})
+		r.paths[l] = append(r.paths[l], h)
+		r.nodes[from].out = append(r.nodes[from].out, h)
+		r.nodes[to].in = append(r.nodes[to].in, h)
+		from = to
+	}
 }
 
 func (f flow) picture(ctx context.Context, m diagram.Medium) (diagram.Scene, error) {

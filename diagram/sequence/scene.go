@@ -23,63 +23,8 @@ const (
 func (l *layout) scene() diagram.Scene {
 	var s diagram.Scene
 	id := l.namer()
-	frameIDs := make([]string, len(l.frames))
-	var headers []diagram.Rect
-	var dividers []diagram.Line
-	for i, g := range l.groups {
-		left, right := l.x[g.first]-l.before[g.first]-l.groupPadding(), l.x[g.last]+l.after[g.last]+l.groupPadding()
-		b := diagram.Box{
-			ID: id("group"), Shape: diagram.Container, Rect: rect(left, 0, right-left, l.bottom()),
-			Style: diagram.Style{Fill: l.d.Groups[i].Fill}, Transparency: l.d.Groups[i].Transparency,
-		}
-		s.Boxes = append(s.Boxes, b)
-		if label := l.labels[i]; len(label.lines) > 0 {
-			s.Texts = append(s.Texts, label.text(b.ID, left+(right-left-label.width)/2, l.space.border, diagram.LabelText))
-		}
-	}
-	for i, f := range l.frames {
-		word := frameWords[f.kind]
-		if len(f.sections) == 0 {
-			word = "region"
-		}
-		frameIDs[i] = id(word)
-		b := diagram.Box{ID: frameIDs[i], Shape: diagram.Container, Rect: rect(f.left, f.top, f.right-f.left, f.bottom-f.top)}
-		b.Style.Fill, b.Transparency = f.region.Fill, f.region.Transparency
-		if f.parent != noFrame {
-			b.Parent = frameIDs[f.parent]
-		}
-		s.Boxes = append(s.Boxes, b)
-		if len(f.sections) == 0 {
-			continue
-		}
-		put := func(x across, y down, t block, role diagram.TextRole) {
-			if len(t.lines) == 0 {
-				return
-			}
-			s.Texts = append(s.Texts, t.text(b.ID, x, y, role))
-			headers = append(headers, rect(x, y, t.width, t.height))
-		}
-		if l.space.tab > 0 {
-			tab := diagram.Box{
-				ID: id(b.ID + " word"), Parent: b.ID, Layer: messageLayer, Shape: diagram.Tab,
-				Rect: rect(f.left, f.top, f.tabRight-f.left, f.word.height+l.space.tabAbove+l.space.tabUnder),
-			}
-			s.Boxes = append(s.Boxes, tab)
-			s.Texts = append(s.Texts, f.word.text(tab.ID, f.wordX, f.sections[0].y, diagram.NameText))
-		} else {
-			put(f.wordX, f.sections[0].y, f.word, diagram.NameText)
-		}
-		for k, part := range f.sections {
-			y := part.y
-			if k > 0 {
-				dividers = append(dividers, diagram.Line{
-					Points: []diagram.Point{point(f.left, y), point(f.right-across(l.space.cell), y)}, Stroke: diagram.Dashed, Role: diagram.GuideLine,
-				})
-				y += l.space.border
-			}
-			put(part.labelX, y, part.label, diagram.LabelText)
-		}
-	}
+	l.drawGroups(&s, id)
+	frameIDs, headers, dividers := l.drawFrames(&s, id)
 	for c := range l.columns {
 		c := columnIndex(c)
 		l.place(&s, c, l.born[c]-l.row, below)
@@ -246,4 +191,68 @@ func fit(s *diagram.Scene, height down) {
 		}
 	}
 	s.Size = diagram.Size{Width: right, Height: int(height)}
+}
+
+func (l *layout) drawGroups(s *diagram.Scene, id func(string) string) {
+	for i, g := range l.groups {
+		left, right := l.x[g.first]-l.before[g.first]-l.groupPadding(), l.x[g.last]+l.after[g.last]+l.groupPadding()
+		b := diagram.Box{
+			ID: id("group"), Shape: diagram.Container, Rect: rect(left, 0, right-left, l.bottom()),
+			Style: diagram.Style{Fill: l.d.Groups[i].Fill}, Transparency: l.d.Groups[i].Transparency,
+		}
+		s.Boxes = append(s.Boxes, b)
+		if label := l.labels[i]; len(label.lines) > 0 {
+			s.Texts = append(s.Texts, label.text(b.ID, left+(right-left-label.width)/2, l.space.border, diagram.LabelText))
+		}
+	}
+}
+
+func (l *layout) drawFrames(s *diagram.Scene, id func(string) string) ([]string, []diagram.Rect, []diagram.Line) {
+	frameIDs := make([]string, len(l.frames))
+	var headers []diagram.Rect
+	var dividers []diagram.Line
+	for i, f := range l.frames {
+		word := frameWords[f.kind]
+		if len(f.sections) == 0 {
+			word = "region"
+		}
+		frameIDs[i] = id(word)
+		b := diagram.Box{ID: frameIDs[i], Shape: diagram.Container, Rect: rect(f.left, f.top, f.right-f.left, f.bottom-f.top)}
+		b.Style.Fill, b.Transparency = f.region.Fill, f.region.Transparency
+		if f.parent != noFrame {
+			b.Parent = frameIDs[f.parent]
+		}
+		s.Boxes = append(s.Boxes, b)
+		if len(f.sections) == 0 {
+			continue
+		}
+		put := func(x across, y down, t block, role diagram.TextRole) {
+			if len(t.lines) == 0 {
+				return
+			}
+			s.Texts = append(s.Texts, t.text(b.ID, x, y, role))
+			headers = append(headers, rect(x, y, t.width, t.height))
+		}
+		if l.space.tab > 0 {
+			tab := diagram.Box{
+				ID: id(b.ID + " word"), Parent: b.ID, Layer: messageLayer, Shape: diagram.Tab,
+				Rect: rect(f.left, f.top, f.tabRight-f.left, f.word.height+l.space.tabAbove+l.space.tabUnder),
+			}
+			s.Boxes = append(s.Boxes, tab)
+			s.Texts = append(s.Texts, f.word.text(tab.ID, f.wordX, f.sections[0].y, diagram.NameText))
+		} else {
+			put(f.wordX, f.sections[0].y, f.word, diagram.NameText)
+		}
+		for k, part := range f.sections {
+			y := part.y
+			if k > 0 {
+				dividers = append(dividers, diagram.Line{
+					Points: []diagram.Point{point(f.left, y), point(f.right-across(l.space.cell), y)}, Stroke: diagram.Dashed, Role: diagram.GuideLine,
+				})
+				y += l.space.border
+			}
+			put(part.labelX, y, part.label, diagram.LabelText)
+		}
+	}
+	return frameIDs, headers, dividers
 }

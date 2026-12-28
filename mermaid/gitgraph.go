@@ -112,20 +112,11 @@ func readGitGraph(doc document) (diagram.Diagram, error) {
 			h.diagram.Direction = map[string]diagram.Direction{"LR": diagram.Right, "TB": diagram.Down, "BT": diagram.Up}[m[1]]
 		}
 	}
-	header.skipSpace()
-	header.start = header.at
+	header.nextStatement()
 	title := doc.title
-	for line := &header; line != nil; line = doc.next() {
-		if found, err := doc.readAccessible(line); err != nil {
+	for line, err := range doc.statementLines(&header, gitText) {
+		if err != nil {
 			return nil, err
-		} else if found {
-			continue
-		}
-		if _, err := line.dropComment(gitText); err != nil {
-			return nil, err
-		}
-		if line.done() {
-			continue
 		}
 		if line.takeWord("title") {
 			title = cmp.Or(label(line.rest()), title)
@@ -135,17 +126,21 @@ func readGitGraph(doc document) (diagram.Diagram, error) {
 			return nil, err
 		}
 	}
+	return h.finish(title, doc.accessible, gitLabels.lastOf(doc.settings) == gitgraph.Hidden), nil
+}
+
+func (h *gitHistory) finish(title string, accessible diagram.Accessible, hideLabels bool) gitgraph.Diagram {
 	slices.SortStableFunc(h.branches, func(a, b gitBranch) int { return cmp.Compare(a.order, b.order) })
 	for _, b := range h.branches {
 		h.diagram.Branches = append(h.diagram.Branches, b.name)
 	}
-	if gitLabels.lastOf(doc.settings) == gitgraph.Hidden {
+	if hideLabels {
 		for i := range h.diagram.Commits {
 			h.diagram.Commits[i].Label = ""
 		}
 	}
-	h.diagram.Title, h.diagram.Accessible = title, doc.accessible
-	return h.diagram, nil
+	h.diagram.Title, h.diagram.Accessible = title, accessible
+	return h.diagram
 }
 
 // start adds a branch and checks it out.
@@ -235,8 +230,7 @@ func (h *gitHistory) merge(c *cursor) error {
 }
 
 func (h *gitHistory) pick(c *cursor) error {
-	start := *c
-	start.at = start.start
+	start := c.whole()
 	a, err := readGitAttributes(c, "id", "tag", "parent")
 	if err != nil {
 		return err

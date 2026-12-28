@@ -22,15 +22,15 @@ const (
 // card is a frame with its place.
 type card struct {
 	Frame
-	look    kindLook
-	lane    int
-	sources []int
-	leaves  [2]bool // by side
-	enters  [2]bool
-	track   [2]int // of the relations that enter
-	name    []string
-	data    []dataLine
-	rect    diagram.Rect
+	look     kindLook
+	lane     int
+	sources  []int
+	leaves   [2]bool // by side
+	incoming [2]*reach
+	name     []string
+	data     []dataLine
+	x        int
+	size     diagram.Size
 }
 
 type dataLine struct {
@@ -74,16 +74,27 @@ func spacesIn(m diagram.Medium) spaces {
 type page struct {
 	medium diagram.Medium
 	spaces
-	frames  []card
-	lanes   []lane
-	headers int // the width of the headers
-	scene   diagram.Scene
+	frames []card
+	lanes  []lane
+	scene  diagram.Scene
+}
+
+func (f *card) connect(lane int, earlier []card) {
+	f.lane = lane
+	for _, source := range f.sources {
+		from := &earlier[source]
+		leaves, enters := sides(from, f)
+		from.leaves[leaves] = true
+		if f.incoming[enters] == nil {
+			f.incoming[enters] = &reach{}
+		}
+	}
 }
 
 // sides returns where the relation between two frames leaves the first and enters the second. It enters from the gutter
 // that is next to the lane of the second.
-func (p *page) sides(source, target int) (leaves, enters side) {
-	switch from, to := p.frames[source].lane, p.frames[target].lane; {
+func sides(source, target *card) (leaves, enters side) {
+	switch from, to := source.lane, target.lane; {
 	case from < to:
 		return below, above
 	case from > to:
@@ -120,75 +131,70 @@ func (p *page) fit(ctx context.Context) error {
 	return nil
 }
 
-// wrap breaks the texts into lines of a width, where 0 means no limit, and returns the width of the whole.
+// wrap breaks the texts into lines of a width, where 0 means no limit, and places the columns for them. It sets the width
+// of the scene and returns it, so the last call decides the layout.
 func (p *page) wrap(limit int) int {
 	m := p.medium
-	p.headers = 0
+	headers := 0
 	for i := range p.lanes {
 		l := &p.lanes[i]
 		var size diagram.Size
 		l.lines, size = lettering.WrapToSize(m, l.header, limit, diagram.MemberText)
-		p.headers = max(p.headers, size.Width)
+		headers = max(headers, size.Width)
 		l.rect.Height = size.Height + 2*m.Padding.Height
 	}
-	whole := 2*p.edge.Width + p.headers + p.header - p.column
+	x := p.edge.Width + headers + p.header
 	for i := range p.frames {
 		f := &p.frames[i]
-		size := m.Measure(f.look.word, diagram.LabelText)
-		var name diagram.Size
-		f.name, name = lettering.WrapToSize(m, f.Name, limit, diagram.NameText)
-		size = diagram.Size{Width: max(size.Width, name.Width), Height: size.Height + name.Height}
-		f.data = f.data[:0]
-		for _, line := range f.Data {
-			text := strings.TrimLeft(line, " \t")
-			indent := p.tab * (len(line) - len(text))
-			room := limit
-			if limit > 0 {
-				room = max(1, limit-indent)
-			}
-			lines, written := lettering.WrapToSize(m, text, room, diagram.MemberText)
-			size.Width = max(size.Width, indent+written.Width)
-			size.Height += written.Height
-			for _, part := range lines {
-				f.data = append(f.data, dataLine{text: part, indent: indent})
-			}
-		}
-		if len(f.data) > 0 {
-			size.Height += p.data
-		}
-		f.rect.Width = max(narrowest, size.Width+2*m.Padding.Width)
-		f.rect.Height = size.Height + 2*m.Padding.Height
-		whole += p.column + f.rect.Width
-	}
-	return whole
-}
-
-func (p *page) placeColumns() {
-	x := p.edge.Width + p.headers + p.header
-	for i := range p.frames {
-		f := &p.frames[i]
-		f.rect.X = x
-		x += f.rect.Width + p.column
+		f.wrap(m, p.spaces, x, limit)
+		x += f.size.Width + p.column
 	}
 	p.scene.Size.Width = x - p.column + p.edge.Width
+	return p.scene.Size.Width
+}
+
+func (f *card) wrap(m diagram.Medium, p spaces, x, limit int) {
+	f.x = x
+	size := m.Measure(f.look.word, diagram.LabelText)
+	var name diagram.Size
+	f.name, name = lettering.WrapToSize(m, f.Name, limit, diagram.NameText)
+	size = diagram.Size{Width: max(size.Width, name.Width), Height: size.Height + name.Height}
+	f.data = f.data[:0]
+	for _, line := range f.Data {
+		text := strings.TrimLeft(line, " \t")
+		indent := p.tab * (len(line) - len(text))
+		room := limit
+		if limit > 0 {
+			room = max(1, limit-indent)
+		}
+		lines, written := lettering.WrapToSize(m, text, room, diagram.MemberText)
+		size.Width = max(size.Width, indent+written.Width)
+		size.Height += written.Height
+		for _, part := range lines {
+			f.data = append(f.data, dataLine{text: part, indent: indent})
+		}
+	}
+	if len(f.data) > 0 {
+		size.Height += p.data
+	}
+	f.size.Width = max(narrowest, size.Width+2*m.Padding.Width)
+	f.size.Height = size.Height + 2*m.Padding.Height
 }
 
 // port returns the place at a side of a frame where relations leave or enter. Those that enter come from the left, and
 // stand there when others leave.
 func (f *card) port(s side, entering bool) int {
 	switch {
-	case !f.leaves[s] || !f.enters[s]:
-		return f.rect.X + (f.rect.Width-1)/2
+	case !f.leaves[s] || f.incoming[s] == nil:
+		return f.x + (f.size.Width-1)/2
 	case entering:
-		return f.rect.X + f.rect.Width/3
+		return f.x + f.size.Width/3
 	}
-	return f.rect.X + 2*f.rect.Width/3
+	return f.x + 2*f.size.Width/3
 }
 
 // reach is the part of a gutter that the relations into one frame need.
 type reach struct {
-	target     int
-	enters     side
 	start, end int
 	track      int
 }
@@ -199,25 +205,33 @@ func (p *page) assignTracks() {
 	gutters := make([][]*reach, len(p.lanes))
 	for i := range p.frames {
 		f := &p.frames[i]
-		var reaches [2]*reach
-		for _, source := range f.sources {
-			leaves, enters := p.sides(source, i)
-			start := p.frames[source].port(leaves, false)
-			if r := reaches[enters]; r != nil {
-				r.start = min(r.start, start)
+		f.span(p.frames[:i])
+		for i, r := range f.incoming {
+			if r == nil {
 				continue
 			}
-			reaches[enters] = &reach{target: i, enters: enters, start: start, end: f.port(enters, true)}
-			gutter := f.lane + int(enters)
-			gutters[gutter] = append(gutters[gutter], reaches[enters])
-			p.lanes[gutter].raised = p.lanes[gutter].raised || enters == below
+			gutter := f.lane + i
+			gutters[gutter] = append(gutters[gutter], r)
+			p.lanes[gutter].raised = p.lanes[gutter].raised || side(i) == below
 		}
 	}
 	for i, reaches := range gutters {
 		p.lanes[i].tracks = share(reaches)
-		for _, r := range reaches {
-			p.frames[r.target].track[r.enters] = r.track
+	}
+}
+
+func (f *card) span(earlier []card) {
+	for i, r := range f.incoming {
+		if r != nil {
+			r.end = f.port(side(i), true)
+			r.start = r.end
 		}
+	}
+	for _, source := range f.sources {
+		from := &earlier[source]
+		leaves, enters := sides(from, f)
+		r := f.incoming[enters]
+		r.start = min(r.start, from.port(leaves, false))
 	}
 }
 
@@ -246,7 +260,7 @@ func share(reaches []*reach) int {
 func (p *page) placeLanes() {
 	for _, f := range p.frames {
 		l := &p.lanes[f.lane]
-		l.rect.Height = max(l.rect.Height, f.rect.Height)
+		l.rect.Height = max(l.rect.Height, f.size.Height)
 	}
 	cells := lettering.InCells(p.medium)
 	y := 0
@@ -270,10 +284,10 @@ func (p *page) placeLanes() {
 		}
 	}
 	p.scene.Size.Height = y
-	for i := range p.frames {
-		f := &p.frames[i]
-		f.rect.Y = p.lanes[f.lane].rect.Y + p.edge.Height
-	}
+}
+
+func (p *page) bounds(f *card) diagram.Rect {
+	return diagram.Rect{X: f.x, Y: p.lanes[f.lane].rect.Y + p.edge.Height, Width: f.size.Width, Height: f.size.Height}
 }
 
 func (p *page) draw() {
@@ -289,19 +303,20 @@ func (p *page) draw() {
 	}
 	for i := range p.frames {
 		f := &p.frames[i]
+		bounds := p.bounds(f)
 		s.Boxes = append(s.Boxes, diagram.Box{
-			ID: f.ID, Layer: 1, Rect: f.rect, Shape: diagram.Rounded, Style: diagram.Style{Series: f.look.series, Tint: true},
+			ID: f.ID, Layer: 1, Rect: bounds, Shape: diagram.Rounded, Style: diagram.Style{Series: f.look.series, Tint: true},
 		})
-		p.write(f)
+		p.write(f, bounds)
 		for _, source := range f.sources {
 			p.relate(source, i)
 		}
 	}
 }
 
-func (p *page) write(f *card) {
+func (p *page) write(f *card, bounds diagram.Rect) {
 	padding := p.medium.Padding
-	inside := diagram.Rect{X: f.rect.X + padding.Width, Y: f.rect.Y + padding.Height, Width: f.rect.Width - 2*padding.Width}
+	inside := diagram.Rect{X: bounds.X + padding.Width, Y: bounds.Y + padding.Height, Width: bounds.Width - 2*padding.Width}
 	add := func(lines []string, role diagram.TextRole, indent int) {
 		r := inside
 		r.X += indent
@@ -321,23 +336,23 @@ func (p *page) write(f *card) {
 // relate draws a relation, straight from its source to the gutter beside the target, and along the track there.
 func (p *page) relate(source, target int) {
 	from, to := &p.frames[source], &p.frames[target]
-	leaves, enters := p.sides(source, target)
-	start := diagram.Point{X: from.port(leaves, false), Y: from.rect.Y}
-	end := diagram.Point{X: to.port(enters, true), Y: to.rect.Y}
+	leaves, enters := sides(from, to)
+	start := diagram.Point{X: from.port(leaves, false), Y: p.bounds(from).Y}
+	end := diagram.Point{X: to.port(enters, true), Y: p.bounds(to).Y}
 	cells := lettering.InCells(p.medium)
 	if leaves == below {
-		start.Y += from.rect.Height
+		start.Y += from.size.Height
 		if cells {
 			start.Y--
 		}
 	}
 	switch {
 	case enters == below:
-		end.Y += to.rect.Height
+		end.Y += to.size.Height
 	case cells:
 		end.Y--
 	}
-	y := p.lanes[to.lane+int(enters)].first + to.track[enters]*p.track
+	y := p.lanes[to.lane+int(enters)].first + to.incoming[enters].track*p.track
 	p.scene.Lines = append(p.scene.Lines, diagram.Line{
 		ID: from.ID + "->" + to.ID, From: from.ID, To: to.ID, Layer: 1, Head: diagram.ArrowMarker,
 		Points: []diagram.Point{start, {X: start.X, Y: y}, {X: end.X, Y: y}, end},

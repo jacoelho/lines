@@ -71,20 +71,11 @@ type architectureReader struct {
 func readArchitecture(doc document) (diagram.Diagram, error) {
 	r := architectureReader{doc: &doc, index: map[string]int{}}
 	header := doc.afterKind
-	header.skipSpace()
-	header.start = header.at
+	header.nextStatement()
 	title := doc.title
-	for line := &header; line != nil; line = doc.next() {
-		if found, err := doc.readAccessible(line); err != nil {
+	for line, err := range doc.statementLines(&header, architectureText) {
+		if err != nil {
 			return nil, err
-		} else if found {
-			continue
-		}
-		if _, err := line.dropComment(architectureText); err != nil {
-			return nil, err
-		}
-		if line.done() {
-			continue
 		}
 		if line.takeMatch(architectureTitle) != nil {
 			title = cmp.Or(label(line.rest()), title)
@@ -94,13 +85,17 @@ func readArchitecture(doc document) (diagram.Diagram, error) {
 			return nil, err
 		}
 	}
+	return r.diagram(title)
+}
+
+func (r *architectureReader) diagram(title string) (diagram.Diagram, error) {
 	for i, ends := range r.ends {
 		if err := r.checkEnds(ends); err != nil {
 			return nil, err
 		}
 		r.edges[i].From, r.edges[i].To = ends[0].End, ends[1].End
 	}
-	d := architecture.Diagram{Title: title, Accessible: doc.accessible, Edges: r.edges, Alignments: r.alignments}
+	d := architecture.Diagram{Title: title, Accessible: r.doc.accessible, Edges: r.edges, Alignments: r.alignments}
 	d.Services, d.Junctions, d.Groups = r.content()
 	if i := d.BrokenAlignment(); i >= 0 {
 		return nil, r.aligned[i].refuse()
@@ -223,7 +218,7 @@ func (r *architectureReader) align(c *cursor) error {
 		a.Members = append(a.Members, m[0])
 	}
 	if len(a.Members) < 2 {
-		return c.src.fail(Syntax, c.start, c.statement())
+		return c.invalidStatement()
 	}
 	r.alignments = append(r.alignments, a)
 	r.aligned = append(r.aligned, *c)
