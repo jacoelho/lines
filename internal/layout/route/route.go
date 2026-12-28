@@ -432,16 +432,23 @@ const gridMargin = 14
 // Route finds a way for every link. The directions are those that the ends of each link follow. Boxes that
 // cover more grid squares than the limit are a *diagram.LimitError.
 func Route(ctx context.Context, p *graph.Problem, rects []graph.Rect, flows []diagram.Direction) (Result, error) {
-	return Reroute(ctx, p, rects, flows, make([]bool, len(p.Items)), nil)
+	return new(Workspace).Reroute(ctx, p, rects, flows, make([]bool, len(p.Items)), nil)
+}
+
+// Workspace retains grid storage for successive routes by one caller. Results never borrow it.
+type Workspace struct {
+	cells   []square
+	best    []cost
+	reached []reached
 }
 
 // Reroute finds a way for the links without points, for those that a box now blocks, and for those that the new
 // ways disturb. The others keep their points. Links may meet a stretched box, by ItemIndex, away from the centre
 // of a side at a low cost.
-func Reroute(
+func (w *Workspace) Reroute(
 	ctx context.Context, p *graph.Problem, rects []graph.Rect, flows []diagram.Direction, stretched []bool, points [][]graph.Point,
 ) (Result, error) {
-	r, err := newRouter(ctx, p, rects, flows)
+	r, err := w.newRouter(ctx, p, rects, flows)
 	if err != nil {
 		return Result{}, err
 	}
@@ -616,7 +623,7 @@ func (r *router) moveEnds(l graph.LinkIndex, points []graph.Point, from, to int)
 	return points
 }
 
-func newRouter(ctx context.Context, p *graph.Problem, rects []graph.Rect, flows []diagram.Direction) (*router, error) {
+func (w *Workspace) newRouter(ctx context.Context, p *graph.Problem, rects []graph.Rect, flows []diagram.Direction) (*router, error) {
 	r := &router{ctx: ctx, p: p, rects: rects, flows: flows, grid: graph.Grid(p.Gap), free: noVisit}
 	r.patience = max(1000, searchWork/max(1, len(p.Links)))
 	for _, l := range p.Links {
@@ -640,12 +647,20 @@ func newRouter(ctx context.Context, p *graph.Problem, rects []graph.Rect, flows 
 		return nil, err
 	}
 	n := r.columns * r.rows
-	r.cells = make([]square, n)
+	if cap(w.cells) < n {
+		w.cells = make([]square, n)
+		w.best = make([]cost, n*int(headings))
+		w.reached = make([]reached, n*int(headings))
+	} else {
+		clear(w.cells[:n])
+		clear(w.reached[:n*int(headings)])
+	}
+	r.cells = w.cells[:n]
 	for i := range r.cells {
 		r.cells[i].owner, r.cells[i].visits = graph.NoItem, noVisit
 	}
-	r.best = make([]cost, n*int(headings))
-	r.reached = make([]reached, n*int(headings))
+	r.best = w.best[:n*int(headings)]
+	r.reached = w.reached[:n*int(headings)]
 	r.paths = make([][]step, len(p.Links))
 	r.open = make([]bool, len(p.Items))
 	r.delta = [headings]cell{right: 1, down: cell(r.columns), left: -1, up: cell(-r.columns)}

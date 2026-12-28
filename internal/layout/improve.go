@@ -29,6 +29,7 @@ func improve(ctx context.Context, p *graph.Problem, d Drawing, maxWidth int) (Dr
 		return d, nil
 	}
 	flows, inside, best := flows(p), p.Directions(), measure(p, d)
+	var workspace route.Workspace
 	placed, trials, searched := d.Rects, 0, 0
 	for l, idle := 0, 0; idle < len(p.Links); l = (l + 1) % len(p.Links) {
 		idle++
@@ -40,7 +41,7 @@ func improve(ctx context.Context, p *graph.Problem, d Drawing, maxWidth int) (Dr
 				return d, nil
 			}
 			trials++
-			next, work, err := apply(ctx, p, d, flows, placed, c)
+			next, work, err := apply(ctx, p, d, flows, placed, c, &workspace)
 			searched += work
 			if refuses(err) {
 				continue
@@ -206,7 +207,7 @@ func hasRoom(p *graph.Problem, rects []graph.Rect, c change) bool {
 // apply returns the drawing with a changed box, and the work of the searches. A box is stretched when its size
 // is not the one it was placed with.
 func apply(
-	ctx context.Context, p *graph.Problem, d Drawing, flows []diagram.Direction, placed []graph.Rect, c change,
+	ctx context.Context, p *graph.Problem, d Drawing, flows []diagram.Direction, placed []graph.Rect, c change, workspace *route.Workspace,
 ) (Drawing, int, error) {
 	rects, points, stretched := slices.Clone(d.Rects), slices.Clone(d.Points), make([]bool, len(d.Rects))
 	rects[c.item] = c.rect
@@ -218,7 +219,7 @@ func apply(
 			points[l] = nil
 		}
 	}
-	routed, err := route.Reroute(ctx, p, rects, flows, stretched, points)
+	routed, err := workspace.Reroute(ctx, p, rects, flows, stretched, points)
 	if err != nil {
 		return Drawing{}, 0, err
 	}

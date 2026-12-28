@@ -13,7 +13,7 @@ func TestMiddleLabelPrefersEarlierStepOnTie(t *testing.T) {
 		Items: []graph.Item{{Parent: graph.NoItem}, {Parent: graph.NoItem}},
 		Links: []graph.Link{{From: 0, To: 1}},
 	}
-	r, err := newRouter(t.Context(), p, []graph.Rect{{}, {X: 30}}, nil)
+	r, err := new(Workspace).newRouter(t.Context(), p, []graph.Rect{{}, {X: 30}}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,7 +36,7 @@ func TestClearanceCostAtEdges(t *testing.T) {
 			Links: []graph.Link{{From: 0, To: 1}},
 		}
 		end := graph.Point{X: 10 * gap, Y: 10 * gap}
-		r, err := newRouter(t.Context(), p, []graph.Rect{{}, {X: end.X, Y: end.Y}}, nil)
+		r, err := new(Workspace).newRouter(t.Context(), p, []graph.Rect{{}, {X: end.X, Y: end.Y}}, nil)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -237,7 +237,7 @@ Seeds that produce exactly the same rectangles share one routing result within t
 
 During the search for one edge the guides, occupancy and target stay fixed. When a straight scan passes through an unowned cell where that heading cannot stop, the router records its cost in the distance table. A later scan that reaches the same cell in the same direction at equal or higher cost stops there. Both scans have the same continuation, and neither can incur a first-step penalty beyond that cell. These intermediate records never enter the queue or the selected path. Owned cells are excluded, because a search can start at a box door.
 
-The queue sorts a batch of equal estimates once and keeps the search order. One buffer for waiting states serves all priorities. When the router removes a path, it releases its visits and keeps the empty step slice for the replacement. Scratch buffers belong to one routing call.
+The queue sorts a batch of equal estimates once and keeps the search order. One buffer for waiting states serves all priorities. When the router removes a path, it releases its visits and keeps the empty step slice for the replacement. Each seed routes with private storage. Sequential refinement trials share a workspace for the grid, distances and predecessors. Each trial starts with clean cells and generations. Results own their points and labels, and the workspace expires with refinement.
 
 Full-width distances are separate from packed predecessor and generation metadata, which holds occupancy and search storage at 72 bytes per grid cell. Metadata is cleared before a generation is reused. The [second performance investigation](docs/performance/ROUND2.md) documents the bounds, measurements and output-equivalence checks.
 
