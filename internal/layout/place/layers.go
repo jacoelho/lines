@@ -35,9 +35,10 @@ type vertex struct {
 }
 
 type layering struct {
-	f      frame
-	v      []vertex
-	layers [][]vertexIndex // by rank, then by slot
+	positions []across
+	f         frame
+	v         []vertex
+	layers    [][]vertexIndex // by rank, then by slot
 }
 
 // inLayers places one part in layers: ranks, then an order with few crossings, then positions
@@ -736,13 +737,16 @@ func (ly *layering) wish(i vertexIndex, round int) (at, weight across) {
 
 // middle returns the median of where the vertices of some lists stand.
 func (ly *layering) middle(lists ...[]vertexIndex) across {
-	var ends []across
+	ends := ly.positions[:0]
 	for _, list := range lists {
 		for _, j := range list {
 			ends = append(ends, ly.v[j].at)
 		}
 	}
-	slices.Sort(ends)
+	ly.positions = ends
+	if len(ends) > 2 {
+		slices.Sort(ends)
+	}
 	mid := len(ends) / 2
 	if len(ends)%2 == 0 {
 		return floorDiv(ends[mid-1]+ends[mid], 2)
