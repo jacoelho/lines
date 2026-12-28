@@ -138,6 +138,9 @@ When the drawing has a defect, such as an edge that runs through a box, the comm
 | Git graph | `diagram/gitgraph` | `gitGraph` |
 | Wardley map | `diagram/wardley` | `wardley`, `wardley-beta` |
 | Railroad | `diagram/railroad` | `railroad`, `railroad-ebnf`, `railroad-abnf`, `railroad-peg` |
+| Requirement | `diagram/requirement` | `requirementDiagram` |
+| Agent flow | `diagram/flowchart` | `agentflow`, `agentflow-beta` |
+| Use case | `diagram/usecase` | `usecase`, `usecase-beta` |
 | Info | `diagram/flowchart` | `info` |
 
 [Kinds of diagrams](docs/diagrams.md) shows a picture of each kind, what it looks like in a terminal, and the settings that change it.
@@ -189,6 +192,9 @@ These variables have an effect with every theme:
 - **Venn diagram:** `venn1` to `venn8`
 - **Mind map:** `git0` for the root, `cScale1` to `cScale9` for the branches
 - **Git graph:** `git0` to `git7`
+- **Requirement:** `requirementBackground`, `requirementBorderColor`, `requirementTextColor`, `relationColor`
+- **Agent flow:** `flowContainerStroke`
+- **Use case:** `usecaseBkg`, `usecaseBorder`, `usecaseBoundaryBkg`, `usecaseBoundaryBorder`
 
 All kinds that colour their parts one after the other use the colours of the slices of a pie chart, in the same order. After the eighth node, a Sankey diagram starts again with the first colour. Its setting `nodeColors` gives a node a colour of its own, by name. The themes `neutral` and `forest` keep the light colours for these parts.
 

@@ -47,9 +47,9 @@ func (e *Error) Error() string {
 	return fmt.Sprintf("line %d, column %d: %v: %q", e.Line, e.Column, e.Reason, e.Text)
 }
 
-// IgnoredError lists the settings of colours, the properties of styles, the labels of symbols and the shapes of subgraphs
-// that have no effect because they cannot be drawn, in the order of the text. Parse returns it together with the
-// complete diagram, so a caller can ignore it and use the diagram.
+// IgnoredError lists the settings of colours, the properties of styles, the labels of symbols, the shapes of subgraphs and
+// the looks of actors that have no effect because they cannot be drawn, in the order of the text. Parse returns it
+// together with the complete diagram, so a caller can ignore it and use the diagram.
 type IgnoredError struct{ Settings []*Error }
 
 func (e *IgnoredError) Error() string {
@@ -117,6 +117,12 @@ var grammars = map[string]grammar{
 	"wardley":         wardleyGrammar,
 	"wardley-beta":    wardleyGrammar,
 	"info":            infoGrammar,
+	"usecase":         useCaseGrammar,
+	"usecase-beta":    useCaseGrammar,
+
+	"requirementDiagram": requirementGrammar,
+	"agentflow":          agentflowGrammar,
+	"agentflow-beta":     agentflowGrammar,
 
 	"railroad":           railroadGrammar(railroadCalls),
 	"railroad-beta":      railroadGrammar(railroadCalls),

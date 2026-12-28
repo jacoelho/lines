@@ -54,42 +54,54 @@ var flowchartGrammar = grammar{read: readFlowchart, section: "flowchart", looks:
 }}
 
 func readFlowchart(doc document) (diagram.Diagram, error) {
-	r := flowchartReader{doc: doc, nest: newNest[element](doc, takeNodeID, "style")}
-	r.nest.edges = map[string]bool{}
-	r.doc.joinObject(&doc.afterKind)
-	statements, err := r.doc.statements(&doc.afterKind, nestedText, nil)
-	if err != nil {
+	r := newFlowchartReader(doc)
+	if err := r.read(nil, r.statement); err != nil {
 		return nil, err
 	}
-	doc.afterKind.skipSpace()
-	if !strings.HasPrefix(doc.afterKind.rest(), ";") && len(statements) > 0 {
+	return r.diagram(), nil
+}
+
+func newFlowchartReader(doc document) flowchartReader {
+	r := flowchartReader{doc: doc, nest: newNest[element](doc, takeNodeID, "style")}
+	r.nest.edges = map[string]bool{}
+	return r
+}
+
+// read reads the direction after the keyword, and each statement with the given function. The literal is that of a
+// notation with comments after a statement, or nil.
+func (r *flowchartReader) read(literal *regexp.Regexp, statement func(*cursor) error) error {
+	header := &r.doc.afterKind
+	r.doc.joinObject(header)
+	statements, err := r.doc.statements(header, nestedText, literal)
+	if err != nil {
+		return err
+	}
+	header.skipSpace()
+	if !strings.HasPrefix(header.rest(), ";") && len(statements) > 0 {
 		direction, err := readDirection(&statements[0])
 		if err != nil {
-			return nil, err
+			return err
 		}
 		r.direction = direction
 		statements = statements[1:]
 	}
 	for line := r.doc.next(); line != nil; line = r.doc.next() {
 		r.doc.joinObject(line)
-		more, err := r.doc.statements(line, nestedText, nil)
+		more, err := r.doc.statements(line, nestedText, literal)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		statements = append(statements, more...)
 	}
 	for i := range statements {
-		if err := r.statement(&statements[i]); err != nil {
-			return nil, err
+		if err := statement(&statements[i]); err != nil {
+			return err
 		}
 	}
 	if err := r.nest.expectClosed(0); err != nil {
-		return nil, err
+		return err
 	}
-	if err := r.styleEdges(); err != nil {
-		return nil, err
-	}
-	return r.diagram(), nil
+	return r.styleEdges()
 }
 
 // styleEdges gives each edge the look for all of them, then that of its classes and then that of its number.
@@ -132,37 +144,53 @@ func readDirection(c *cursor) (diagram.Direction, error) {
 var refusedFlowchartStatement = regexp.MustCompile(`^click\s`)
 
 func (r *flowchartReader) statement(c *cursor) error {
+	if c.takeWord("subgraph") {
+		return r.openSubgraph(c)
+	}
+	if found, err := r.commonStatement(c); found {
+		return err
+	}
+	if id := r.takeKnownEdge(c); id != "" {
+		return r.aboutEdge(c, id)
+	}
+	return r.chain(c, r.node, readLink)
+}
+
+// commonStatement reads the statements that each notation of a flowchart has, but for those about nodes and edges.
+func (r *flowchartReader) commonStatement(c *cursor) (found bool, err error) {
 	switch {
 	case refusedFlowchartStatement.MatchString(c.rest()):
-		return c.refuse()
-	case c.takeWord("subgraph"):
-		return r.openSubgraph(c)
+		return true, c.refuse()
 	case c.takeWord("end"):
-		return r.closeSubgraph(c)
+		return true, r.closeSubgraph(c)
 	case c.takeWord("linkStyle"):
-		return r.readLinkStyle(c)
+		return true, r.readLinkStyle(c)
 	case c.takeWord("direction"):
 		direction, err := readDirection(c)
 		if err != nil {
-			return err
+			return true, err
 		}
 		if self := r.nest.current(); self != topLevel {
 			r.nest.content(self).direction = direction
 		} else {
 			r.direction = direction
 		}
-		return nil
+		return true, nil
 	}
-	if found, err := r.nest.styleStatement(c); found {
-		return err
+	return r.nest.styleStatement(c)
+}
+
+// takeKnownEdge takes the ID of an edge at the start of a statement about it.
+func (r *flowchartReader) takeKnownEdge(c *cursor) string {
+	if len(r.nest.edges) == 0 {
+		return ""
 	}
-	if len(r.nest.edges) > 0 {
-		if m := aboutID.FindStringSubmatch(c.rest()); m != nil && r.nest.edges[m[1]] {
-			c.at += offset(len(m[1]))
-			return r.aboutEdge(c, m[1])
-		}
+	m := aboutID.FindStringSubmatch(c.rest())
+	if m == nil || !r.nest.edges[m[1]] {
+		return ""
 	}
-	return r.chain(c)
+	c.at += offset(len(m[1]))
+	return m[1]
 }
 
 var (
@@ -209,7 +237,7 @@ func (r *flowchartReader) aboutEdge(c *cursor, id string) error {
 		return c.expectEnd()
 	}
 	c.take("@")
-	fields, err := readFields(c)
+	fields, err := readFields(c, onlyScalars)
 	if err != nil {
 		return err
 	}
@@ -317,9 +345,14 @@ func (r *flowchartReader) closeSubgraph(c *cursor) error {
 	return nil
 }
 
+type (
+	nodeTaker func(*cursor) (boxIndex, error)
+	linkTaker func(*cursor) (flowchart.Edge, error)
+)
+
 // chain reads "a & b --> c -- text --- d".
-func (r *flowchartReader) chain(c *cursor) error {
-	from, err := r.nodeList(c)
+func (r *flowchartReader) chain(c *cursor, node nodeTaker, takeLink linkTaker) error {
+	from, err := nodeList(c, node)
 	if err != nil {
 		return err
 	}
@@ -332,13 +365,13 @@ func (r *flowchartReader) chain(c *cursor) error {
 		if err != nil {
 			return err
 		}
-		link, err := readLink(c)
+		link, err := takeLink(c)
 		if err != nil {
 			return err
 		}
 		link.ID = id
 		c.skipSpace()
-		to, err := r.nodeList(c)
+		to, err := nodeList(c, node)
 		if err != nil {
 			return err
 		}
@@ -373,10 +406,10 @@ func (r *flowchartReader) takeEdgeID(c *cursor) (string, error) {
 	return id, nil
 }
 
-func (r *flowchartReader) nodeList(c *cursor) ([]boxIndex, error) {
+func nodeList(c *cursor, node nodeTaker) ([]boxIndex, error) {
 	var nodes []boxIndex
 	for {
-		i, err := r.node(c)
+		i, err := node(c)
 		if err != nil {
 			return nil, err
 		}
@@ -460,7 +493,7 @@ func takeShape(c *cursor) (text string, shape flowchart.Shape, found bool, err e
 // nodeObject reads the shape and the label of a node between braces.
 func (r *flowchartReader) nodeObject(c *cursor, i boxIndex) error {
 	start := c.at
-	fields, err := readFields(c)
+	fields, err := readFields(c, onlyScalars)
 	if err != nil {
 		return err
 	}
@@ -484,11 +517,16 @@ func (r *flowchartReader) nodeObject(c *cursor, i boxIndex) error {
 			return c.src.fail(Unsupported, f.at, f.name())
 		}
 	}
+	r.dropSymbolLabel(e, start)
+	return nil
+}
+
+// dropSymbolLabel notes the label of a shape that shows none.
+func (r *flowchartReader) dropSymbolLabel(e *element, at offset) {
 	if e.shape.Symbol() && e.label != "" {
-		*r.doc.ignored = append(*r.doc.ignored, c.src.fail(Unsupported, start, "label: "+e.label))
+		*r.doc.ignored = append(*r.doc.ignored, r.doc.src.fail(Unsupported, at, "label: "+e.label))
 		e.label = ""
 	}
-	return nil
 }
 
 // takeLabel takes a text up to its closing bracket. Text without quotes holds no bracket and no quote.

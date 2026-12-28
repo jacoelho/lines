@@ -1,0 +1,40 @@
+agentflow TB
+%% title: Agentflow: agents that answer support mail
+%% check: Triage and Answer are flows with their steps inside. The six roles have different shapes: Mail is an input, Sort a task, search_orders a tool, Refund? a decision, Tone guide a document and Send reply an action.
+%% check: Audit is one box that says 2 steps, and the line from Send reply ends at it. Tone guide is in no flow, and its two lines are dotted without ends.
+%% check: The line for a failed search ends in a cross. Mail server is a box with «connector» above its name.
+  connector smtp["Mail server"]@{ protocol: "smtp" }
+
+  global
+    guide["Tone guide"]@{ shape: refdoc }
+  end
+
+  flow triage["Triage"]
+    mail["Mail"]@{ shape: input, example: "Where is my order?" }
+    sort["Sort"]@{ shape: task }
+    mail --> sort
+    sort -.- guide
+  end
+
+  flow answer["Answer"]
+    search["search_orders"]@{
+      shape: tool
+      params: "customer :: String"
+      retry: 2
+    }
+    ask["Ask the customer"]
+    refund["Refund?"]@{ shape: decision }
+    reply["Send reply"]@{ shape: action, connectorRef: "smtp.send" }
+    search --x ask
+    search --> refund
+    refund -- yes --> reply
+    reply -.- guide
+  end
+  answer@{ model: "large", instruction: "Answer in the language of the customer." }
+
+  flow audit["Audit"]@{ view: collapsed }
+    log["Log"] --> review["Review"]
+  end
+
+  sort --> search
+  reply --> log

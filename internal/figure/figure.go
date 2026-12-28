@@ -1,4 +1,4 @@
-// Package figure turns the boxes and edges of flowcharts, class, state and entity diagrams into a scene.
+// Package figure turns boxes and the edges between them into a scene, for every kind of diagram that is made of them.
 // Each of these kinds says what its elements look like, and shares the rest.
 package figure
 
@@ -42,7 +42,8 @@ type Section []Row
 // Row is one line of cells in a box. Rows with several cells form columns. A single one is centred, but for
 // diagram.MemberText.
 type Row struct {
-	Cells []Cell
+	Cells   []Cell
+	Letters int // about how many letters a line of a single cell has at most, 0 for no limit
 }
 
 // Cell is one text of a row.

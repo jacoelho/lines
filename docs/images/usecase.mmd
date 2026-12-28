@@ -1,0 +1,28 @@
+---
+title: Lending books
+---
+usecase
+%% title: Use cases: actors, a system and its parts
+%% check: Reader and Librarian are stick figures left of the box Library. Reserve includes Check the card, and Pay a fine extends Return. Student is a special case of Reader. A dotted line joins the note to Reserve, and Card lists its data in the order of the text.
+actor Reader
+actor Student
+actor Librarian@{ business: true } <<Staff>>
+systemBoundary library["Library"]
+  Reserve("Reserve a book")
+  Return("Return a book")
+  Fine("Pay a fine")
+  Check[Check the card]
+end
+json Card@{
+  "number": 4711,
+  "valid": true,
+  "books": ["Emma", "Dune"]
+}
+Student --|> Reader
+Reader --> Reserve
+Reader -- brings back --> Return
+Librarian --> Return
+Reserve ..> : include Check
+Fine ..> : extend Return
+Check --> Card
+note for Reserve "At most five books"
