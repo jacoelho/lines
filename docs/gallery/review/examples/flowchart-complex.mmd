@@ -1,0 +1,30 @@
+flowchart TB
+  start([Customer opens the shop]) --> search[Search the catalogue]
+  search --> found{Found?}
+  found -->|No| suggest[/Suggest similar books/]
+  suggest -.-> search
+  found -->|Yes| cart[Add to cart]
+  subgraph checkout [Checkout]
+    direction LR
+    address[Address] --> pay{{Payment}}
+    pay -->|refused| retry[Try another card]
+    retry --> pay
+  end
+  cart --> address
+  pay ==>|accepted| orders[(Orders)]
+  subgraph warehouse [Warehouse]
+    pick[Pick] --> pack[Pack]
+    pack --> label[Print label]
+    subgraph carriers [Carriers]
+      post[Post]
+      bike[Bike courier]
+    end
+    label --> post & bike
+  end
+  orders --> pick
+  orders -.-> mail>Send a receipt]
+  post --> done((Delivered))
+  bike --> done
+  mail --x spam[Spam folder]
+  classDef warn fill:#ffe8cc,stroke:#d9480f
+  class retry,spam warn

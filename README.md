@@ -207,7 +207,14 @@ Other variables are read and have no effect.
 
 A colour is a name, a hexadecimal number with three or six digits, `rgb(…)` or `hsl(…)`. Themes and styles do not support transparent colours. `box` and `rect` in a sequence diagram also take `rgba(…)`, `hsla(…)` and `transparent`. A theme name or a colour that cannot be used is ignored, and so is a property of a `style`, `classDef` or `linkStyle` statement other than `fill`, `stroke`, `color`, `stroke-width` and `stroke-dasharray`. A `stroke-width` of 0, a label on a shape without room for text and a shape for a subgraph are ignored too. `mermaid.Parse` then returns the complete diagram together with a `*mermaid.IgnoredError`, which lists each ignored part with its line and column. The `lines` command prints them as warnings. Put quotes around a colour that starts with `#` in front matter, because YAML reads `#` after a space as the start of a comment.
 
-SVG and PNG target a contrast ratio of 4.5 to 1 for automatic text colours against the fill behind the label, and replace a text colour of the theme that misses it. Page CSS can change that contrast. Edge labels use the main text colour unless the theme sets `MutedText`. For a tinted box, `--lines-tint-1` through `--lines-tint-9` set the fill separately from the series outline. A `color` in a `style`, `classDef` or `linkStyle` statement is always kept.
+SVG and PNG target a contrast ratio of 4.5 to 1 for automatic text colours against the fill behind the label, and replace a text colour of the theme that misses it. Page CSS can change that contrast. Edge labels use the main text colour unless the theme sets `MutedText`. A `color` in a `style`, `classDef` or `linkStyle` statement is always kept.
+
+A page that embeds an SVG can replace the theme colours in its CSS. Each variable is independent, so a fill or text that the page does not set keeps the colour of the theme. For a dark background, set at least:
+
+- **Text:** `--lines-text` and `--lines-text-muted`, which edge labels also use
+- **Lines:** `--lines-line`, `--lines-node-stroke` and `--lines-container-stroke`
+- **Fills:** `--lines-background`, `--lines-node-fill`, `--lines-container-fill`, `--lines-header-fill`, `--lines-row-fill` and `--lines-note-fill`
+- **Tinted fills:** `--lines-tint-1` through `--lines-tint-9`, for boxes in a light shade of a series colour, such as the events of a timeline
 
 A Go program sets the colours of any diagram with `diagram.Themed`:
 

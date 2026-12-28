@@ -1,0 +1,37 @@
+sequenceDiagram
+  autonumber
+  actor U as User
+  box Shop
+    participant W as Web shop
+    participant O as Orders
+  end
+  participant P as Payment service
+  participant Q as Queue
+  U->>+W: Place the order
+  W->>+O: Create the order
+  Note over W,O: Both calls carry the same key
+  loop every item
+    O->>O: Reserve stock
+  end
+  alt all items in stock
+    O->>+P: Ask for the money
+    alt card accepted
+      P-->>O: Paid
+      par tell the warehouse
+        O-)Q: Order paid
+      and tell the customer
+        O-->>W: Confirmation
+      end
+    else card refused
+      P-->>-O: Refused
+      O-->>W: Ask for another card
+    end
+  else an item is missing
+    O--xW: Out of stock
+  end
+  deactivate O
+  opt newsletter wanted
+    W-)Q: Add the address
+  end
+  W-->>-U: Show the result
+  Note right of Q: Read by the warehouse

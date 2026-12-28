@@ -1,0 +1,38 @@
+treeView-beta
+  shop/
+    cmd/
+      shop/
+        main.go ## starts the program
+    internal/
+      orders/
+        order.go :::highlight ## the state of an order
+        order_test.go
+        store/
+          postgres.go
+          memory.go ## used in tests
+      payment/
+        card.go
+        invoice.go
+      mail/
+        templates/
+          receipt.html
+          reminder.html
+        send.go
+    web/
+      pages/
+        Cart.tsx
+        Checkout.tsx :::highlight
+        "price list.tsx"
+      styles/
+        theme.css
+        print.css
+      package.json
+    docs/
+      architecture.md
+      decisions/
+        001-one-database.md
+        002-queue.md
+    .env ## not in the repository
+    go.mod
+    Makefile
+    README.md

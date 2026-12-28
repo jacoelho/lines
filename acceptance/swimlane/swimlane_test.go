@@ -467,6 +467,16 @@ func TestHorizontalLaneHeadingsShareAColumn(t *testing.T) {
 	}
 }
 
+func TestLabelOfALinkNamedLikeALaneStaysOutOfTheHeadings(t *testing.T) {
+	s := image(t, read(t, "swimlane LR\n  subgraph sales\n    a\n  end\n  subgraph finance\n    b\n  end\n  a sales@-->|order| b\n"), 0)
+	for _, text := range s.Texts {
+		if text.Role == diagram.EdgeText && text.Rect.X > s.Nodes()["a"].X+s.Nodes()["a"].Width {
+			return
+		}
+	}
+	t.Errorf("the label does not stand after the first step: %v", s.Texts)
+}
+
 func TestLanesShareTheOrderOfTheSteps(t *testing.T) {
 	s := image(t, read(t, support), 0)
 	checkLanes(t, s, diagram.Right, "Customer", "Support", "Engineering")

@@ -1,4 +1,4 @@
-"""Package the Lines gallery and a saved Lines/Pele comparison for offline review."""
+"""Package the Lines gallery and the saved Pele drawings for offline review."""
 
 import argparse
 import base64
@@ -22,43 +22,35 @@ def drawing(data, renderer):
                 sha256=hashlib.sha256(raw).hexdigest(), data=data)
 
 
-def pairs(gallery, reference):
+def pairs(gallery):
     lines = dict(re.findall(r'<section id="([^"]+)">(.*?)</section>', gallery, re.S))
-    observations = {}
+    rows = (HERE / "pele" / "sources.sha256").read_text().splitlines()
+    drawn = {name: digest for digest, name in map(str.split, rows)}
     for row in (HERE / "observations.txt").read_text().splitlines():
-        key, simple, complex_note = row.split("|")
-        observations[key] = [simple, complex_note]
-    seen = set()
-    for key, title, body in re.findall(r'<h2 id="([\w-]+)">([^<]+)</h2>(.*?)</section>', reference, re.S):
-        images = re.findall(r'base64,([^"]+)', body)
-        sources = re.findall(r'<pre>(.*?)</pre>', body, re.S)
-        if key in seen or len(images) != 4 or len(sources) != 2:
-            raise ValueError(f"Expected two distinct pairs for {key}")
-        seen.add(key)
-        for i, level in enumerate(("simple", "complex")):
-            case = f"{key}-{level}"
+        kind, title, simple, complex_note = row.split("|")
+        for level, note in (("simple", simple), ("complex", complex_note)):
+            case = f"{kind}-{level}"
             section = lines[case]
             source = html.unescape(section.split("<summary>Mermaid text</summary><pre>")[1].split("</pre>")[0])
-            if source.strip() != html.unescape(sources[i]).strip():
-                raise ValueError(f"Mermaid source differs for {case}")
+            example = (HERE / "examples" / f"{case}.mmd").read_bytes()
+            if source.strip() != example.decode().strip():
+                raise ValueError(f"The gallery has another Mermaid source for {case}")
+            if drawn.pop(f"{case}.mmd", None) != hashlib.sha256(example).hexdigest():
+                raise ValueError(f"The Pele drawing of {case} has another Mermaid source")
             data, = re.findall(r'<figcaption>SVG</figcaption><img src="[^"]*base64,([^"]+)"', section)
-            yield dict(id=case, title=html.unescape(title), kind=key, level=level, source=source,
-                       note=observations[key][i],
-                       drawings=[drawing(html.unescape(data), "Lines"), drawing(images[2*i+1], "Pele")])
-    if seen != observations.keys():
-        raise ValueError(f"Diagram types differ: {seen ^ observations.keys()}")
+            pele = base64.b64encode((HERE / "pele" / f"{case}.svg").read_bytes()).decode()
+            yield dict(id=case, title=title, kind=kind, level=level, source=source, note=note,
+                       drawings=[drawing(html.unescape(data), "Lines"), drawing(pele, "Pele")])
+    if drawn:
+        raise ValueError(f"No observations for {sorted(drawn)}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gallery", type=Path, default=Path("bin/visual-review.html"))
-    parser.add_argument("--reference", type=Path, default=Path("../lines-pele-comparison/index.html"))
     parser.add_argument("--output", type=Path, default=Path("bin/lines-vs-pele.html"))
     args = parser.parse_args()
-    reference = args.reference.read_text()
-    if "pele-go v0.2.0" not in reference:
-        raise ValueError("Expected the saved pele-go v0.2.0 reference")
-    cases = list(pairs(args.gallery.read_text(), reference))
+    cases = list(pairs(args.gallery.read_text()))
     page = (HERE / "review.html").read_text()
     page = page.replace("/* review.js */", (HERE / "review.js").read_text())
     page = page.replace("/* cases */", json.dumps(cases).replace("<", r"\u003c"))

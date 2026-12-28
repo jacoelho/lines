@@ -1,0 +1,11 @@
+requirementDiagram
+  requirement Login {
+    id: 1
+    text: Users can log in.
+    risk: low
+    verifymethod: test
+  }
+  element App {
+    type: software
+  }
+  App - satisfies -> Login

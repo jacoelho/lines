@@ -1,0 +1,35 @@
+stateDiagram-v2
+  [*] --> Idle
+  Idle --> Checking : card inserted
+  state valid <<choice>>
+  Checking --> valid
+  valid --> Session : card is known
+  valid --> Returned : card is unknown
+  state Session {
+    [*] --> Pin
+    Pin --> Pin : wrong pin
+    Pin --> Menu : correct pin
+    state Menu {
+      [*] --> Choose
+      Choose --> Balance : show balance
+      Balance --> Choose : back
+      Choose --> Amount : take money
+    }
+    Menu --> Paying : confirm
+    state Paying {
+      [*] --> Counting
+      Counting --> [*]
+      --
+      [*] --> Printing
+      Printing --> [*]
+    }
+    Paying --> [*]
+  }
+  Session --> Returned : done
+  Session --> Blocked : three wrong pins
+  Returned --> Idle : card taken
+  Blocked --> [*]
+  note right of Blocked
+    The bank must
+    release the card
+  end note

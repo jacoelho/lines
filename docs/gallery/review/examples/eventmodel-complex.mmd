@@ -1,0 +1,23 @@
+eventmodeling
+tf 01 ui SearchPage
+tf 02 cmd ReserveRoom [[Reservation]]
+tf 03 evt RoomReserved { nights: 3 }
+tf 04 rmo OpenPayments
+tf 05 ui PaymentPage
+tf 06 cmd PayRoom
+tf 07 evt RoomPaid { amount: 240 }
+
+rf 08 evt Bank.PaymentReturned
+tf 09 pcr RefundWatcher
+tf 10 cmd CancelRoom
+tf 11 evt RoomCancelled
+tf 12 rmo RoomPlan ->> 03 ->> 11
+tf 13 ui ReceptionDesk
+
+data Reservation {
+  guest: 'Ana'
+  room: 'double'
+  options: {
+    breakfast: true
+  }
+}

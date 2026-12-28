@@ -1,0 +1,13 @@
+railroad-ebnf-beta
+title A small query language
+
+query     = "SELECT" , fields , "FROM" , name , [ where ] , [ order ] , ";" ;
+fields    = "*" | ( field , { "," , field } ) ;
+field     = name , [ "AS" , name ] ;
+where     = "WHERE" , condition , { ( "AND" | "OR" ) , condition } ;
+condition = [ "NOT" ] , name , ( "=" | "<" | ">" | "LIKE" ) , value ;
+order     = "ORDER BY" , name , [ "ASC" | "DESC" ] , { "," , name , [ "ASC" | "DESC" ] } ;
+value     = number | text | "NULL" ;
+number    = [ "-" ] , digit+ , [ "." , digit+ ] ;
+text      = "'" , { ? any character but a quote ? } , "'" ;
+name      = letter , { letter | digit | "_" } ;

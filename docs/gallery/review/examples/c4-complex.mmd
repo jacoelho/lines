@@ -1,0 +1,24 @@
+C4Container
+  title Containers of an online library
+  Person(reader, "Reader", "Borrows and returns books")
+  Person_Ext(guest, "Guest", "Only looks around")
+  System_Ext(mail, "Mail service", "Sends letters and reminders")
+  System_Ext(pay, "Payment service", "Collects fines")
+  System_Boundary(library, "Online library") {
+    Container(web, "Web site", "TypeScript", "Search, loans and account")
+    Container(app, "Phone app", "Kotlin, Swift", "Reads books without a network")
+    Container(api, "API", "Go", "Rules for loans and fines")
+    ContainerDb(data, "Loans", "PostgreSQL", "Readers, books and loans")
+    ContainerQueue(jobs, "Jobs", "NATS", "Work for later")
+    Container(worker, "Worker", "Go", "Reminders and reports")
+  }
+  Rel(reader, web, "Uses", "HTTPS")
+  Rel(reader, app, "Reads with")
+  Rel(guest, web, "Looks at", "HTTPS")
+  Rel(web, api, "Calls", "JSON")
+  Rel(app, api, "Calls", "JSON")
+  Rel(api, data, "Reads and writes", "SQL")
+  Rel(api, jobs, "Adds work")
+  Rel(worker, jobs, "Takes work")
+  Rel(worker, mail, "Sends reminders", "SMTP")
+  Rel(api, pay, "Asks for fines", "HTTPS")

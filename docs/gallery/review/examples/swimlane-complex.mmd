@@ -1,0 +1,34 @@
+swimlane-beta LR
+  subgraph customer [Customer]
+    ask([Reports a fault])
+    answer[Sends a photo]
+    happy((Closed))
+  end
+  subgraph support [Support]
+    sort{Known fault?}
+    guide[Sends the guide]
+    more[Asks for a photo]
+  end
+  subgraph workshop [Workshop]
+    check[Checks the device]
+    fix{Can be repaired?}
+    repair[Repairs it]
+    swap[Takes a new one]
+  end
+  subgraph stock [Stock]
+    part[(Spare parts)]
+    send[Sends the parcel]
+  end
+  ask --> sort
+  sort -->|Yes| guide
+  sort -->|No| more
+  more --> answer
+  answer --> check
+  check --> fix
+  fix -->|Yes| repair
+  fix -->|No| swap
+  part -.-> repair
+  repair --> send
+  swap --> send
+  send --> happy
+  guide --> happy

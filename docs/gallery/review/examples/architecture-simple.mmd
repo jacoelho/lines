@@ -1,0 +1,5 @@
+architecture-beta
+  group app(cloud)[App]
+  service web(server)[Web] in app
+  service db(database)[Data] in app
+  web:R --> L:db

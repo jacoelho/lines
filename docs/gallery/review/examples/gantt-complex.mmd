@@ -1,0 +1,23 @@
+gantt
+  title Building a garden house
+  dateFormat YYYY-MM-DD
+  axisFormat %d %b
+  excludes weekends
+  section Planning
+  Measure the garden :done, measure, 2025-04-01, 2d
+  Draw the plan :done, plan, after measure, 4d
+  Permit from the town :crit, active, permit, after plan, 10d
+  Permit granted :milestone, granted, after permit, 0d
+  section Ground
+  Dig :dig, after granted, 3d
+  Pour the concrete :crit, concrete, after dig, 2d
+  Let it dry :dry, after concrete, 5d
+  section House
+  Order the wood :active, wood, 2025-04-10, 12d
+  Walls :crit, walls, after dry wood, 6d
+  Roof :crit, roof, after walls, 4d
+  Windows and door :windows, after walls, 3d
+  section Finish
+  Paint :paint, after roof windows, 3d
+  Electricity :power, after roof, 2d
+  Garden party :milestone, party, after paint power, 0d

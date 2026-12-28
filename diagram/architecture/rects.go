@@ -9,7 +9,7 @@ import (
 
 // rects turns the cells into rectangles. The gap between two tracks holds the texts that cross it and the bends of the
 // lines there.
-func (p *plan) rects(g *graph.Problem, sizes []graph.Size) []graph.Rect {
+func (p *plan) rects(g *graph.Problem, sizes []graph.Size) ([]graph.Rect, int) {
 	grid := graph.Grid(g.Gap)
 	across, down := p.spans()
 	tracks.Frame(g, across, down)
@@ -62,7 +62,7 @@ func (p *plan) rects(g *graph.Problem, sizes []graph.Size) []graph.Rect {
 			tracks.WidenFor(columns, across[i], g.Items[i].Heading.Width+across[i].Lead+across[i].Trail, 2*grid.X)
 		}
 	}
-	return tracks.Rects(g, sizes, across, down, columns, rows)
+	return tracks.Rects(g, sizes, across, down, columns, rows), 0
 }
 
 // makeRoom lets a service grow until all edges at one side meet it beside each other.

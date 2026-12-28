@@ -1,0 +1,5 @@
+stateDiagram-v2
+  [*] --> Open
+  Open --> Closed : close
+  Closed --> Open : reopen
+  Closed --> [*]
