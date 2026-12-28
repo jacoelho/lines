@@ -101,11 +101,15 @@ var grammars = map[string]grammar{
 	"treeView-beta":   treeViewGrammar,
 	"eventmodeling":   eventModelGrammar,
 	"gantt":           ganttGrammar,
+	"treemap":         treemapGrammar,
+	"treemap-beta":    treemapGrammar,
+	"venn":            vennGrammar,
+	"venn-beta":       vennGrammar,
 }
 
 // Parse reads one diagram and its theme. The dynamic type of the diagram is the Diagram of a package below diagram, such
 // as flowchart.Diagram. Parse returns an *Error for text that is not a valid or supported diagram, and a
-// *diagram.LimitError for text above a limit of Options or with more than 100 levels of namespaces. With an
+// *diagram.LimitError for text above a limit of Options or with too many levels of nesting. With an
 // *IgnoredError the diagram is complete, and with any other error there is none.
 func Parse(text string, o Options) (diagram.Themed, error) {
 	src := source(text)

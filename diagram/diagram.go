@@ -70,7 +70,9 @@ type Accessible struct{ Title, Description string }
 
 // Nodes returns the rectangle of each box by ID, containers included. A participant of a sequence diagram can have
 // two boxes with one ID, and the first is the upper one. A slice of a pie has the rectangle of its square or bar in the
-// table, and none when its value is 0. The rows of the flows of a Sankey diagram in a terminal are not among them. The frames, their tabs, the notes and the bars of a sequence
+// table, and none when its value is 0. The rows of the flows of a Sankey diagram in a terminal are not among them.
+// A leaf of a treemap has the rectangle of its tile or bar, and none when it is too small for a tile; a section has none in a terminal.
+// An overlap of a Venn diagram has one in a terminal with bars, or that of its text when it has a fill. The frames, their tabs, the notes and the bars of a sequence
 // diagram have IDs that the arrangement makes, such as "note 1".
 func (s Scene) Nodes() map[string]Rect {
 	found := make(map[string]Rect, len(s.Boxes))
@@ -91,6 +93,8 @@ type Box struct {
 	Shape  Shape
 	Style  Style
 	Bands  []Band // of a table, from top to bottom
+
+	Transparency int // of the fill in an image, as a percentage; a terminal leaves out a fill that has one
 }
 
 // Band is a strip across the whole width of a box, which sets rows of a table apart.
@@ -204,7 +208,7 @@ const (
 	Layers                          // that edges pass between their ends
 	GridSquares                     // of the grid that edges run on
 	Cells                           // of a terminal drawing
-	Levels                          // of namespaces inside each other
+	Levels                          // of parts inside each other, such as namespaces
 	Elements                        // parts of a diagram without edges, such as slices
 )
 
@@ -223,7 +227,7 @@ func (q Quantity) String() string {
 	case Cells:
 		return "terminal cells"
 	case Levels:
-		return "levels of namespaces"
+		return "levels of nesting"
 	case Elements:
 		return "elements"
 	}
@@ -268,6 +272,8 @@ func (d Defect) String() string {
 		format = "edge %q runs through box %q"
 	case EdgesOverlap:
 		format = "edges %q and %q overlap"
+	case BoxesApart:
+		format = "boxes %q and %q do not overlap"
 	}
 	if format == "" || len(d.IDs) != 2 {
 		return fmt.Sprintf("DefectKind(%d) %q", int(d.Kind), d.IDs)
@@ -471,4 +477,5 @@ const (
 	EdgeCrossesLabel            // the label, then the edge; often the text can still be read
 	EdgeThroughBox              // the edge, then the box
 	EdgesOverlap                // two edges run over each other for a stretch
+	BoxesApart                  // boxes that should overlap have no common place; an ID can be a list with commas
 )

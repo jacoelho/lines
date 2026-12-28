@@ -42,7 +42,9 @@ lines/
 │   ├── eventmodel/         value, validation, arrangement of its own
 │   ├── gantt/              value, validation, arrangement of its own
 │   ├── quadrant/           value, validation, arrangement of its own
-│   └── radar/              value, validation, arrangement of its own
+│   ├── radar/              value, validation, arrangement of its own
+│   ├── treemap/            value, validation, arrangement of its own
+│   └── venn/               value, validation, arrangement of its own
 ├── mermaid/                text to diagram value, one file per kind
 ├── render/
 │   ├── svg/                scene to SVG
@@ -97,6 +99,8 @@ lines/
 A kind gives each area, box and line a layer, and an output draws the layers from the lowest to the highest. The kind knows whether a line runs behind a box, as an edge does, or in front of it, as the divider of a table does. An output knows only the shapes. Within one layer its order is fixed: areas, boxes, lines, and then lines with a text.
 
 An *area* is a filled outline of straight lines and arcs, such as a slice of a pie. Cells cannot show one, so a terminal refuses a scene that has areas, and a kind that draws them has another form for a medium of cells. An element of a chart has its place in a series of data as its style, and the theme of the output has a colour for each place.
+
+A fill can be translucent. The scene states the transparency in percent, and `outline` chooses the colour of a text for the mix that the reader sees.
 
 ```go
 d, err := mermaid.Parse(text, mermaid.Options{})
@@ -184,7 +188,7 @@ Full-width distances are separate from packed predecessor and generation metadat
 - **Values, not shared state.** Diagrams and scenes are plain data and are not changed after they are built. Only one seed attempt ever changes a layout graph.
 - **The present comes from the caller.** No package reads the clock. A Gantt chart marks today only when the Go value names the time.
 - **Order is explicit.** No decision depends on map iteration or on which goroutine ends first.
-- **Work is bounded.** Input size, elements of a chart, levels of namespaces, number of seeds, layers that edges pass, grid squares, terminal cells, placement steps and routing steps have limits. Above a limit on size, the result is a `*diagram.LimitError`. At most one goroutine runs per seed, also while layers are tried, and none outlives the call. Cancellation is checked inside placement and routing loops.
+- **Work is bounded.** Input size, elements of a chart, levels of nesting, number of seeds, layers that edges pass, grid squares, terminal cells, placement steps and routing steps have limits. Above a limit on size, the result is a `*diagram.LimitError`. At most one goroutine runs per seed, also while layers are tried, and none outlives the call. Cancellation is checked inside placement and routing loops.
 - **Errors name their place.** Reading errors carry line and column; validation errors carry the ID. A limit has no place, so its error carries the quantity, the amount and the limit. Text that `mermaid.Parse` accepts is never an invalid diagram.
 - **Defects are an error beside a complete drawing.** `Arrange` lists them in the scene as data. An output returns them as a `*diagram.DefectsError` together with the drawing, and never together with a failure. The caller must then decide whether to use the drawing. A list in the result was rejected, because a program that does not read it gets no sign of a defect.
 - **A theme or a style that cannot be used is an error beside a complete diagram.** Neither changes what a diagram says, so a mistake in one does not stop the drawing. `mermaid.Parse` returns the diagram with a `*mermaid.IgnoredError`, for the same reason as with defects. Refusing the text was rejected, because Mermaid accepts more colours than this library, such as transparent ones.

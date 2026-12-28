@@ -256,7 +256,11 @@ func (c *canvas) box(b diagram.Box) {
 	}
 	for y := r.Y; y < r.Y+r.Height; y++ {
 		for x := r.X; x < r.X+r.Width; x++ {
-			*c.at(diagram.Point{X: x, Y: y}) = filled
+			at := c.at(diagram.Point{X: x, Y: y})
+			if b.Transparency > 0 {
+				filled.paper = at.paper
+			}
+			*at = filled
 		}
 	}
 	middle := diagram.Point{X: r.X + (r.Width-1)/2, Y: r.Y + (r.Height-1)/2}
