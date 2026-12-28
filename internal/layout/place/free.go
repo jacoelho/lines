@@ -148,11 +148,23 @@ func (b *board) set(p place, i pieceIndex) {
 }
 
 func (b *board) grow(p place) {
-	const margin = 8
+	extend := func(low, size, at int) (int, int) {
+		if size == 0 {
+			return at - 4, 10
+		}
+		growth := max(8, size/2)
+		if at < low {
+			n := max(growth, low-at)
+			return low - n, size + n
+		}
+		if at >= low+size {
+			return low, max(size+growth, at-low+1)
+		}
+		return low, size
+	}
 	old := *b
-	high := place{max(old.low.col+old.columns, p.col+1) + margin, max(old.low.row+old.rows, p.row+1) + margin}
-	b.low = place{min(old.low.col, p.col) - margin, min(old.low.row, p.row) - margin}
-	b.columns, b.rows = high.col-b.low.col, high.row-b.low.row
+	b.low.col, b.columns = extend(old.low.col, old.columns, p.col)
+	b.low.row, b.rows = extend(old.low.row, old.rows, p.row)
 	b.pieces = make([]pieceIndex, b.columns*b.rows)
 	for k := range b.pieces {
 		b.pieces[k] = noPiece
