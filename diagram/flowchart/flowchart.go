@@ -23,33 +23,43 @@ type Diagram struct {
 
 // Arrange places the flowchart for a medium.
 func (d Diagram) Arrange(ctx context.Context, m diagram.Medium, o diagram.Options) (diagram.Scene, error) {
+	f, err := d.Figure()
+	if err != nil {
+		return diagram.Scene{}, err
+	}
+	return f.Arrange(ctx, m, o)
+}
+
+// Figure returns the boxes and edges of the flowchart, for a kind of diagram that gives them other places. The boxes
+// are the nodes and then the containers, each before what it holds.
+func (d Diagram) Figure() (figure.Figure, error) {
 	f := figure.Figure{Title: d.Title, Accessible: d.Accessible, Direction: d.Direction}
 	if err := addContent(&f, graph.NoItem, d.Nodes, d.Containers); err != nil {
-		return diagram.Scene{}, err
+		return figure.Figure{}, err
 	}
 	for _, e := range d.Edges {
 		name := validate.EdgeName(e.ID, e.From, e.To)
 		stroke, err := validate.Lookup(strokes, e.Line, name)
 		if err != nil {
-			return diagram.Scene{}, err
+			return figure.Figure{}, err
 		}
 		tail, err := validate.Lookup(tails, e.Tail, name)
 		if err != nil {
-			return diagram.Scene{}, err
+			return figure.Figure{}, err
 		}
 		head, err := validate.Lookup(heads, e.Head, name)
 		if err != nil {
-			return diagram.Scene{}, err
+			return figure.Figure{}, err
 		}
 		if e.Line == Hidden && e.Label != "" {
-			return diagram.Scene{}, &diagram.InvalidError{ID: name, Reason: "a hidden edge has no place for a label"}
+			return figure.Figure{}, &diagram.InvalidError{ID: name, Reason: "a hidden edge has no place for a label"}
 		}
 		f.Edges = append(f.Edges, figure.Edge{
 			ID: e.ID, From: e.From, To: e.To, Stroke: stroke, Tail: tail, Head: head,
 			Texts: []figure.Text{{Text: e.Label}}, Style: e.Style, Hidden: e.Line == Hidden,
 		})
 	}
-	return f.Arrange(ctx, m, o)
+	return f, nil
 }
 
 func addContent(f *figure.Figure, parent graph.ItemIndex, nodes []Node, containers []Container) error {

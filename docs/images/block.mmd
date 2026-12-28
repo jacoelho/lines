@@ -1,0 +1,24 @@
+block
+%% title: Blocks: a table with spans, groups, arrows and edges
+%% check: Clients fills the whole first row, the arrow with the text requests points down from it in the middle column, the group Services holds four blocks in two columns, the empty cell stands between Services and Storage, the line with the text writes leads from Prices to Orders data, and the double arrow with the text copies points to both databases.
+  columns 5
+  clients("Web and mobile clients"):5
+  space:2 down<["requests"]>(down) space:2
+  block:services["Services"]:2
+    columns 2
+    orders["Orders"] prices["Prices"]
+    stock["Stock"] mail(["Mail"])
+  end
+  space
+  block:storage["Storage"]:2
+    columns 1
+    main[("Orders data")]
+    both<["copies"]>(y)
+    copy[("Copy")]
+  end
+  orders --> prices
+  stock -.-> mail
+  prices -- "writes" --> main
+  classDef store fill:#d5e8d4,stroke:#4a7a45
+  class main,copy store
+  style clients fill:#fff2cc,stroke:#b08a00,stroke-width:4px

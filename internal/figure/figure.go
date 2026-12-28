@@ -34,6 +34,7 @@ type Box struct {
 	Turning   Turning
 	Parts     graph.PartOrder
 	Dividers  Dividers
+	Open      bool // edges of other boxes may cross this container
 }
 
 // Section is a part of a box between two lines.
@@ -52,13 +53,14 @@ type Cell struct {
 	Role diagram.TextRole
 }
 
-// Look says how the sections of a box are told apart.
+// Look says how the sections of a box are told apart, and how large a symbol is.
 type Look int
 
 // The looks.
 const (
 	Plain Look = iota
 	Table      // the first section is a header, and the rows after it are striped
+	Small      // a symbol of two grid steps, where lines join
 )
 
 // Label returns the sections of a box with one centred text.
@@ -94,6 +96,14 @@ type Edge struct {
 	Texts      []Text
 	Style      diagram.Style
 	Hidden     bool // it takes part in the arrangement and is not in the scene
+	FromDock   Dock
+	ToDock     Dock
+}
+
+// Dock asks for the place where an edge meets its element. The zero value leaves the place to the arrangement.
+type Dock struct {
+	Side   diagram.Direction // Free for any side
+	Beside string            // ID of an element inside this container whose middle the edge should meet, empty for none
 }
 
 // Text is a label at a place along an edge.

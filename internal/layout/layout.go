@@ -198,7 +198,7 @@ func attempt(ctx context.Context, p *graph.Problem, seed uint64, maxWidth int, r
 		if err != nil {
 			return tried, err
 		}
-		if !fits(width(placed.Rects), maxWidth) {
+		if !fits(Width(placed.Rects), maxWidth) {
 			break
 		}
 		d, err := reuse.draw(ctx, placed.Rects)
@@ -223,8 +223,8 @@ func attempt(ctx context.Context, p *graph.Problem, seed uint64, maxWidth int, r
 // fits reports whether a width is within a limit, 0 is no limit.
 func fits(width, maxWidth int) bool { return maxWidth <= 0 || width <= maxWidth }
 
-// width is the least that a drawing with these boxes can have.
-func width(rects []graph.Rect) int {
+// Width is the least that a drawing with these boxes can have.
+func Width(rects []graph.Rect) int {
 	if len(rects) == 0 {
 		return 0
 	}
@@ -323,7 +323,7 @@ func named(p *graph.Problem, d Drawing) graph.Drawing {
 	g := graph.Drawing{Width: d.Size.Width, Height: d.Size.Height}
 	for i, it := range p.Items {
 		if it.Kind != graph.Group {
-			g.Boxes = append(g.Boxes, graph.Box{ID: it.ID, Parent: p.HolderID(graph.ItemIndex(i)), Rect: d.Rects[i]})
+			g.Boxes = append(g.Boxes, graph.Box{ID: it.ID, Parent: p.HolderID(graph.ItemIndex(i)), Rect: d.Rects[i], Open: it.Open})
 		}
 	}
 	for i, l := range p.Links {

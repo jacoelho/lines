@@ -34,6 +34,7 @@ type flowchartReader struct {
 	nest      nest[element]
 	edges     []flowchart.Edge
 	linkLooks []linkLook
+	lanes     *laneReader // nil for a flowchart
 }
 
 // linkLook is what a linkStyle statement says of the edges with some numbers, or of all.
@@ -169,6 +170,9 @@ func (r *flowchartReader) commonStatement(c *cursor) (found bool, err error) {
 		direction, err := readDirection(c)
 		if err != nil {
 			return true, err
+		}
+		if r.lanes != nil && r.nest.current() != topLevel {
+			return true, c.refuse()
 		}
 		if self := r.nest.current(); self != topLevel {
 			r.nest.content(self).direction = direction
@@ -341,6 +345,9 @@ func (r *flowchartReader) closeSubgraph(c *cursor) error {
 		c.at = c.start
 		return c.unexpected()
 	}
+	if r.lanes != nil {
+		r.lanes.close(&r.nest)
+	}
 	r.nest.leave()
 	return nil
 }
@@ -386,6 +393,9 @@ func (r *flowchartReader) chain(c *cursor, node nodeTaker, takeLink linkTaker) e
 					e.ID = ""
 				}
 				r.edges = append(r.edges, e)
+				if r.lanes != nil {
+					r.lanes.join(a, b)
+				}
 			}
 		}
 		from = to
@@ -450,9 +460,13 @@ var brackets = []bracket{
 }
 
 func (r *flowchartReader) node(c *cursor) (boxIndex, error) {
+	start := *c
 	i, err := r.nest.take(c)
 	if err != nil {
 		return 0, err
+	}
+	if r.lanes != nil {
+		r.lanes.named[i] = start
 	}
 	r.nest.mention(i)
 	text, shape, found, err := takeShape(c)

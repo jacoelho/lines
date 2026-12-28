@@ -141,6 +141,10 @@ When the drawing has a defect, such as an edge that runs through a box, the comm
 | Requirement | `diagram/requirement` | `requirementDiagram` |
 | Agent flow | `diagram/flowchart` | `agentflow`, `agentflow-beta` |
 | Use case | `diagram/usecase` | `usecase`, `usecase-beta` |
+| Architecture | `diagram/architecture` | `architecture`, `architecture-beta` |
+| Swimlane | `diagram/swimlane` | `swimlane`, `swimlane-beta` |
+| Block | `diagram/block` | `block`, `block-beta` |
+| C4 | `diagram/c4` | `C4Context`, `C4Container`, `C4Component`, `C4Dynamic`, `C4Deployment` |
 | Info | `diagram/flowchart` | `info` |
 
 [Kinds of diagrams](docs/diagrams.md) shows a picture of each kind, what it looks like in a terminal, and the settings that change it.
@@ -195,6 +199,7 @@ These variables have an effect with every theme:
 - **Requirement:** `requirementBackground`, `requirementBorderColor`, `requirementTextColor`, `relationColor`
 - **Agent flow:** `flowContainerStroke`
 - **Use case:** `usecaseBkg`, `usecaseBorder`, `usecaseBoundaryBkg`, `usecaseBoundaryBorder`
+- **Architecture:** `archEdgeColor`, `archGroupBorderColor`
 
 All kinds that colour their parts one after the other use the colours of the slices of a pie chart, in the same order. After the eighth node, a Sankey diagram starts again with the first colour. Its setting `nodeColors` gives a node a colour of its own, by name. The themes `neutral` and `forest` keep the light colours for these parts.
 
@@ -214,7 +219,7 @@ d := diagram.Themed{Diagram: chart, Theme: diagram.Theme{Background: diagram.RGB
 
 ## Know the limits
 
-- **Mermaid syntax:** `mermaid.Parse` refuses text that it does not support. The error is a `*mermaid.Error` with the line, the column and the statement. Settings that change only how Mermaid draws, such as `look`, `layout`, `fontFamily` and the spacing of a kind, are read and have no effect. So are the settings of another kind of diagram. [Kinds of diagrams](docs/diagrams.md) names the settings that change the drawing.
+- **Mermaid syntax:** `mermaid.Parse` refuses text that it does not support, which includes the kinds `zenuml`, `json` and `yaml`. The error is a `*mermaid.Error` with the line, the column and the statement. Settings that change only how Mermaid draws, such as `look`, `layout`, `fontFamily` and the spacing of a kind, are read and have no effect. So are the settings of another kind of diagram. [Kinds of diagrams](docs/diagrams.md) names the settings that change the drawing.
 - **Large graphs:** time depends on the graph's structure and layout direction. Many edges that end at one node can take much longer than a sparse graph with the same number of nodes. See the [performance investigation](docs/performance/README.md) for measured workloads and reference comparisons. The context passed to `Render` can stop the work. A drawing that would need too much memory, such as a chain of thousands of nodes, is refused with a `*diagram.LimitError`, which names the quantity, the amount and the limit.
 - **Fonts:** Chinese, Japanese and Korean text in a PNG needs a font in `Options.Fonts`. Without one, `png.Render` and `png.Draw` return a `*png.GlyphError`.
 - **Layout:** some drawings keep a defect, such as an edge that runs through a box. The output then returns a `*diagram.DefectsError`, which lists each one, together with the complete drawing. Your program decides whether to use that drawing.

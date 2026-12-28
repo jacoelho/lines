@@ -1,0 +1,30 @@
+architecture
+%% title: Architecture: groups, junctions and rows
+%% check: Each group has a border and a title, every edge leaves and enters the side that the text names, the three workers stand in one column, the edge to the queue starts at the border of the shop, and lines join at the dot.
+  group shop(cloud)[Web shop]
+  service web(internet)[Storefront] in shop
+  service api(server)[Orders API] in shop
+  service db(database)[Orders] in shop
+  service cache(disk)[Sessions] in shop
+  web:R --> L:api
+  api:B -[reads and writes]- T:db
+  web:B -- T:cache
+
+  service queue(logos:aws-sqs)[Queue]
+  api{group}:R -[events]-> L:queue
+
+  group workers(server)[Workers]
+  service mail[Mail] in workers
+  service bills[Bills] in workers
+  service stock[Stock] in workers
+  align column mail bills stock
+  queue:R --> L:mail
+  queue:R --> L:bills
+  queue:R --> L:stock
+
+  junction logs
+  service archive(disk)[Archive]
+  service alerts[Alerts]
+  queue:B -- T:logs
+  logs:B --> T:archive
+  logs:R --> L:alerts
