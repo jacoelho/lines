@@ -1,7 +1,6 @@
 package mermaid
 
 import (
-	"cmp"
 	"regexp"
 	"strconv"
 
@@ -55,26 +54,12 @@ func readPacket(doc document) (diagram.Diagram, error) {
 			d.BitsPerRow = bits
 		}
 	}
-	var title string
 	bits := 0
 	header := doc.afterKind
-	header.skipSpace()
-	header.start = header.at
-	for line := &header; line != nil; line = doc.next() {
-		if found, err := doc.readAccessible(line); err != nil {
+	header.nextStatement()
+	for line, err := range doc.titledLines(&header, packetField) {
+		if err != nil {
 			return nil, err
-		} else if found {
-			continue
-		}
-		if _, err := line.dropComment(packetField); err != nil {
-			return nil, err
-		}
-		if line.done() {
-			continue
-		}
-		if line.takeWord("title") {
-			title = label(line.rest())
-			continue
 		}
 		f, err := readPacketField(line, bits)
 		if err != nil {
@@ -83,7 +68,7 @@ func readPacket(doc document) (diagram.Diagram, error) {
 		d.Fields = append(d.Fields, f)
 		bits += f.Bits
 	}
-	d.Title, d.Accessible = cmp.Or(title, doc.title), doc.accessible
+	d.Title, d.Accessible = doc.title, doc.accessible
 	return d, nil
 }
 

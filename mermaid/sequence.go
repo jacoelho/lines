@@ -175,18 +175,7 @@ func (r *sequenceReader) read(c *cursor) error {
 			return start.refuse()
 		}
 	case rest == "end":
-		if len(r.open) == 0 {
-			return c.unexpected()
-		}
-		done := r.open[len(r.open)-1]
-		r.open = r.open[:len(r.open)-1]
-		if done.region != nil {
-			done.region.Steps = done.frame.Sections[0].Steps
-			r.add(*done.region)
-			return nil
-		}
-		r.add(done.frame)
-		return nil
+		return r.closeFrame(c)
 	}
 	if c.takeMatch(boxStart) != nil {
 		if len(r.open) > 0 {
@@ -200,18 +189,7 @@ func (r *sequenceReader) read(c *cursor) error {
 		return nil
 	}
 	if c.takeMatch(regionStart) != nil {
-		region := &sequence.Region{}
-		if !c.done() {
-			var ok bool
-			if region.Fill, region.Transparency, ok = readShade(c); !ok {
-				return c.unsupported()
-			}
-			if err := c.expectEnd(); err != nil {
-				return err
-			}
-		}
-		r.open = append(r.open, openFrame{frame: sequence.Frame{Sections: []sequence.Section{{}}}, region: region, statement: start})
-		return nil
+		return r.startRegion(c, start)
 	}
 	if m := c.takeMatch(frameStart); m != nil {
 		section := sequence.Section{Label: messageLabel(c.rest())}
@@ -255,6 +233,36 @@ func (r *sequenceReader) read(c *cursor) error {
 		return c.unexpected()
 	}
 	return r.message(m, start)
+}
+
+func (r *sequenceReader) closeFrame(c *cursor) error {
+	if len(r.open) == 0 {
+		return c.unexpected()
+	}
+	done := r.open[len(r.open)-1]
+	r.open = r.open[:len(r.open)-1]
+	if done.region != nil {
+		done.region.Steps = done.frame.Sections[0].Steps
+		r.add(*done.region)
+		return nil
+	}
+	r.add(done.frame)
+	return nil
+}
+
+func (r *sequenceReader) startRegion(c *cursor, start cursor) error {
+	region := &sequence.Region{}
+	if !c.done() {
+		var ok bool
+		if region.Fill, region.Transparency, ok = readShade(c); !ok {
+			return c.unsupported()
+		}
+		if err := c.expectEnd(); err != nil {
+			return err
+		}
+	}
+	r.open = append(r.open, openFrame{frame: sequence.Frame{Sections: []sequence.Section{{}}}, region: region, statement: start})
+	return nil
 }
 
 // message reads the parts of sequenceMessage.

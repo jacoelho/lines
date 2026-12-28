@@ -15,7 +15,10 @@ const (
 	rounds      = 400 // of moving circles towards their distances
 )
 
-type circle struct{ x, y, r float64 }
+type circle struct {
+	place
+	r float64
+}
 
 // on returns the point of the circle at an angle.
 func (c circle) on(angle float64) place {
@@ -44,36 +47,37 @@ func circles(regions []region, sets int, radius float64) []circle {
 	for _, r := range regions[:sets] {
 		largest = max(largest, r.size)
 	}
-	placed := make([]circle, sets)
+	radii := make([]float64, sets)
 	for i, r := range regions[:sets] {
-		placed[i].r = max(leastRadius, math.Round(radius*math.Sqrt(r.size/largest)))
+		radii[i] = max(leastRadius, math.Round(radius*math.Sqrt(r.size/largest)))
 	}
-	pairs := pairsOf(regions, placed)
-	order := ring(placed, pairs)
+	pairs := pairsOf(regions, radii)
+	centres, order := ring(radii, pairs)
 	for range rounds {
 		for _, p := range pairs {
-			approach(&placed[p.a], &placed[p.b], p)
+			centres[p.a], centres[p.b] = p.approach(centres[p.a], centres[p.b])
 		}
 	}
-	level(placed, order)
+	level(centres, order)
 	left, top := math.Inf(1), math.Inf(1)
-	for _, c := range placed {
-		left, top = min(left, c.x-c.r), min(top, c.y-c.r)
+	for i, c := range centres {
+		left, top = min(left, c.x-radii[i]), min(top, c.y-radii[i])
 	}
-	for i := range placed {
-		c := &placed[i]
-		c.x, c.y = max(c.r, math.Round(c.x-left)), max(c.r, math.Round(c.y-top))
+	placed := make([]circle, sets)
+	for i, c := range centres {
+		r := radii[i]
+		placed[i] = circle{place: place{max(r, math.Round(c.x-left)), max(r, math.Round(c.y-top))}, r: r}
 	}
 	return placed
 }
 
-func pairsOf(regions []region, placed []circle) []pair {
+func pairsOf(regions []region, radii []float64) []pair {
 	var pairs []pair
-	for a := range placed {
-		for b := a + 1; b < len(placed); b++ {
+	for a := range radii {
+		for b := a + 1; b < len(radii); b++ {
 			p := pair{a: a, b: b}
 			small, both := min(regions[a].size, regions[b].size), members(1<<a|1<<b)
-			for _, r := range regions[len(placed):] {
+			for _, r := range regions[len(radii):] {
 				if r.in == both {
 					p.shared = r.size / small
 					break
@@ -82,7 +86,7 @@ func pairsOf(regions []region, placed []circle) []pair {
 					p.shared = max(p.shared, 0.25, r.size/small)
 				}
 			}
-			p.distance = distance(placed[a].r, placed[b].r, p.shared)
+			p.distance = distance(radii[a], radii[b], p.shared)
 			pairs = append(pairs, p)
 		}
 	}
@@ -125,8 +129,8 @@ func lens(r, s, d float64) float64 {
 }
 
 // ring puts the circles around a point, with each one beside the one that it shares most with. The first two are at the
-// top, from left to right. It returns their order.
-func ring(placed []circle, pairs []pair) []int {
+// top, from left to right. It returns their centres and order.
+func ring(radii []float64, pairs []pair) ([]place, []int) {
 	shared := func(a, b int) float64 {
 		for _, p := range pairs {
 			if p.a == min(a, b) && p.b == max(a, b) {
@@ -137,52 +141,52 @@ func ring(placed []circle, pairs []pair) []int {
 	}
 	order := []int{0}
 	around := 0.0
-	for _, c := range placed {
-		around += 2*c.r + apart
+	for _, r := range radii {
+		around += 2*r + apart
 	}
-	for len(order) < len(placed) {
+	for len(order) < len(radii) {
 		next, last := -1, order[len(order)-1]
-		for i := range placed {
+		for i := range radii {
 			if !slices.Contains(order, i) && (next < 0 || shared(last, i) > shared(last, next)) {
 				next = i
 			}
 		}
 		order = append(order, next)
 	}
-	step := 2 * math.Pi / float64(len(placed))
+	step := 2 * math.Pi / float64(len(radii))
+	centres := make([]place, len(radii))
+	rim := circle{r: around / (2 * math.Pi)}
 	for at, i := range order {
-		sin, cos := math.Sincos(-math.Pi/2 + step*(float64(at)-0.5))
-		placed[i].x, placed[i].y = around/(2*math.Pi)*cos, around/(2*math.Pi)*sin
+		centres[i] = rim.on(-math.Pi/2 + step*(float64(at)-0.5))
 	}
-	return order
+	return centres, order
 }
 
 // level turns all circles until the first two of the order are at one height, the first one on the left.
-func level(placed []circle, order []int) {
+func level(centres []place, order []int) {
 	if len(order) < 2 {
 		return
 	}
-	first, second := placed[order[0]], placed[order[1]]
+	first, second := centres[order[0]], centres[order[1]]
 	sin, cos := math.Sincos(math.Atan2(first.y-second.y, second.x-first.x))
-	for i := range placed {
-		c := &placed[i]
-		c.x, c.y = float64(c.x*cos)-float64(c.y*sin), float64(c.x*sin)+float64(c.y*cos)
+	for i, c := range centres {
+		centres[i] = place{float64(c.x*cos) - float64(c.y*sin), float64(c.x*sin) + float64(c.y*cos)}
 	}
 }
 
 // approach moves both circles of a pair by half of what is wrong with their distance. Sets with nothing in common can be
 // further apart.
-func approach(a, b *circle, p pair) {
+func (p pair) approach(a, b place) (place, place) {
 	x, y := b.x-a.x, b.y-a.y
 	d := math.Hypot(x, y)
 	if p.shared == 0 && d >= p.distance {
-		return
+		return a, b
 	}
 	if d == 0 {
 		x, d = 1, 1
 	}
 	part := (d - p.distance) / d / 2
-	a.x, a.y, b.x, b.y = a.x+x*part, a.y+y*part, b.x-x*part, b.y-y*part
+	return place{a.x + x*part, a.y + y*part}, place{b.x - x*part, b.y - y*part}
 }
 
 // clearance returns the least distance from a rectangle to the edge of a region: to its own circles from inside, and to

@@ -4,6 +4,7 @@ package outline
 
 import (
 	"cmp"
+	"context"
 	"math"
 	"slices"
 
@@ -194,6 +195,34 @@ type Picture struct {
 	Size     diagram.Size
 	Colors   Colors
 	Elements []Element
+}
+
+// Drawing keeps the scene and the fonts that determined its geometry with the finished picture.
+type Drawing struct {
+	Scene   diagram.Scene
+	Face    *typeface.Typeface
+	Picture Picture
+}
+
+// Arrange prepares one image for SVG or PNG with the same fonts for measurement and drawing.
+func Arrange(ctx context.Context, d diagram.Diagram, fonts [][]byte, layout diagram.Options) (Drawing, error) {
+	face, err := typeface.Load(fonts)
+	if err != nil {
+		return Drawing{}, err
+	}
+	scene, err := d.Arrange(ctx, Medium(face), layout)
+	if err != nil {
+		return Drawing{}, err
+	}
+	return Drawing{Scene: scene, Face: face, Picture: Draw(scene, face)}, nil
+}
+
+// Defects returns a *diagram.DefectsError with the defects of the scene, or nil when there are none.
+func (d Drawing) Defects() error {
+	if len(d.Scene.Defects) == 0 {
+		return nil
+	}
+	return &diagram.DefectsError{Defects: d.Scene.Defects}
 }
 
 // Medium describes an image to the arrangement of a diagram.

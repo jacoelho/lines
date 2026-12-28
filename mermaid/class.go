@@ -51,15 +51,7 @@ func readClasses(doc document) (diagram.Diagram, error) {
 	r := classReader{
 		doc: doc, mode: namespaceModes.lastOf(doc.settings), nest: newNest[classContent](doc, quotedID("`"), ""), namespaces: map[string]boxIndex{},
 	}
-	if err := doc.afterKind.expectEnd(); err != nil {
-		return nil, err
-	}
-	for line := r.doc.next(); line != nil; line = r.doc.next() {
-		if err := r.statement(line); err != nil {
-			return nil, err
-		}
-	}
-	if err := r.nest.expectClosed(0); err != nil {
+	if err := r.nest.read(&r.doc, r.statement); err != nil {
 		return nil, err
 	}
 	classes, namespaces := r.content(r.nest.inside(), topLevel)
@@ -393,9 +385,7 @@ func takeText(c *cursor) (string, error) {
 		return "", c.expectEnd()
 	}
 	c.skipSpace()
-	text := label(c.rest())
-	c.at = c.end
-	return text, nil
+	return label(c.takeRest()), nil
 }
 
 func (r *classReader) content(inside map[boxIndex][]boxIndex, parent boxIndex) ([]class.Class, []class.Namespace) {

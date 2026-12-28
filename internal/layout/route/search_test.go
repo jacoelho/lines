@@ -77,11 +77,10 @@ func crowdedRouter(t *testing.T, gap graph.Size, random *rand.Rand) *router {
 		p.Links = append(p.Links, link)
 		flows = append(flows, directions[random.IntN(len(directions))])
 	}
-	r, err := new(Workspace).newRouter(t.Context(), p, rects, flows)
+	r, err := new(Workspace).newRouter(t.Context(), p, rects, flows, make([]bool, len(p.Items)))
 	if err != nil {
 		t.Fatal(err)
 	}
-	r.stretched = make([]bool, len(p.Items))
 	r.stretched[3] = true
 	if _, err := r.settle(); err != nil {
 		t.Fatal(err)

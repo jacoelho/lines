@@ -48,7 +48,7 @@ func readSankey(doc document) (diagram.Diagram, error) {
 		case colored:
 			color, ok := doc.src.colorOf(s)
 			if !ok {
-				*doc.ignored = append(*doc.ignored, doc.src.unusable(s))
+				doc.ignored.add(doc.src.unusable(s))
 				continue
 			}
 			if d.Colors == nil {
@@ -57,11 +57,7 @@ func readSankey(doc document) (diagram.Diagram, error) {
 			d.Colors[label(node)] = color
 		}
 	}
-	header := doc.afterKind
-	if _, err := header.dropComment(beforeComment); err != nil {
-		return nil, err
-	}
-	if err := header.expectEnd(); err != nil {
+	if err := doc.expectEmptyHeader(beforeComment); err != nil {
 		return nil, err
 	}
 	var rows []cursor

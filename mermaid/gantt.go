@@ -103,8 +103,7 @@ func readGantt(doc document) (diagram.Diagram, error) {
 	header := doc.afterKind
 	header.skipSpace()
 	header.take(";")
-	header.skipSpace()
-	header.start = header.at
+	header.nextStatement()
 	for line := &header; line != nil; line = r.doc.next() {
 		if err := r.readLine(line); err != nil {
 			return nil, err
@@ -134,16 +133,14 @@ func (r *ganttReader) readLine(c *cursor) error {
 		if !c.done() && !c.take(";") {
 			return c.unexpected()
 		}
-		c.skipSpace()
-		c.start = c.at
+		c.nextStatement()
 	}
 	return nil
 }
 
 func (r *ganttReader) read(c *cursor) error {
 	if m := c.takeMatch(ganttText); m != nil {
-		text := label(c.rest())
-		c.at = c.end
+		text := label(c.takeRest())
 		if strings.EqualFold(m[1], "title") {
 			r.title = text
 			return nil
@@ -252,8 +249,7 @@ func (r *ganttReader) readTask(c *cursor) error {
 	var t ganttTask
 	t.Name = label(name)
 	if !found || t.Name == "" {
-		c.at = c.start
-		return c.unexpected()
+		return c.invalidStatement()
 	}
 	data := c.takePassage("#;")
 	var parts []passage

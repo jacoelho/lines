@@ -272,6 +272,34 @@ func TestInvalidDiagramIsRefused(t *testing.T) {
 	}
 }
 
+func TestRelationRestrictions(t *testing.T) {
+	d := usecase.Diagram{
+		Actors:     []usecase.Actor{{ID: "actor"}},
+		UseCases:   []usecase.UseCase{{ID: "case"}, {ID: "another"}},
+		Boundaries: []usecase.Boundary{{ID: "system"}},
+		Tables:     []usecase.Table{{ID: "data"}, {ID: "other"}},
+	}
+	for name, relation := range map[string]usecase.Relation{
+		"from boundary":           {From: "system", To: "case"},
+		"to boundary":             {From: "actor", To: "system"},
+		"circle at table":         {From: "data", To: "case", Tail: usecase.CircleEnd},
+		"cross opposite table":    {From: "actor", To: "data", Tail: usecase.CrossEnd},
+		"head on include":         {From: "case", To: "another", Kind: usecase.Include, Head: usecase.ArrowEnd},
+		"tail on extend":          {From: "case", To: "another", Kind: usecase.Extend, Tail: usecase.ArrowEnd},
+		"generalize across kinds": {From: "actor", To: "case", Kind: usecase.Generalization},
+		"generalize tables":       {From: "data", To: "other", Kind: usecase.Generalization},
+	} {
+		t.Run(name, func(t *testing.T) {
+			relation.ID = "link"
+			d.Relations = []usecase.Relation{relation}
+			_, err := image(t.Context(), d, 0)
+			if invalid, ok := errors.AsType[*diagram.InvalidError](err); !ok || invalid.ID != "link" {
+				t.Errorf("got %v, want an invalid relation named link", err)
+			}
+		})
+	}
+}
+
 func TestCompleteExampleShowsItsFacts(t *testing.T) {
 	d := read(t, documentation(t)[20])
 	s := arrange(t, d, 0)

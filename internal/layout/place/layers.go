@@ -2,6 +2,7 @@ package place
 
 import (
 	"cmp"
+	"context"
 	"math"
 	"slices"
 
@@ -36,6 +37,8 @@ type vertex struct {
 
 type layering struct {
 	positions []across
+	room      []along // for texts between a rank and the next
+	thick     []along // of the rank itself
 	f         frame
 	v         []vertex
 	layers    [][]vertexIndex // by rank, then by slot
@@ -43,8 +46,6 @@ type layering struct {
 
 // inLayers places one part in layers: ranks, then an order with few crossings, then positions
 // that make links straight (Gansner et al., 1993).
-//
-//nolint:funlen,maintidx // The steps of one layered placement work on the same layers in turn.
 func (pl *placer) inLayers(f frame, p part, towards pull) (settled, error) {
 	index := make(map[graph.ItemIndex]vertexIndex, len(p.items))
 	for i, item := range p.items {
@@ -64,30 +65,14 @@ func (pl *placer) inLayers(f frame, p part, towards pull) (settled, error) {
 		return settled{}, err
 	}
 
-	ly := &layering{f: f, v: make([]vertex, 0, len(p.items)+crossed)}
-	for i, item := range p.items {
-		_, width := f.split(pl.size[item])
-		port := graph.Port(width, f.pitchAcross)
-		v := vertex{item: item, rank: ranks[i], before: port, after: width - port}
-		if at, ok := towards[item]; ok {
-			_, c := f.split(graph.Size{Width: at.X, Height: at.Y})
-			v.pull = &c
-		}
-		ly.v = append(ly.v, v)
-	}
-	degree := func(i vertexIndex) int { return len(ly.v[i].up) + len(ly.v[i].down) }
 	last := slices.Max(ranks)
-	room := make([]along, last+1)  // for texts between a rank and the next
-	thick := make([]along, last+1) // of the rank itself
-	for _, l := range pl.p.Links {
-		if l.From == l.To {
-			if i, ok := index[l.From]; ok {
-				length, width := f.split(textRoom(l.Labels))
-				ly.v[i].after += 4*f.pitchAcross + width
-				thick[ranks[i]] = max(thick[ranks[i]], length)
-			}
-		}
+	ly := &layering{
+		f: f, v: make([]vertex, 0, len(p.items)+crossed),
+		layers: make([][]vertexIndex, last+1),
+		room:   make([]along, last+1), thick: make([]along, last+1),
 	}
+	ly.addItems(p.items, ranks, pl.size, towards)
+	ly.reserveLoops(pl.p.Links, index)
 	// In a single chain a returning link needs room beside the chain, but its
 	// intermediate vertices must not pull the steps out of line.
 	chain := f.pitchAcross > 1 && int(last)+1 == len(p.items) && !slices.ContainsFunc(p.items, func(i graph.ItemIndex) bool {
@@ -97,62 +82,99 @@ func (pl *placer) inLayers(f frame, p part, towards pull) (settled, error) {
 		if err := pl.ctx.Err(); err != nil {
 			return settled{}, err
 		}
-		link := pl.p.Links[a.id]
-		length, width := f.split(textRoom(link.Labels))
-		length += along(lineRoom(link, int(f.gapAlong)))
-		half := across(0)
-		if len(link.Labels) > 0 {
-			half = width/2 + f.pitchAcross
+		ly.addArc(a, pl.p.Links[a.id], chain && turned[i])
+	}
+	ly.reserveShortLabels(arcs, pl.p.Links, pl.textsBeside(p.links))
+	if err := ly.order(pl.ctx, pl.attempt.Seed); err != nil {
+		return settled{}, err
+	}
+	ly.straighten(pl.attempt.Spread, pl.size, pl.even)
+	return ly.placement(pl.size, pl.attempt.Spread, len(p.items)), nil
+}
+
+func (ly *layering) addItems(items []graph.ItemIndex, ranks []rankIndex, sizes []graph.Size, towards pull) {
+	f := ly.f
+	for i, item := range items {
+		_, width := f.split(sizes[item])
+		port := graph.Port(width, f.pitchAcross)
+		v := vertex{item: item, rank: ranks[i], before: port, after: width - port}
+		if at, ok := towards[item]; ok {
+			_, c := f.split(graph.Size{Width: at.X, Height: at.Y})
+			v.pull = &c
 		}
-		prev := a.a
-		first, end := ranks[a.a], ranks[a.b]
-		for r := first + 1; r < end; r++ {
-			v := vertex{item: onlyLink, rank: r, feedback: chain && turned[i]}
-			if r == (first+end+1)/2 {
-				v.before, v.after = half, half
-				thick[r] = max(thick[r], length)
+		ly.v = append(ly.v, v)
+	}
+}
+
+func (ly *layering) reserveLoops(links []graph.Link, index map[graph.ItemIndex]vertexIndex) {
+	f := ly.f
+	for _, l := range links {
+		if l.From == l.To {
+			if i, ok := index[l.From]; ok {
+				length, width := f.split(textRoom(l.Labels))
+				ly.v[i].after += 4*f.pitchAcross + width
+				ly.thick[ly.v[i].rank] = max(ly.thick[ly.v[i].rank], length)
 			}
-			ly.v = append(ly.v, v)
-			id := vertexIndex(len(ly.v) - 1)
-			ly.join(prev, id)
-			prev = id
-		}
-		ly.join(prev, a.b)
-		if end == first+1 {
-			room[first] = max(room[first], length)
 		}
 	}
-	beside := pl.textsBeside(p.links)
+}
+
+func (ly *layering) addArc(a arc, link graph.Link, feedback bool) {
+	f := ly.f
+	length, width := f.split(textRoom(link.Labels))
+	length += along(lineRoom(link, int(f.gapAlong)))
+	half := across(0)
+	if len(link.Labels) > 0 {
+		half = width/2 + f.pitchAcross
+	}
+	prev := a.a
+	first, end := ly.v[a.a].rank, ly.v[a.b].rank
+	for r := first + 1; r < end; r++ {
+		v := vertex{item: onlyLink, rank: r, feedback: feedback}
+		if r == (first+end+1)/2 {
+			v.before, v.after = half, half
+			ly.thick[r] = max(ly.thick[r], length)
+		}
+		ly.v = append(ly.v, v)
+		id := vertexIndex(len(ly.v) - 1)
+		ly.join(prev, id)
+		prev = id
+	}
+	ly.join(prev, a.b)
+	if end == first+1 {
+		ly.room[first] = max(ly.room[first], length)
+	}
+}
+
+func (ly *layering) reserveShortLabels(arcs []arc, links []graph.Link, beside textsBeside) {
+	degree := func(i vertexIndex) int { return len(ly.v[i].up) + len(ly.v[i].down) }
 	// The text of a short link gets its room from the end with fewer links.
 	for _, a := range arcs {
-		if ranks[a.b] != ranks[a.a]+1 || len(pl.p.Links[a.id].Labels) == 0 {
+		if ly.v[a.b].rank != ly.v[a.a].rank+1 || len(links[a.id].Labels) == 0 {
 			continue
 		}
-		_, width := f.split(textRoom(pl.p.Links[a.id].Labels))
-		half := across(beside.room(link{p.items[a.a], p.items[a.b], a.id}, int(width), int(f.pitchAcross)))
+		_, width := ly.f.split(textRoom(links[a.id].Labels))
+		half := across(beside.room(link{ly.v[a.a].item, ly.v[a.b].item, a.id}, int(width), int(ly.f.pitchAcross)))
 		v := &ly.v[a.b]
 		if degree(a.b) > degree(a.a) {
 			v = &ly.v[a.a]
 		}
 		v.before, v.after = max(v.before, half), max(v.after, half)
 	}
-	ly.layers = make([][]vertexIndex, last+1)
+}
 
-	if err := pl.order(ly); err != nil {
-		return settled{}, err
-	}
-	pl.straighten(ly)
-
+func (ly *layering) placement(sizes []graph.Size, spread Steps, count int) settled {
+	f := ly.f
 	low, high := across(math.MaxInt), across(math.MinInt)
 	for _, v := range ly.v {
 		low, high = min(low, v.at-v.before), max(high, v.at+v.after)
 		if v.item != onlyLink {
-			length, _ := f.split(pl.size[v.item])
-			thick[v.rank] = max(thick[v.rank], length)
+			length, _ := f.split(sizes[v.item])
+			ly.thick[v.rank] = max(ly.thick[v.rank], length)
 		}
 	}
 	low = floorTo(low, f.pitchAcross)
-	spots := make([]spot, 0, len(p.items))
+	spots := make([]spot, 0, count)
 	at := along(0)
 	for r, layer := range ly.layers {
 		for _, i := range layer {
@@ -160,16 +182,16 @@ func (pl *placer) inLayers(f frame, p part, towards pull) (settled, error) {
 			if v.item == onlyLink {
 				continue
 			}
-			length, width := f.split(pl.size[v.item])
-			middle := graph.Port(thick[r], f.pitchAlong) - graph.Port(length, f.pitchAlong)
+			length, width := f.split(sizes[v.item])
+			middle := graph.Port(ly.thick[r], f.pitchAlong) - graph.Port(length, f.pitchAlong)
 			spots = append(spots, spot{v.item, at + middle, v.at - graph.Port(width, f.pitchAcross) - low})
 		}
-		if r := rankIndex(r); r < last {
-			gap := max(f.gapAlong, room[r]+f.pitchAlong, along(ly.tracks(r)+3)*f.pitchAlong)
-			at = graph.RoundUp(at+thick[r]+gap+along(pl.attempt.Spread)*f.pitchAlong, f.pitchAlong)
+		if r+1 < len(ly.layers) {
+			gap := max(f.gapAlong, ly.room[r]+f.pitchAlong, along(ly.tracks(rankIndex(r))+3)*f.pitchAlong)
+			at = graph.RoundUp(at+ly.thick[r]+gap+along(spread)*f.pitchAlong, f.pitchAlong)
 		}
 	}
-	return settled{spots: spots, width: high - low}, nil
+	return settled{spots: spots, width: high - low}
 }
 
 // textsBeside counts the links with a text between each two items. Two lines that run side by side have
@@ -324,8 +346,8 @@ func rank(n int, arcs []arc) []rankIndex {
 }
 
 // order looks for few crossings with sweeps over the layers, from several first orders.
-func (pl *placer) order(ly *layering) error {
-	r := random{pl.attempt.Seed*1_000_003 + 17}
+func (ly *layering) order(ctx context.Context, seed uint64) error {
+	r := random{seed*1_000_003 + 17}
 	tries, sweeps := 6, 12
 	if len(ly.v) > 400 {
 		tries, sweeps = 2, 6
@@ -334,12 +356,12 @@ func (pl *placer) order(ly *layering) error {
 	fewest := 0
 	position := make([]slot, len(ly.v))
 	for try := range tries {
-		if err := pl.ctx.Err(); err != nil {
+		if err := ctx.Err(); err != nil {
 			return err
 		}
 		ly.firstOrder(&r, try)
 		for sweep := 0; sweep <= sweeps; sweep++ {
-			if err := pl.ctx.Err(); err != nil {
+			if err := ctx.Err(); err != nil {
 				return err
 			}
 			for _, layer := range ly.layers {
@@ -539,8 +561,7 @@ func (ly *layering) apart(a, b vertexIndex, spread Steps) across {
 
 // straighten moves the vertices of each layer towards the middle of their neighbours, and keeps the
 // order and the distances. Pooling neighbours that push each other gives the least squares.
-func (pl *placer) straighten(ly *layering) {
-	spread := pl.attempt.Spread
+func (ly *layering) straighten(spread Steps, sizes []graph.Size, even []bool) {
 	for i := range ly.v {
 		ly.v[i].branches = ly.branches(&ly.v[i])
 	}
@@ -577,26 +598,30 @@ func (pl *placer) straighten(ly *layering) {
 	}
 	for range 4 {
 		for _, layer := range ly.layers {
-			ly.align(layer, spread, downwards, pl.size)
+			ly.align(layer, spread, downwards, sizes)
 		}
 		for _, layer := range slices.Backward(ly.layers) {
-			ly.align(layer, spread, upwards, pl.size)
+			ly.align(layer, spread, upwards, sizes)
 		}
 	}
+	ly.balanceBranches(sizes, even)
+}
+
+func (ly *layering) balanceBranches(sizes []graph.Size, even []bool) {
 	for i := range ly.v {
 		if v := &ly.v[i]; v.item != onlyLink && v.branched() {
-			pl.even[v.item] = true
+			even[v.item] = true
 			// When a neighbour limits the parent, its two terminal children
 			// can still move together if they own the whole last layer.
 			lastPair := int(v.rank)+2 == len(ly.layers) && len(ly.layers[v.rank+1]) == 2
 			if pair := v.branches[1]; pair != nil && v.branches[0] == nil && lastPair && ly.f.pitchAcross > 1 {
-				shift := v.at - ly.branchCentre(v, pl.size)
+				shift := v.at - ly.branchCentre(v, sizes)
 				for _, j := range pair {
 					ly.v[j].at += shift
 				}
 			}
 			for _, j := range slices.Concat(v.branches[:]...) {
-				pl.even[ly.v[j].item] = true
+				even[ly.v[j].item] = true
 			}
 		}
 	}
@@ -653,16 +678,7 @@ func (ly *layering) align(layer []vertexIndex, spread Steps, dir sweepDirection,
 		near := slices.DeleteFunc(slices.Concat(ly.v[i].up, ly.v[i].down), func(j vertexIndex) bool {
 			return ly.v[i].item != onlyLink && ly.v[j].feedback || slices.ContainsFunc(ly.v[j].branches[:], func(pair []vertexIndex) bool { return slices.Contains(pair, i) })
 		})
-		bent := func(at across) across {
-			total := across(0)
-			for _, j := range near {
-				if d := max(ly.v[j].at-at, at-ly.v[j].at); d > 0 {
-					total += d + 2*ly.f.pitchAcross
-				}
-			}
-			return total
-		}
-		least := bent(ly.v[i].at)
+		least := ly.bendCost(near, ly.v[i].at)
 		before := ly.v[i].up
 		if dir == upwards {
 			before = ly.v[i].down
@@ -672,11 +688,21 @@ func (ly *layering) align(layer []vertexIndex, spread Steps, dir sweepDirection,
 			if at < low || at > high {
 				continue
 			}
-			if b := bent(at); b < least || b == least && slices.Contains(before, j) {
+			if b := ly.bendCost(near, at); b < least || b == least && slices.Contains(before, j) {
 				ly.v[i].at, least = at, b
 			}
 		}
 	}
+}
+
+func (ly *layering) bendCost(near []vertexIndex, at across) across {
+	total := across(0)
+	for _, j := range near {
+		if d := max(ly.v[j].at-at, at-ly.v[j].at); d > 0 {
+			total += d + 2*ly.f.pitchAcross
+		}
+	}
+	return total
 }
 
 func (ly *layering) settle(layer []vertexIndex, spread Steps, round int) {

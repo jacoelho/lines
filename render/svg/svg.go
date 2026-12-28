@@ -33,27 +33,29 @@ type Image struct {
 // It returns the errors of Arrange. With a *diagram.DefectsError the document is complete, and with any other error
 // there is none.
 func Render(ctx context.Context, d diagram.Diagram, o Options) (Image, error) {
-	face, err := typeface.Load(o.Fonts)
+	prepared, err := outline.Arrange(ctx, d, o.Fonts, o.Layout)
 	if err != nil {
 		return Image{}, err
 	}
-	scene, err := d.Arrange(ctx, outline.Medium(face), o.Layout)
-	if err != nil {
-		return Image{}, err
-	}
-	picture := outline.Draw(scene, face)
+	scene, face, picture := prepared.Scene, prepared.Face, prepared.Picture
 	w := writer{colors: picture.Colors}
 	role := ""
 	if scene.Accessible.Title != "" {
 		role = ` role="img"`
 	}
-	w.printf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" font-family="%s, sans-serif"%s>`,
-		picture.Size.Width, picture.Size.Height, picture.Size.Width, picture.Size.Height, escape(quoted(face.Families)), role)
+	w.printf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" font-family="`,
+		picture.Size.Width, picture.Size.Height, picture.Size.Width, picture.Size.Height)
+	w.escaped(quoted(face.Families))
+	w.printf(`, sans-serif"%s>`, role)
 	if title := scene.Accessible.Title; title != "" {
-		w.printf("<title>%s</title>", escape(title))
+		w.raw("<title>")
+		w.escaped(title)
+		w.raw("</title>")
 	}
 	if description := scene.Accessible.Description; description != "" {
-		w.printf("<desc>%s</desc>", escape(description))
+		w.raw("<desc>")
+		w.escaped(description)
+		w.raw("</desc>")
 	}
 	w.raw(`<rect width="100%" height="100%"`)
 	w.paint("fill", outline.Paint{Theme: outline.Background})
@@ -66,10 +68,7 @@ func Render(ctx context.Context, d diagram.Diagram, o Options) (Image, error) {
 	}
 	w.printf("</svg>\n")
 	image := Image{Data: w.Bytes(), Size: picture.Size}
-	if len(scene.Defects) > 0 {
-		return image, &diagram.DefectsError{Defects: scene.Defects}
-	}
-	return image, nil
+	return image, prepared.Defects()
 }
 
 type writer struct {
@@ -205,11 +204,4 @@ func quoted(names []string) string {
 		list[i] = "'" + inString.Replace(name) + "'"
 	}
 	return strings.Join(list, ", ")
-}
-
-func escape(s string) string {
-	var b bytes.Buffer
-	// Writing to a bytes.Buffer does not fail.
-	_ = xml.EscapeText(&b, []byte(s))
-	return b.String()
 }

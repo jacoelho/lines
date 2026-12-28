@@ -38,11 +38,7 @@ type treeRow struct {
 }
 
 func readTreeView(doc document) (diagram.Diagram, error) {
-	header := doc.afterKind
-	if _, err := header.dropComment(beforeComment); err != nil {
-		return nil, err
-	}
-	if err := header.expectEnd(); err != nil {
+	if err := doc.expectEmptyHeader(beforeComment); err != nil {
 		return nil, err
 	}
 	var title string

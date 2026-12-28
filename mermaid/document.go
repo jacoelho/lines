@@ -11,6 +11,12 @@ import (
 	"github.com/jacoelho/lines/internal/limit"
 )
 
+type ignoredErrors []*Error
+
+func (errs *ignoredErrors) add(err *Error) {
+	*errs = append(*errs, err)
+}
+
 // document is a Mermaid source split into its settings and statements. Comments are left out.
 type document struct {
 	src       source
@@ -20,7 +26,7 @@ type document struct {
 	body      []cursor // by line, empty ones too, which count in the text of a note
 	settings  []setting
 	edges     edgeCount
-	ignored   *[]*Error // what the readers of styles cannot use
+	ignored   *ignoredErrors // what the readers of styles cannot use
 
 	accessible diagram.Accessible
 }
@@ -35,6 +41,20 @@ func (d *document) next() *cursor {
 	return line
 }
 
+func (d *document) readBody(statement func(*cursor) error) error {
+	for line := d.next(); line != nil; line = d.next() {
+		if err := statement(line); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (d *document) expectEmptyHeader(literal *regexp.Regexp) error {
+	header := d.afterKind
+	return header.expectOnlyComment(literal)
+}
+
 // joinNext adds the next line to a statement with a text that goes on there. It refuses to when a comment stands between
 // the two, because that is no part of the text.
 func (d *document) joinNext(line *cursor) bool {
@@ -42,8 +62,27 @@ func (d *document) joinNext(line *cursor) bool {
 	if next == nil || strings.Contains(string(d.src[line.end:next.at]), "%%") {
 		return false
 	}
-	line.end = next.end
+	*line = line.through(*next)
 	return true
+}
+
+func (d *document) joinUntil(line *cursor, ends func(string) bool) bool {
+	for last := line.rest(); !ends(last); {
+		at := line.end
+		if !d.joinNext(line) {
+			return false
+		}
+		last = string(line.src[at:line.end])
+	}
+	return true
+}
+
+func (d *document) resume(c *cursor) {
+	end := c.end
+	if len(d.body) > 0 {
+		end = min(end, d.body[0].start)
+	}
+	c.at = end
 }
 
 type edgeCount struct{ read, most int }
@@ -84,7 +123,7 @@ func readDocument(src source) (document, error) {
 	if len(lines) == 0 {
 		return document{}, src.fail(Syntax, offset(len(src)), "")
 	}
-	doc := document{src: src, settings: settings, afterKind: lines[0], body: lines[1:], ignored: new([]*Error)}
+	doc := document{src: src, settings: settings, afterKind: lines[0], body: lines[1:], ignored: new(ignoredErrors)}
 	doc.kind = doc.afterKind.takeWhile(func(r rune) bool { return !unicode.IsSpace(r) && r != ';' })
 	return doc, nil
 }
@@ -173,6 +212,24 @@ func readFrontMatter(src source, at offset) ([]setting, offset, error) {
 	if opening.rest() != "---" {
 		return nil, at, nil
 	}
+	at = nextLine(src, first)
+	closing := at
+	for ; int(closing) < len(src); closing = nextLine(src, closing) {
+		if line := lineFrom(src, closing); line.rest() == "---" && line.at-closing <= opening.at-first {
+			break
+		}
+	}
+	settings, err := readSettings(src, at, closing)
+	if err != nil {
+		return nil, 0, err
+	}
+	if int(closing) >= len(src) {
+		return nil, 0, opening.unexpected()
+	}
+	return settings, nextLine(src, closing), nil
+}
+
+func readSettings(src source, at, closing offset) ([]setting, error) {
 	type level struct {
 		indent  indent
 		setting setting
@@ -186,13 +243,6 @@ func readFrontMatter(src source, at offset) ([]setting, offset, error) {
 				settings = append(settings, last.setting)
 			}
 			open = open[:len(open)-1]
-		}
-	}
-	at = nextLine(src, first)
-	closing := at
-	for ; int(closing) < len(src); closing = nextLine(src, closing) {
-		if line := lineFrom(src, closing); line.rest() == "---" && line.at-closing <= opening.at-first {
-			break
 		}
 	}
 	for ; at < closing; at = nextLine(src, at) {
@@ -217,7 +267,7 @@ func readFrontMatter(src source, at offset) ([]setting, offset, error) {
 		}
 		key, err := readKey(&line)
 		if err != nil {
-			return nil, 0, err
+			return nil, err
 		}
 		s.path = append(s.path, key)
 		switch {
@@ -230,25 +280,22 @@ func readFrontMatter(src source, at offset) ([]setting, offset, error) {
 			value := newCursor(src, line.at, closing)
 			inner, err := s.read(&value)
 			if err != nil {
-				return nil, 0, err
+				return nil, err
 			}
 			settings = append(settings, inner...)
 			at = value.at
 			if after := lineFrom(src, at); !onlyComment(&after) {
-				return nil, 0, after.unexpected()
+				return nil, after.unexpected()
 			}
 		default:
 			if err := s.readScalar(&line); err != nil {
-				return nil, 0, err
+				return nil, err
 			}
 			settings = append(settings, s)
 		}
 	}
-	if int(closing) >= len(src) {
-		return nil, 0, opening.unexpected()
-	}
 	closeTo(0)
-	return settings, nextLine(src, closing), nil
+	return settings, nil
 }
 
 // blockText starts a text that takes the lines below it.
@@ -257,8 +304,7 @@ var blockText = regexp.MustCompile(`^[|>][-+0-9]*(?:\s+#.*)?$`)
 func skipList(c *cursor) error {
 	open := *c
 	for depth := 0; !c.done(); {
-		sign := c.src[c.at]
-		c.at++
+		sign := c.takeByte()
 		switch sign {
 		case '[':
 			depth++
@@ -438,7 +484,7 @@ func (d *document) joinRest(line *cursor, scan objectScan) {
 		if next == nil {
 			return
 		}
-		line.end = next.end
+		*line = line.through(*next)
 		scan.take('\n')
 		scan.line(next.rest())
 	}

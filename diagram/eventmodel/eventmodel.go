@@ -85,7 +85,6 @@ func (d Diagram) Arrange(ctx context.Context, m diagram.Medium, o diagram.Option
 		if err := p.fit(ctx); err != nil {
 			return diagram.Scene{}, err
 		}
-		p.placeColumns()
 		p.assignTracks()
 		p.placeLanes()
 		p.draw()
@@ -138,12 +137,7 @@ func (p *page) addFrames(frames []Frame, maxEdges int) error {
 	}
 	for i := range p.frames {
 		f := &p.frames[i]
-		f.lane = lanes[f.Lane()]
-		for _, source := range f.sources {
-			leaves, enters := p.sides(source, i)
-			p.frames[source].leaves[leaves] = true
-			f.enters[enters] = true
-		}
+		f.connect(lanes[f.Lane()], p.frames[:i])
 	}
 	return nil
 }

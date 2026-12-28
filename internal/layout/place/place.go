@@ -71,24 +71,7 @@ func Place(ctx context.Context, p *graph.Problem, attempt Attempt) (Placement, e
 		inner: make([][]link, n+1), outer: make([][]tie, n+1),
 		found: map[graph.ItemIndex][]place{},
 	}
-	looped := make([]bool, n)
-	for _, l := range p.Links {
-		looped[l.From] = looped[l.From] || l.From == l.To
-	}
-	bundles := bundleRoom(p.Links, pl.grid)
-	for i, it := range p.Items {
-		group := pl.group(it.Parent)
-		pl.children[group] = append(pl.children[group], graph.ItemIndex(i))
-		if it.Kind == graph.Leaf {
-			size, room := it.Size, bundles[i]
-			if d := pl.dir[group]; d == diagram.Down || d == diagram.Up {
-				size.Width = max(size.Width, room.Width)
-			} else {
-				size.Height = max(size.Height, room.Height)
-			}
-			pl.size[i] = LeafSize(size, pl.grid, looped[i])
-		}
-	}
+	pl.sizeLeaves()
 	pl.sortLinks()
 	pl.sizeForks()
 
@@ -112,6 +95,27 @@ func Place(ctx context.Context, p *graph.Problem, attempt Attempt) (Placement, e
 		rects[i] = graph.Rect{X: pl.abs[i].X, Y: pl.abs[i].Y, Width: pl.size[i].Width, Height: pl.size[i].Height}
 	}
 	return Placement{rects, pl.even}, nil
+}
+
+func (pl *placer) sizeLeaves() {
+	looped := make([]bool, len(pl.p.Items))
+	for _, l := range pl.p.Links {
+		looped[l.From] = looped[l.From] || l.From == l.To
+	}
+	bundles := bundleRoom(pl.p.Links, pl.grid)
+	for i, it := range pl.p.Items {
+		group := pl.group(it.Parent)
+		pl.children[group] = append(pl.children[group], graph.ItemIndex(i))
+		if it.Kind == graph.Leaf {
+			size, room := it.Size, bundles[i]
+			if d := pl.dir[group]; d == diagram.Down || d == diagram.Up {
+				size.Width = max(size.Width, room.Width)
+			} else {
+				size.Height = max(size.Height, room.Height)
+			}
+			pl.size[i] = LeafSize(size, pl.grid, looped[i])
+		}
+	}
 }
 
 func (pl *placer) group(parent graph.ItemIndex) groupIndex {
@@ -416,17 +420,7 @@ func (pl *placer) arrangeParts(group groupIndex, towards pull) (graph.Size, erro
 		}
 		limit = max(widest, limit)
 	}
-	gap := f.gapAcross
-	if len(blocks) > 1 && dir != diagram.Free && f.pitchAcross > 1 {
-		for _, t := range pl.outer[group] {
-			for _, label := range pl.p.Links[t.link].Labels {
-				if label.At == graph.Middle {
-					_, width := f.split(label.Size)
-					gap = max(gap, width+3*f.pitchAcross)
-				}
-			}
-		}
-	}
+	gap := pl.partGap(group, f, len(blocks))
 	total := graph.Size{}
 	var row, rowEnd along
 	var at across
@@ -454,6 +448,22 @@ func (pl *placer) arrangeParts(group groupIndex, towards pull) (graph.Size, erro
 		}
 	}
 	return total, nil
+}
+
+func (pl *placer) partGap(group groupIndex, f frame, count int) across {
+	gap := f.gapAcross
+	if count < 2 || f.dir == diagram.Free || f.pitchAcross <= 1 {
+		return gap
+	}
+	for _, t := range pl.outer[group] {
+		for _, label := range pl.p.Links[t.link].Labels {
+			if label.At == graph.Middle {
+				_, width := f.split(label.Size)
+				gap = max(gap, width+3*f.pitchAcross)
+			}
+		}
+	}
+	return gap
 }
 
 type part struct {

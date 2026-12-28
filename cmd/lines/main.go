@@ -55,10 +55,10 @@ func main() {
 
 func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	o, err := parseOptions(args, stderr)
-	if errors.Is(err, flag.ErrHelp) {
-		return exitOK
-	}
 	if err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return exitOK
+		}
 		return exitUsage
 	}
 	if err := convert(ctx, o, stdin, stdout, stderr); err != nil {
@@ -98,7 +98,7 @@ func parseOptions(args []string, stderr io.Writer) (options, error) {
 	var o options
 	flags := flag.NewFlagSet("lines", flag.ContinueOnError)
 	flags.SetOutput(stderr)
-	flags.TextVar(&o.format, "format", format(0), "image `format`, svg or png (default: the extension of -o, or svg)")
+	flags.Func("format", "image `format`, svg or png (default: the extension of -o, or svg)", o.format.set)
 	flags.StringVar(&o.output, "o", standard, "output `file`, - for standard output")
 	flags.Usage = func() {
 		fmt.Fprintln(stderr, "usage: lines [-format svg|png] [-o file] [file]")
@@ -130,7 +130,7 @@ func parseOptions(args []string, stderr io.Writer) (options, error) {
 		return o, nil
 	}
 	extension := strings.TrimPrefix(filepath.Ext(o.output), ".")
-	if err := o.format.UnmarshalText([]byte(extension)); err != nil {
+	if err := o.format.set(extension); err != nil {
 		return refuse(fmt.Errorf("extension of %s: %w", o.output, err))
 	}
 	return o, nil

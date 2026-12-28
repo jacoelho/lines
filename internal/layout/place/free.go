@@ -1,6 +1,7 @@
 package place
 
 import (
+	"context"
 	"math"
 	"math/bits"
 	"slices"
@@ -202,33 +203,37 @@ func (pl *placer) freely(p part, width int) (settled, error) {
 		return pl.measure(at, p), nil
 	}
 	bars := make([]bar, len(p.items))
-	for i, item := range p.items {
-		bars[i] = pl.barOf(item)
-	}
-	d := &draft{of: make([][]joinIndex, len(p.items)), bars: bars}
-	d.room = room{limit: width, gap: pl.columnGap(), widths: make([]int, len(p.items))}
-	for i, item := range p.items {
-		d.room.widths[i] = pl.size[item].Width
-	}
+	widths := make([]int, len(p.items))
 	index := make(map[graph.ItemIndex]pieceIndex, len(p.items))
 	for i, item := range p.items {
+		bars[i] = pl.barOf(item)
+		widths[i] = pl.size[item].Width
 		index[item] = pieceIndex(i)
 	}
-	for i, l := range p.links {
-		a, b := index[l.a], index[l.b]
-		d.ends = append(d.ends, [2]pieceIndex{a, b})
-		d.of[a] = append(d.of[a], joinIndex(i))
-		d.of[b] = append(d.of[b], joinIndex(i))
+	d := &draft{
+		bars: bars, of: make([][]joinIndex, len(p.items)),
+		room: room{limit: width, gap: pl.columnGap(), widths: widths},
+	}
+	for _, l := range p.links {
+		d.join(index[l.a], index[l.b])
 	}
 	r := random{pl.attempt.Seed*7_919 + uint64(pl.attempt.Spread)*104_729 + 3}
-	if err := pl.search(d, &r); err != nil {
+	at, err := d.search(pl.ctx, &r)
+	if err != nil {
 		return settled{}, err
 	}
-	pl.found[p.items[0]] = d.at
-	return pl.measure(d.at, p), nil
+	pl.found[p.items[0]] = at
+	return pl.measure(at, p), nil
 }
 
-func (pl *placer) search(d *draft, r *random) error {
+func (d *draft) join(a, b pieceIndex) {
+	i := joinIndex(len(d.ends))
+	d.ends = append(d.ends, [2]pieceIndex{a, b})
+	d.of[a] = append(d.of[a], i)
+	d.of[b] = append(d.of[b], i)
+}
+
+func (d *draft) start(r *random) {
 	n := len(d.of)
 	side := squareRoot(n) + 1
 	d.at = make([]place, n)
@@ -241,32 +246,39 @@ func (pl *placer) search(d *draft, r *random) error {
 		d.at[i] = place{col, row}
 		d.taken.set(d.at[i], i)
 	}
+}
+
+func (d *draft) countCrossings() {
+	m := len(d.ends)
+	d.crossings, d.crossed, d.next = make([]int, m), newBitRows(m, m), newBitRows(m, m)
+	d.boxes = make([]box, m)
+	every := make([]joinIndex, m)
+	for e := range every {
+		every[e] = joinIndex(e)
+	}
+	d.span(every)
+	d.addCrossings(every, 0, math.MaxInt)
+	d.adoptCrossings(every)
+}
+
+func (d *draft) search(ctx context.Context, r *random) ([]place, error) {
+	d.start(r)
+	n := len(d.of)
 	if n == 1 {
-		return nil
+		return d.at, nil
 	}
-	steps := min(4000*n, 400_000, draftWork/len(d.ends))
-	if n > draftLimit {
-		steps = 200 * n
-	}
+	steps := 200 * n
 	if n <= draftLimit {
-		m := len(d.ends)
-		d.crossings, d.crossed, d.next = make([]int, m), newBitRows(m, m), newBitRows(m, m)
-		d.boxes = make([]box, m)
-		every := make([]joinIndex, m)
-		for e := range every {
-			every[e] = joinIndex(e)
-		}
-		d.span(every)
-		d.addCrossings(every, 0, math.MaxInt)
-		d.adoptCrossings(every)
+		steps = min(4000*n, 400_000, draftWork/len(d.ends))
+		d.countCrossings()
 	}
 	var moved []joinIndex
 	best, now := slices.Clone(d.at), 0
 	lowest := 0
 	for step := range steps {
 		if step%512 == 0 {
-			if err := pl.ctx.Err(); err != nil {
-				return err
+			if err := ctx.Err(); err != nil {
+				return nil, err
 			}
 		}
 		heat := 120 * (steps - step) / steps * (steps - step) / steps
@@ -282,14 +294,7 @@ func (pl *placer) search(d *draft, r *random) error {
 			continue
 		}
 		j := d.taken.on(to)
-		moved = append(moved[:0], d.of[i]...)
-		if j != noPiece {
-			for _, e := range d.of[j] {
-				if d.ends[e][0] != i && d.ends[e][1] != i {
-					moved = append(moved, e)
-				}
-			}
-		}
+		moved = d.movedJoins(moved, i, j)
 		before := d.cost(i, j, moved, math.MaxInt)
 		if d.crossings != nil {
 			for _, e := range moved {
@@ -316,8 +321,19 @@ func (pl *placer) search(d *draft, r *random) error {
 			copy(best, d.at)
 		}
 	}
-	d.at = best
-	return nil
+	return best, nil
+}
+
+func (d *draft) movedJoins(moved []joinIndex, i, j pieceIndex) []joinIndex {
+	moved = append(moved[:0], d.of[i]...)
+	if j != noPiece {
+		for _, e := range d.of[j] {
+			if d.ends[e][0] != i && d.ends[e][1] != i {
+				moved = append(moved, e)
+			}
+		}
+	}
+	return moved
 }
 
 // move moves piece i between two cells. When piece j occupies the target, the two swap cells; otherwise j

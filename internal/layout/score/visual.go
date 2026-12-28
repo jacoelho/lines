@@ -42,39 +42,7 @@ type connection struct {
 // Only two independent destinations at the same rank form a comparable fork.
 func Inspect(d graph.Drawing, gapX, gapY int) Visual {
 	var v Visual
-	nodes := make(map[string]neighbours, len(d.Boxes))
-	for _, b := range d.Boxes {
-		nodes[b.ID] = neighbours{rect: b.Rect, decision: b.Decision}
-	}
-	links := make(map[[2]string]connection, len(d.Edges))
-	for i, e := range d.Edges {
-		a, from := nodes[e.From]
-		b, to := nodes[e.To]
-		if !from || !to || e.From == e.To {
-			continue
-		}
-		if a.out < 2 {
-			a.outgoing[a.out] = i
-		}
-		if b.in < 2 {
-			b.incoming[b.in] = i
-		}
-		a.out++
-		b.in++
-		nodes[e.From], nodes[e.To] = a, b
-		key := [2]string{min(e.From, e.To), max(e.From, e.To)}
-		c := links[key]
-		if c.count == 0 {
-			c.first = i
-			v.Alignment.count(aligned(a.rect, b.rect))
-		}
-		if c.count == 1 {
-			c.second = i
-		}
-		c.count++
-		links[key] = c
-		v.Routing.count(len(e.Points) == 2)
-	}
+	nodes, links := v.connections(d)
 	grid := graph.Grid(graph.Size{Width: gapX, Height: gapY})
 	v.fan(d, nodes, grid)
 	for _, a := range nodes {
@@ -112,6 +80,43 @@ func Inspect(d graph.Drawing, gapX, gapY int) Visual {
 		}
 	}
 	return v
+}
+
+func (v *Visual) connections(d graph.Drawing) (map[string]neighbours, map[[2]string]connection) {
+	nodes := make(map[string]neighbours, len(d.Boxes))
+	for _, b := range d.Boxes {
+		nodes[b.ID] = neighbours{rect: b.Rect, decision: b.Decision}
+	}
+	links := make(map[[2]string]connection, len(d.Edges))
+	for i, e := range d.Edges {
+		a, from := nodes[e.From]
+		b, to := nodes[e.To]
+		if !from || !to || e.From == e.To {
+			continue
+		}
+		if a.out < 2 {
+			a.outgoing[a.out] = i
+		}
+		if b.in < 2 {
+			b.incoming[b.in] = i
+		}
+		a.out++
+		b.in++
+		nodes[e.From], nodes[e.To] = a, b
+		key := [2]string{min(e.From, e.To), max(e.From, e.To)}
+		c := links[key]
+		if c.count == 0 {
+			c.first = i
+			v.Alignment.count(aligned(a.rect, b.rect))
+		}
+		if c.count == 1 {
+			c.second = i
+		}
+		c.count++
+		links[key] = c
+		v.Routing.count(len(e.Points) == 2)
+	}
+	return nodes, links
 }
 
 func aligned(a, b graph.Rect) bool {

@@ -153,27 +153,7 @@ func (a *arranger) problem() (*graph.Problem, [][]diagram.Text) {
 	a.boxes = make([]boxText, len(a.f.Boxes))
 	for i, b := range a.f.Boxes {
 		a.boxes[i] = a.content(b)
-		it := graph.Item{ID: b.ID, Parent: b.Parent, Kind: b.Kind, Parts: b.Parts, Open: b.Open}
-		if b.Kind == graph.Leaf {
-			it.Size = a.boxes[i].size
-			it.LongSides = b.Shape == diagram.Bar
-			it.Rigid = len(b.Sections) > 1 || slices.Contains(rigid, b.Shape) || a.boxes[i].parts != nil
-			if content := a.boxes[i]; content.parts != nil {
-				it.Slants = content.misses
-			} else if a.m.Slants != nil {
-				it.Slants = func(s graph.Size, p graph.Point) bool { return a.m.Slants(b.Shape, diagram.Size(s), diagram.Point(p)) }
-			}
-			if lettering.InCells(a.m) {
-				it.Rules = a.boxes[i].rules()
-			}
-		} else {
-			it.Heading = a.boxes[i].size
-			it.Direction = b.Direction
-			if b.Turning == Turnable {
-				it.Direction = a.direction(b.Direction)
-			}
-		}
-		p.Items = append(p.Items, it)
+		p.Items = append(p.Items, a.item(b, a.boxes[i]))
 	}
 	texts := make([][]diagram.Text, len(a.edges))
 	for i, e := range a.edges {
@@ -200,6 +180,30 @@ func (a *arranger) problem() (*graph.Problem, [][]diagram.Text) {
 		p.Links = append(p.Links, l)
 	}
 	return p, texts
+}
+
+func (a *arranger) item(b Box, content boxText) graph.Item {
+	it := graph.Item{ID: b.ID, Parent: b.Parent, Kind: b.Kind, Parts: b.Parts, Open: b.Open}
+	if b.Kind == graph.Leaf {
+		it.Size = content.size
+		it.LongSides = b.Shape == diagram.Bar
+		it.Rigid = len(b.Sections) > 1 || slices.Contains(rigid, b.Shape) || content.parts != nil
+		if content.parts != nil {
+			it.Slants = content.misses
+		} else if a.m.Slants != nil {
+			it.Slants = func(s graph.Size, p graph.Point) bool { return a.m.Slants(b.Shape, diagram.Size(s), diagram.Point(p)) }
+		}
+		if lettering.InCells(a.m) {
+			it.Rules = content.rules()
+		}
+	} else {
+		it.Heading = content.size
+		it.Direction = b.Direction
+		if b.Turning == Turnable {
+			it.Direction = a.direction(b.Direction)
+		}
+	}
+	return it
 }
 
 func (a *arranger) direction(d diagram.Direction) diagram.Direction {
@@ -233,80 +237,9 @@ func (a *arranger) content(b Box) boxText {
 	if b.Look == Table && !lettering.InCells(a.m) {
 		rowPad = pad.Height / 2
 	}
-	columns, gap := a.columns(b, pad)
-	inner := 0
-	for i, width := range columns {
-		if i > 0 {
-			inner += gap
-		}
-		inner += width
-	}
-	type line struct {
-		text  []string
-		size  graph.Size
-		cells []graph.Size
-	}
-	laid := make([][]line, len(b.Sections))
-	for i, section := range b.Sections {
-		for k, r := range section {
-			var l line
-			if len(r.Cells) == 1 {
-				l.text = a.wrapRow(r)
-				if sign := a.sign(b.Shape); i == 0 && k == 0 && sign != "" {
-					l.text[0] = strings.TrimSpace(sign + " " + l.text[0])
-				}
-				l.size = a.measure(l.text, r.Cells[0].Role)
-				inner = max(inner, l.size.Width)
-			} else {
-				for _, c := range r.Cells {
-					size := a.measure(c.lines(), c.Role)
-					l.cells = append(l.cells, size)
-					l.size.Height = max(l.size.Height, size.Height)
-				}
-			}
-			laid[i] = append(laid[i], l)
-		}
-	}
-
+	rows := a.measureRows(b, pad)
 	var t boxText
-	y := pad.Height
-	for i, section := range b.Sections {
-		if i > 0 {
-			y = t.divide(b.Look, y, pad.Height, lettering.InCells(a.m))
-		}
-		if len(section) == 0 && lettering.InCells(a.m) {
-			y++
-		}
-		for k, r := range section {
-			l, top := laid[i][k], y
-			y += rowPad * min(i, 1)
-			x := pad.Width
-			if len(r.Cells) == 1 {
-				if r.Cells[0].Role != diagram.MemberText && b.Kind == graph.Leaf {
-					x += (inner - l.size.Width) / 2
-				}
-				t.texts = append(t.texts, diagram.Text{
-					Owner: b.ID, Lines: l.text, Role: r.Cells[0].Role, Style: b.Style,
-					Rect: diagram.Rect{X: x, Y: y, Width: l.size.Width, Height: l.size.Height},
-				})
-			} else {
-				for n, c := range r.Cells {
-					if c.Text != "" {
-						size := l.cells[n]
-						t.texts = append(t.texts, diagram.Text{
-							Owner: b.ID, Lines: c.lines(), Role: c.Role, Style: b.Style,
-							Rect: diagram.Rect{X: x, Y: y, Width: size.Width, Height: size.Height},
-						})
-					}
-					x += columns[n] + gap
-				}
-			}
-			y += l.size.Height + rowPad*min(i, 1)
-			if b.Look == Table && i > 0 && k%2 == 1 {
-				t.bands = append(t.bands, diagram.Band{Kind: diagram.StripeBand, Top: top, Height: y - top})
-			}
-		}
-	}
+	y := t.placeRows(b, rows, pad, rowPad, lettering.InCells(a.m))
 	last := len(b.Sections) - 1
 	switch {
 	case lettering.InCells(a.m):
@@ -317,12 +250,108 @@ func (a *arranger) content(b Box) boxText {
 	default:
 		y += pad.Height
 	}
-	t.size = graph.Size{Width: inner + 2*pad.Width, Height: y}
+	t.size = graph.Size{Width: rows.width + 2*pad.Width, Height: y}
 	if b.Kind == graph.Leaf && !lettering.InCells(a.m) && last == 0 {
-		t.grow(b, graph.Size{Width: inner, Height: y - 2*pad.Height}, pad, a.m.Gap.Height)
+		t.grow(b, graph.Size{Width: rows.width, Height: y - 2*pad.Height}, pad, a.m.Gap.Height)
 	}
 	t.addIcon(b, a.m.IconSize, pad)
 	return t
+}
+
+type measuredRow struct {
+	text  []string
+	size  graph.Size
+	cells []graph.Size
+}
+
+type measuredRows struct {
+	sections   [][]measuredRow
+	columns    []int
+	gap, width int
+}
+
+func (a *arranger) measureRows(b Box, pad graph.Size) measuredRows {
+	rows := measuredRows{sections: make([][]measuredRow, len(b.Sections))}
+	for i, section := range b.Sections {
+		for k, r := range section {
+			var l measuredRow
+			if len(r.Cells) == 1 {
+				l.text = a.wrapRow(r)
+				if sign := a.sign(b.Shape); i == 0 && k == 0 && sign != "" {
+					l.text[0] = strings.TrimSpace(sign + " " + l.text[0])
+				}
+				l.size = a.measure(l.text, r.Cells[0].Role)
+				rows.width = max(rows.width, l.size.Width)
+			} else {
+				for n, c := range r.Cells {
+					size := a.measure(c.lines(), c.Role)
+					l.cells = append(l.cells, size)
+					l.size.Height = max(l.size.Height, size.Height)
+					if n == len(rows.columns) {
+						rows.columns = append(rows.columns, 0)
+					}
+					rows.columns[n] = max(rows.columns[n], size.Width)
+				}
+			}
+			rows.sections[i] = append(rows.sections[i], l)
+		}
+	}
+	rows.gap = max(a.m.Measure("  ", diagram.MemberText).Width, pad.Width)
+	inner := 0
+	for i, width := range rows.columns {
+		if i > 0 {
+			inner += rows.gap
+		}
+		inner += width
+	}
+	rows.width = max(rows.width, inner)
+	return rows
+}
+
+func (t *boxText) placeRows(b Box, rows measuredRows, pad graph.Size, rowPad int, inCells bool) int {
+	y := pad.Height
+	for i, section := range b.Sections {
+		if i > 0 {
+			y = t.divide(b.Look, y, pad.Height, inCells)
+		}
+		if len(section) == 0 && inCells {
+			y++
+		}
+		for k := range section {
+			l, top := rows.sections[i][k], y
+			y += rowPad * min(i, 1)
+			t.placeRow(b, rows, i, k, pad.Width, y)
+			y += l.size.Height + rowPad*min(i, 1)
+			if b.Look == Table && i > 0 && k%2 == 1 {
+				t.bands = append(t.bands, diagram.Band{Kind: diagram.StripeBand, Top: top, Height: y - top})
+			}
+		}
+	}
+	return y
+}
+
+func (t *boxText) placeRow(b Box, rows measuredRows, i, k, x, y int) {
+	r, l := b.Sections[i][k], rows.sections[i][k]
+	if len(r.Cells) == 1 {
+		if r.Cells[0].Role != diagram.MemberText && b.Kind == graph.Leaf {
+			x += (rows.width - l.size.Width) / 2
+		}
+		t.texts = append(t.texts, diagram.Text{
+			Owner: b.ID, Lines: l.text, Role: r.Cells[0].Role, Style: b.Style,
+			Rect: diagram.Rect{X: x, Y: y, Width: l.size.Width, Height: l.size.Height},
+		})
+	} else {
+		for n, c := range r.Cells {
+			if c.Text != "" {
+				size := l.cells[n]
+				t.texts = append(t.texts, diagram.Text{
+					Owner: b.ID, Lines: c.lines(), Role: c.Role, Style: b.Style,
+					Rect: diagram.Rect{X: x, Y: y, Width: size.Width, Height: size.Height},
+				})
+			}
+			x += rows.columns[n] + rows.gap
+		}
+	}
 }
 
 func (t *boxText) addIcon(b Box, size int, pad graph.Size) {
@@ -405,24 +434,6 @@ func meet(parts []diagram.Rect, from, end diagram.Point) diagram.Point {
 }
 
 func (c Cell) lines() []string { return strings.Split(c.Text, "\n") }
-
-// columns returns the width of each column and the space between two of them.
-func (a *arranger) columns(b Box, pad graph.Size) (widths []int, gap int) {
-	for _, s := range b.Sections {
-		for _, r := range s {
-			if len(r.Cells) == 1 {
-				continue
-			}
-			for i, c := range r.Cells {
-				if i == len(widths) {
-					widths = append(widths, 0)
-				}
-				widths[i] = max(widths[i], a.measure(c.lines(), c.Role).Width)
-			}
-		}
-	}
-	return widths, max(a.m.Measure("  ", diagram.MemberText).Width, pad.Width)
-}
 
 // divide ends a section at height y and returns where the next one starts.
 func (t *boxText) divide(look Look, y, pad int, inCells bool) int {

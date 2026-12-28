@@ -65,23 +65,14 @@ type wardleyMap struct {
 func readWardley(doc document) (diagram.Diagram, error) {
 	m := wardleyMap{index: map[string]int{}}
 	header := doc.afterKind
-	header.skipSpace()
-	header.start = header.at
+	header.nextStatement()
 	title := doc.title
-	for line := &header; line != nil; line = doc.next() {
-		if found, err := doc.readAccessible(line); err != nil {
+	for line, err := range doc.statementLines(&header, gitText) {
+		if err != nil {
 			return nil, err
-		} else if found {
-			continue
-		}
-		if _, err := line.dropComment(gitText); err != nil {
-			return nil, err
-		}
-		if line.done() {
-			continue
 		}
 		start := *line
-		word := line.takeMatch(wardleyKeyword)
+		word := wardleyKeyword.FindStringSubmatch(line.rest())
 		if word == nil {
 			if err := doc.edges.add(); err != nil {
 				return nil, err
@@ -91,8 +82,7 @@ func readWardley(doc document) (diagram.Diagram, error) {
 			}
 			continue
 		}
-		line.at -= offset(len(word[2]))
-		var err error
+		line.takeBytes(len(word[0]) - len(word[2]))
 		switch word[1] {
 		case "title":
 			title = cmp.Or(label(line.rest()), title)
@@ -280,12 +270,11 @@ func (m *wardleyMap) pipeline(doc *document, c *cursor, start cursor) error {
 			m.pipelines = append(m.pipelines, p)
 			return line.expectEnd()
 		}
-		word := line.takeMatch(wardleyKeyword)
+		word := wardleyKeyword.FindStringSubmatch(line.rest())
 		if word == nil || word[1] != "component" {
-			line.at = line.start
-			return line.unexpected()
+			return line.invalidStatement()
 		}
-		line.at -= offset(len(word[2]))
+		line.takeBytes(len(word[0]) - len(word[2]))
 		name, err := readWardleyName(line)
 		if err != nil {
 			return err
@@ -357,14 +346,14 @@ func (m *wardleyMap) link(c *cursor) (err error) {
 	}
 	at = *c
 	if c.take(";") {
-		text := label(c.rest())
+		text := label(c.takeRest())
 		if text == "" {
 			return at.unexpected()
 		}
 		if l.Label != "" {
 			return at.unsupported()
 		}
-		l.Label, c.at = text, c.end
+		l.Label = text
 	}
 	m.diagram.Links, m.links = append(m.diagram.Links, l), append(m.links, ends)
 	return c.expectEnd()
@@ -373,10 +362,6 @@ func (m *wardleyMap) link(c *cursor) (err error) {
 // resolve finds the components that the text names. A variant goes by its name unless a component or an earlier variant
 // has it.
 func (m *wardleyMap) resolve() error {
-	ids := map[string]struct{}{}
-	for _, c := range m.diagram.Components {
-		ids[c.ID] = struct{}{}
-	}
 	parts := m.diagram.Components
 	for _, p := range m.pipelines {
 		i, known := m.index[p.parent.name]
@@ -388,13 +373,48 @@ func (m *wardleyMap) resolve() error {
 		}
 		parts[i].Pipeline = p.variants
 	}
-	type place struct{ component, variant int }
-	variants := map[string]place{}
-	for i, c := range parts {
+	variants := indexVariants(parts)
+	for _, e := range m.evolutions {
+		if i, known := m.index[e.component.name]; known {
+			parts[i].EvolvesTo = &e.to
+		} else if v, known := variants[e.component.name]; known {
+			v.EvolvesTo = &e.to
+		} else {
+			return e.component.at.unexpected()
+		}
+	}
+	for i, ends := range m.links {
+		l := &m.diagram.Links[i]
+		for k, id := range []*string{&l.From, &l.To} {
+			ref := ends[k]
+			if v, known := variants[ref.name]; known {
+				*id = v.ID
+			}
+			if _, known := m.index[ref.name]; known {
+				*id = ref.name
+			}
+			if *id == "" {
+				return ref.at.unexpected()
+			}
+		}
+		if l.From == l.To {
+			return ends[1].at.unexpected()
+		}
+	}
+	return nil
+}
+
+func indexVariants(parts []wardley.Component) map[string]*wardley.Variant {
+	ids := map[string]struct{}{}
+	for _, c := range parts {
+		ids[c.ID] = struct{}{}
+	}
+	variants := map[string]*wardley.Variant{}
+	for _, c := range parts {
 		for k := range c.Pipeline {
 			v := &c.Pipeline[k]
 			if _, twice := variants[v.Label]; !twice {
-				variants[v.Label] = place{i, k}
+				variants[v.Label] = v
 			}
 			base := v.ID
 			for n := 1; ; n++ {
@@ -409,34 +429,7 @@ func (m *wardleyMap) resolve() error {
 			ids[v.ID] = struct{}{}
 		}
 	}
-	for _, e := range m.evolutions {
-		if i, known := m.index[e.component.name]; known {
-			parts[i].EvolvesTo = &e.to
-		} else if at, known := variants[e.component.name]; known {
-			parts[at.component].Pipeline[at.variant].EvolvesTo = &e.to
-		} else {
-			return e.component.at.unexpected()
-		}
-	}
-	for i, ends := range m.links {
-		l := &m.diagram.Links[i]
-		for k, id := range []*string{&l.From, &l.To} {
-			ref := ends[k]
-			if at, known := variants[ref.name]; known {
-				*id = parts[at.component].Pipeline[at.variant].ID
-			}
-			if _, known := m.index[ref.name]; known {
-				*id = ref.name
-			}
-			if *id == "" {
-				return ref.at.unexpected()
-			}
-		}
-		if l.From == l.To {
-			return ends[1].at.unexpected()
-		}
-	}
-	return nil
+	return variants
 }
 
 func readWardleyName(c *cursor) (wardleyRef, error) {

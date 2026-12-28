@@ -458,16 +458,7 @@ func (c *drawing) rowsOfSections(ctx context.Context, y int) (bottom int, err er
 			}
 			y = max(below, y+name.Rect.Height+c.rows)
 		} else {
-			for _, e := range entries {
-				if e.Kind == Marker {
-					continue
-				}
-				if c.cells {
-					y = c.cellRow(e, y)
-				} else {
-					y = c.imageRow(e, y)
-				}
-			}
+			y = c.separateRows(entries, y)
 		}
 		if named && !c.cells && !c.d.Compact {
 			y = max(y, top+c.between+name.Rect.Height+c.rows)
@@ -650,4 +641,18 @@ func shade(r diagram.Rect) diagram.Area {
 		a.Edges = append(a.Edges, diagram.AreaEdge{To: corner})
 	}
 	return a
+}
+
+func (c *drawing) separateRows(entries []entry, y int) int {
+	for _, e := range entries {
+		if e.Kind == Marker {
+			continue
+		}
+		if c.cells {
+			y = c.cellRow(e, y)
+		} else {
+			y = c.imageRow(e, y)
+		}
+	}
+	return y
 }

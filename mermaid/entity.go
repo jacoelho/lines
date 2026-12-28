@@ -33,15 +33,7 @@ var entityGrammar = grammar{read: readEntities, section: "er", looks: []string{
 
 func readEntities(doc document) (diagram.Diagram, error) {
 	r := entityReader{doc: doc, nest: newNest[entityElement](doc, quotedID(`"`), "")}
-	if err := doc.afterKind.expectEnd(); err != nil {
-		return nil, err
-	}
-	for line := r.doc.next(); line != nil; line = r.doc.next() {
-		if err := r.statement(line); err != nil {
-			return nil, err
-		}
-	}
-	if err := r.nest.expectClosed(0); err != nil {
+	if err := r.nest.read(&r.doc, r.statement); err != nil {
 		return nil, err
 	}
 	entities, containers := r.content(r.nest.inside(), topLevel)

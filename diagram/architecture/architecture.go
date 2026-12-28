@@ -100,19 +100,13 @@ func (d Diagram) Arrange(ctx context.Context, m diagram.Medium, o diagram.Option
 		return diagram.Scene{}, err
 	}
 	p := newPlan(d)
-	if err := p.checkElements(); err != nil {
+	edges, err := p.prepare(ctx)
+	if err != nil {
 		return diagram.Scene{}, err
 	}
-	f := figure.Figure{Title: d.Title, Accessible: d.Accessible}
+	f := figure.Figure{Title: d.Title, Accessible: d.Accessible, Edges: edges}
 	for _, e := range p.elements {
 		f.Add(e.box(m.IconSize))
-	}
-	var err error
-	if f.Edges, err = p.edges(); err != nil {
-		return diagram.Scene{}, err
-	}
-	if err := p.place(ctx); err != nil {
-		return diagram.Scene{}, err
 	}
 	if i := p.broken(); i >= 0 {
 		return diagram.Scene{}, &diagram.InvalidError{ID: d.Alignments[i].Members[1], Reason: "the edges, groups and other alignments do not allow its alignment"}
@@ -167,13 +161,7 @@ func (d Diagram) BrokenAlignment() int {
 		return -1
 	}
 	p := newPlan(d)
-	if err := p.checkElements(); err != nil {
-		return -1
-	}
-	if _, err := p.edges(); err != nil {
-		return -1
-	}
-	if err := p.place(context.Background()); err != nil {
+	if _, err := p.prepare(context.Background()); err != nil {
 		return -1
 	}
 	return p.broken()
@@ -301,4 +289,18 @@ func (p *plan) checkMembers(a Alignment) error {
 		}
 	}
 	return nil
+}
+
+func (p *plan) prepare(ctx context.Context) ([]figure.Edge, error) {
+	if err := p.checkElements(); err != nil {
+		return nil, err
+	}
+	edges, err := p.edges()
+	if err != nil {
+		return nil, err
+	}
+	if err := p.place(ctx); err != nil {
+		return nil, err
+	}
+	return edges, nil
 }

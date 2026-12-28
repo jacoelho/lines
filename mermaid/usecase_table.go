@@ -44,7 +44,7 @@ func (d *document) takeTable(c *cursor) ([]usecase.Row, error) {
 	}
 	end := c.at + offset(decoder.InputOffset())
 	for len(d.body) > 0 && d.body[0].start < end {
-		c.end = d.next().end
+		*c = c.through(*d.next())
 	}
 	c.at = end
 	return value.rows("", nil), nil

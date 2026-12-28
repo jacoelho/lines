@@ -113,3 +113,16 @@ func TestDirectoryWithoutPermissionKeepsTheOldImage(t *testing.T) {
 		t.Errorf("the file holds %d new bytes, want its old content", len(data))
 	}
 }
+
+func TestDescriptorPaths(t *testing.T) {
+	for _, path := range []string{"/dev/stdout", "/dev/stderr", "/dev/fd/4", "/proc/self/fd/4"} {
+		if !namesDescriptor(path) {
+			t.Errorf("%s should be written through", path)
+		}
+	}
+	for _, path := range []string{"out.svg", "/dev/fdx/4", "/tmp/stdout"} {
+		if namesDescriptor(path) {
+			t.Errorf("%s should be replaced", path)
+		}
+	}
+}

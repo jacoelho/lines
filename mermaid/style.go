@@ -16,7 +16,7 @@ import (
 // styleSheet holds the classes of a text. A class may be used before it is defined.
 type styleSheet struct {
 	byName  map[string]diagram.Style
-	ignored *[]*Error // of the document
+	ignored *ignoredErrors // of the document
 }
 
 // everyBox is the class that each box has without naming it.
@@ -96,7 +96,7 @@ func (s styleSheet) read(c *cursor) (diagram.Style, error) {
 }
 
 // readProperties reads properties with their values, and notes those that set reports as unknown.
-func readProperties(c *cursor, ignored *[]*Error, set func(property string, value *cursor) (known bool)) error {
+func readProperties(c *cursor, ignored *ignoredErrors, set func(property string, value *cursor) (known bool)) error {
 	for {
 		c.skipSpace()
 		start := *c
@@ -113,7 +113,7 @@ func readProperties(c *cursor, ignored *[]*Error, set func(property string, valu
 		value := newCursor(c.src, c.at, c.at+offset(len(found[1])))
 		c.at = value.end
 		if !set(property, &value) {
-			*ignored = append(*ignored, c.src.fail(Unsupported, start.at, string(c.src[start.at:value.end])))
+			ignored.add(c.src.fail(Unsupported, start.at, string(c.src[start.at:value.end])))
 		}
 		c.skipSpace()
 		if !c.take(",") {
@@ -192,17 +192,14 @@ func readColor(c *cursor) (diagram.Color, bool) {
 		if len(digits) == 3 {
 			digits = strings.Repeat(digits[0:1], 2) + strings.Repeat(digits[1:2], 2) + strings.Repeat(digits[2:3], 2)
 		}
-		value, err := strconv.ParseUint(digits, 16, 32)
-		if err != nil {
-			return diagram.Color{}, false
-		}
-		return diagram.RGB(uint8(value>>16), uint8(value>>8), uint8(value)), true
+		value, err := strconv.ParseUint(digits, 16, 24)
+		return diagram.RGB(uint8(value>>16), uint8(value>>8), uint8(value)), err == nil
 	}
 	if m := c.takeMatch(rgbColor); m != nil {
 		var parts [3]uint8
-		for i, digits := range m[1:] {
-			value, err := strconv.ParseUint(digits, 10, 8)
-			if err != nil {
+		for i, component := range m[1:] {
+			value := digits(component)
+			if value > 255 {
 				return diagram.Color{}, false
 			}
 			parts[i] = uint8(value)

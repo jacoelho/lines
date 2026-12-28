@@ -53,26 +53,14 @@ type vennItem struct {
 func vennKey(ids []string) string { return strings.Join(slices.Sorted(slices.Values(ids)), "\x00") }
 
 func readVenn(doc document) (diagram.Diagram, error) {
-	header := doc.afterKind
-	if _, err := header.dropComment(beforeComment); err != nil {
-		return nil, err
-	}
-	if err := header.expectEnd(); err != nil {
+	if err := doc.expectEmptyHeader(beforeComment); err != nil {
 		return nil, err
 	}
 	r := vennReader{known: map[string]*vennRegion{}, texts: map[string][]vennItem{}, styles: styleSheet{ignored: doc.ignored}}
 	title := ""
-	for line := doc.next(); line != nil; line = doc.next() {
-		if found, err := doc.readAccessible(line); err != nil {
+	for line, err := range doc.statementLines(doc.next(), beforeComment) {
+		if err != nil {
 			return nil, err
-		} else if found {
-			continue
-		}
-		if _, err := line.dropComment(beforeComment); err != nil {
-			return nil, err
-		}
-		if line.done() {
-			continue
 		}
 		if line.takeWord("title") {
 			title = label(line.rest())
@@ -128,7 +116,7 @@ func (r *vennReader) readRegion(c *cursor) error {
 	}
 	key := vennKey(ids)
 	if r.known[key] != nil {
-		return c.src.fail(Syntax, c.start, c.statement())
+		return c.invalidStatement()
 	}
 	g := &vennRegion{ids: ids}
 	most := venn.MaxSize
@@ -289,7 +277,7 @@ func (r *vennReader) readStyle(c *cursor) error {
 		return nil
 	}
 	if (style != diagram.Style{Text: style.Text}) {
-		*r.styles.ignored = append(*r.styles.ignored, c.refuse())
+		r.styles.ignored.add(c.refuse())
 	}
 	for _, t := range texts {
 		item := &t.region.items[t.index]
