@@ -155,3 +155,13 @@ Settings: `gitGraph.mainBranchName`, `gitGraph.mainBranchOrder`, `gitGraph.showB
 ![The parts of a tea shop by visibility and evolution](images/wardley.png)
 
 A note or a number moves to the nearest free place when its own is taken. Positions are numbers from 0 to 1; percentages are refused. `size`, the offset after `label` and the position of `annotations` are read and have no effect.
+
+## Railroad
+
+![The grammar of numbers and lists as tracks](images/railroad.png)
+
+The four keywords are four notations of the same diagram, and each can end in `-beta`. Read a track from left to right. A line above a part passes it, and a line below leads back. A terminal breaks a long rule into rows.
+
+## Info
+
+Draws one box with the version of the Mermaid syntax that this library follows.

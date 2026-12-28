@@ -116,6 +116,16 @@ var grammars = map[string]grammar{
 	"gitGraph:":       gitGraphGrammar,
 	"wardley":         wardleyGrammar,
 	"wardley-beta":    wardleyGrammar,
+	"info":            infoGrammar,
+
+	"railroad":           railroadGrammar(railroadCalls),
+	"railroad-beta":      railroadGrammar(railroadCalls),
+	"railroad-ebnf":      railroadGrammar(railroadEBNF),
+	"railroad-ebnf-beta": railroadGrammar(railroadEBNF),
+	"railroad-abnf":      railroadGrammar(railroadABNF),
+	"railroad-abnf-beta": railroadGrammar(railroadABNF),
+	"railroad-peg":       railroadGrammar(railroadPEG),
+	"railroad-peg-beta":  railroadGrammar(railroadPEG),
 }
 
 // Parse reads one diagram and its theme. The dynamic type of the diagram is the Diagram of a package below diagram, such

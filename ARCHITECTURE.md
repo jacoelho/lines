@@ -16,6 +16,8 @@ Go code ──────────────────┘   (one kind)  
 3. **Arrange.** The kind places its content for one *medium*, which says how large text is, how much space to leave, and how wide the drawing may be. The result is a scene.
 4. **Render.** An output turns the scene into bytes, pixels or terminal lines. It makes no layout decision.
 
+Notation and kind are separate. The four notations of a railroad diagram give the same Go value for the same rule, and `info` is read into a flowchart with one node.
+
 Containers hold their nodes by value, so a cycle of containers cannot be written.
 
 Arranging happens once per output, so the same diagram can have another arrangement in a terminal than in an image. A terminal scene is already in whole cells, so nothing is rounded.
@@ -49,7 +51,8 @@ lines/
 │   ├── ishikawa/           value, validation, arrangement of its own
 │   ├── cynefin/            value, validation, arrangement of its own
 │   ├── gitgraph/           value, validation, arrangement of its own
-│   └── wardley/            value, validation, arrangement of its own
+│   ├── wardley/            value, validation, arrangement of its own
+│   └── railroad/           value, validation, arrangement of its own
 ├── mermaid/                text to diagram value, one file per kind
 ├── render/
 │   ├── svg/                scene to SVG

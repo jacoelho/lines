@@ -1,0 +1,10 @@
+railroad-ebnf
+%% title: Railroad: a grammar as tracks
+%% check: Each rule reads from the start dot to the end dot. A choice has its items below each other, a line above an item passes it, and a line below leads back.
+title Numbers and lists
+
+value  = number | text | list | "null" ;
+number = [ "-" ] , digit+ , [ "." , digit+ ] ;
+text   = '"' , { ? any character but a quote ? } , '"' ;
+list   = "[" , [ value , { "," , value } ] , "]" ;
+digit  = "0" | "1" | "2" | "3" ; (* and so on *)

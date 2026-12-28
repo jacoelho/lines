@@ -163,6 +163,7 @@ linters:
         - stdlib
         - generic
         - github\.com/jacoelho/lines/diagram\.Diagram
+        - github\.com/jacoelho/lines/diagram/railroad\.Expression
         - golang\.org/x/image/font\.Face
 
     dupl:
