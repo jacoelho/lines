@@ -98,3 +98,18 @@ func TestPatchesOfALabelDoNotGrowWithTheRegionsAroundIt(t *testing.T) {
 		t.Errorf("got %d marks in 50 regions, want the %d of one region", many, one)
 	}
 }
+
+func TestNestedAgentRolesHaveDistinctOutlinesAndLighterFills(t *testing.T) {
+	const source = "agentflow TB\nflow f[Tools]\na[Lookup]@{ shape: tool } --> b[Decide]@{ shape: decision }\nend"
+	strokes := map[diagram.Color]bool{}
+	for _, name := range []string{"Lookup", "Decide"} {
+		e, colors := drawnElement(t, source, name)
+		body := e.Marks[0]
+		fill, stroke := body.Fill.Color(colors), body.Stroke.Color(colors)
+		r, g, b, _ := fill.RGB()
+		if fill == stroke || min(r, g, b) < 190 || strokes[stroke] {
+			t.Errorf("%s has fill %v, outline %v", name, fill, stroke)
+		}
+		strokes[stroke] = true
+	}
+}

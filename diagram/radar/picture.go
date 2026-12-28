@@ -141,6 +141,9 @@ func (d Diagram) curves(ctx context.Context, s *diagram.Scene, m diagram.Medium,
 		}
 		taken = append(taken, places[k]...)
 		area := diagram.Area{ID: curveID(k), Layer: curveLayer, Start: points[0], Finish: diagram.Sheer, Style: style}
+		if len(d.Curves) > 1 {
+			area.Finish = diagram.Wash
+		}
 		for _, p := range points[1:] {
 			area.Edges = append(area.Edges, diagram.AreaEdge{To: p})
 		}

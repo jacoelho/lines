@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/diagram/block"
+	"github.com/jacoelho/lines/diagram/cynefin"
 	"github.com/jacoelho/lines/diagram/entity"
 	"github.com/jacoelho/lines/diagram/flowchart"
 	"github.com/jacoelho/lines/render/terminal"
@@ -59,6 +61,8 @@ func TestTextStaysReadableOnTheFillOfItsNode(t *testing.T) {
 	}{
 		{"light text of the theme on a pale fill", night, diagram.Style{Fill: diagram.RGB(0xff, 0xee, 0xff)}, "#1c2333"},
 		{"dark text of the theme on a dark fill", diagram.Theme{}, diagram.Style{Fill: diagram.RGB(0, 0, 0x80)}, "#ffffff"},
+		{"blue needs black for small text", diagram.Theme{}, diagram.Style{Fill: diagram.RGB(0x25, 0x7d, 0xe0)}, "#000000"},
+		{"green needs white for small text", diagram.Theme{}, diagram.Style{Fill: diagram.RGB(0, 0x8a, 0x17)}, "#ffffff"},
 		{"text of the theme that can be read", night, diagram.Style{Fill: diagram.RGB(0x80, 0, 0)}, "#eeeeee"},
 		{"text with a colour of its own", night, diagram.Style{Fill: diagram.RGB(0xff, 0xff, 0xff), Text: diagram.RGB(0xfa, 0xfa, 0xfa)}, "#fafafa"},
 	} {
@@ -128,5 +132,45 @@ func TestFailedArrangementHasNoTheme(t *testing.T) {
 	s, err := d.Arrange(t.Context(), diagram.Medium{}, diagram.Options{})
 	if err == nil || !reflect.DeepEqual(s, diagram.Scene{}) {
 		t.Errorf("got the scene %+v and the error %v, want no scene and an error", s, err)
+	}
+}
+
+func TestBlockArrowTextUsesTheArrowFill(t *testing.T) {
+	for _, c := range []struct {
+		style diagram.Style
+		want  string
+	}{
+		{diagram.Style{Fill: diagram.RGB(0, 0, 0)}, "#ffffff"},
+		{diagram.Style{Fill: diagram.RGB(0, 0, 0), Text: diagram.RGB(255, 255, 0)}, "#ffff00"},
+	} {
+		d := block.Diagram{Cells: []block.Cell{block.Arrow{ID: "a", Right: true, Label: "go", Style: c.style}}}
+		if got := fillOfText(t, d, "a"); got != c.want {
+			t.Errorf("arrow label has %s, want %s", got, c.want)
+		}
+		filled := 0
+		for _, e := range elementsOf(t, d, "a") {
+			if e.fill() == "#000000" {
+				filled++
+			}
+		}
+		if filled != 1 {
+			t.Errorf("got %d black shapes, want only the arrow", filled)
+		}
+	}
+}
+
+func TestDomainTextIsReadableOnItsWashAndItsItems(t *testing.T) {
+	d := diagram.Themed{
+		Diagram: cynefin.Diagram{Complex: []string{"Item"}, Descriptions: cynefin.DescriptionsHidden},
+		Theme:   diagram.Theme{Background: diagram.RGB(0xff, 0xff, 0xff), NodeFill: diagram.RGB(0, 0, 0x80), NodeText: diagram.RGB(0xff, 0xff, 0xff)},
+	}
+	var fills []string
+	for _, e := range elementsOf(t, d, "complex") {
+		if e.name == "text" {
+			fills = append(fills, e.fill())
+		}
+	}
+	if want := []string{"var(--lines-text, #1c2333)", "var(--lines-text, #ffffff)"}; !slices.Equal(fills, want) {
+		t.Errorf("name and item have the colours %q, want %q", fills, want)
 	}
 }

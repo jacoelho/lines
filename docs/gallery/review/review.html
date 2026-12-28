@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lines and Pele · Visual review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#18283d;font:15px/1.45 system-ui,sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}button,select,input[type=search],textarea{background:white;border:1px solid #c7d0dc;padding:7px 11px;border-radius:7px}
+button,select{cursor:pointer}button:hover,button[aria-pressed=true]{background:#e6f1ff;border-color:#4078b5}
+button.primary{background:#195e57;border-color:#195e57;color:white}button.primary:hover{background:#124a45}
+button:disabled{opacity:.55;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #599bef}
+main,header>div{width:min(94%,1500px);margin:auto}header{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #d6dfe7}
+header>div,.row,footer{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header>div,footer{padding:12px 0}
+.grow{flex:1}h1,h2,h3,p{margin:0}h1{font-size:19px;letter-spacing:-.5px}h2{font-size:24px;letter-spacing:-.6px}
+#intro{margin:25px 0 10px;max-width:78ch}small,.muted,summary{font-size:14px;color:#51647a}
+section{padding-top:30px;scroll-margin-top:72px}article{margin:13px 0 23px}
+article>p{max-width:90ch;margin:6px 0 14px}h3{font-size:16px;text-transform:capitalize}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.stack .wide,.stack .pair.wide{grid-template-columns:1fr}
+figure{margin:0;background:white;border-radius:10px;border:1px solid #d6dfe7;display:flex;flex-direction:column;overflow:hidden}
+figcaption{padding:10px 14px;border-bottom:1px solid #edf0f3}figcaption strong{font-size:16px}
+.preview{display:grid;place-items:center;border:none;flex:1;padding:12px;cursor:zoom-in;min-width:0;grid-template-columns:minmax(0,1fr)}
+.preview img{max-width:100%;max-height:640px}.preview:hover{background:#fafcfe}
+summary{cursor:pointer;padding-top:8px}pre{padding:15px;background:white;overflow:auto}
+dialog{width:97vw;height:94dvh;max-width:none;max-height:none;padding:0;border:0;border-radius:12px;color:inherit}
+dialog::backdrop{background:#122438a6}dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+#toolbar{padding:12px 16px;border-bottom:1px solid #dae0ea}#workspace{display:grid;grid-template-columns:minmax(0,1fr) 330px;min-height:0}
+#viewport{min-height:0;min-width:0;background:#edf1f5;overflow:auto;display:flex;padding:16px}
+#canvas{display:block;margin:auto;flex:none;background:white;box-shadow:0 2px 14px #15253618;touch-action:none;cursor:crosshair;user-select:none}
+#canvas.pan{touch-action:auto;cursor:auto}#canvas.pan #targets{display:none}
+#targets>*{fill:none;stroke:transparent;stroke-width:13;pointer-events:stroke;vector-effect:non-scaling-stroke}
+#targets .ribbon{pointer-events:fill;fill:transparent;stroke:none}#targets .ribbon:hover{fill:#007e7938}#targets>*:hover{stroke:#007e7960;cursor:pointer}#marks,#draft{pointer-events:none}
+aside{padding:17px;overflow:auto;border-left:1px solid #dae0ea}aside p,aside label,textarea,aside select{display:block;margin:7px 0}
+aside select,textarea{width:100%}textarea{resize:vertical;min-height:72px}
+#selection{color:#165f59;font-weight:600;overflow-wrap:anywhere}#entries{display:grid;gap:7px;margin-top:12px}
+#entries button{text-align:left;overflow-wrap:anywhere;white-space:pre-wrap}#remove{color:#a33238}
+#alert,#warning{background:#fff2cd;padding:9px}#alert:empty,#warning:empty{display:none}
+[hidden]{display:none!important}
+@media(max-width:850px){#workspace{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,42%)}aside{border-top:1px solid #dae0ea}#toolbar{padding:7px}dialog{font-size:14px;height:98dvh}#heading{flex-basis:100%}.pair{grid-template-columns:1fr}header{position:static}button,select{padding:6px 8px}}
+</style>
+<body><header><div><h1>Lines and Pele</h1><select id="kind" aria-label="Diagram type"><option value="">All types</option></select>
+<select id="level" aria-label="Example complexity"><option value="">Both examples</option><option value="simple">Simple</option><option value="complex">Complex</option></select>
+<label><input id="reviewed" type="checkbox"> Annotated only</label>
+<label><input id="stack" type="checkbox" checked> Stack wide pairs</label>
+<span class="grow"></span><button class="primary" id="export">Export JSON</button></div></header>
+<main>
+<p id="intro">Choose a drawing to annotate. Click a connection, mark a point or drag a rectangle. Save a note or mark a drawing excellent. Export your feedback before moving the file or changing browsers.</p>
+<p class="muted" id="stats"></p><p id="alert" role="status"></p>
+<div id="gallery"></div><p id="empty" hidden>No matching examples. Try another filter.</p>
+</main>
+<dialog aria-labelledby="heading">
+<div class="row" id="toolbar"><strong class="grow" id="heading"></strong>
+<button id="other"></button><button id="zoom">Full size</button><button id="mode" aria-pressed="true">Annotate</button><button id="close">Close</button></div>
+<div id="workspace">
+<div id="viewport"><svg xmlns="http://www.w3.org/2000/svg" id="canvas" role="img" aria-label="Drawing to annotate"><image id="picture"/><g id="targets"></g><g id="marks"></g><g id="draft"></g></svg></div>
+<aside>
+<p id="warning" role="alert"></p>
+<form id="editor">
+<h3 id="action">New note</h3>
+<p class="muted">Click a line or point, or drag a box. Turn off Annotate to scroll on touch screens.</p>
+<div class="row"><span class="grow" id="selection"></span><button id="clear" type="button">Clear mark</button></div>
+<label>Category<select id="category"><option>Routing</option><option>Attachment</option><option>Symmetry</option><option>Alignment</option><option>Spacing</option><option>Colour</option><option>Contrast</option><option>Typography</option><option>Hierarchy</option><option selected>General</option></select></label>
+<label>Comment<textarea id="comment" maxlength="3000" placeholder="What should change or stay the same?"></textarea></label>
+<label>Preferred drawing<select id="preference"><option value="">No preference</option><option>Lines</option><option>Pele</option></select></label>
+<label><input type="checkbox" id="excellent"> Excellent · preserve this drawing</label>
+<footer><button id="save" class="primary">Save note</button><button id="reset" type="button">New</button><button id="remove" type="button" hidden>Delete</button></footer>
+</form>
+<h3>Notes on this drawing</h3><div id="entries"></div>
+</aside></div></dialog>
+<script type="application/json" id="cases">/* cases */</script>
+<script>/* review.js */</script>
+</body></html>

@@ -15,24 +15,117 @@ const (
 	abutCost   cost = 100 // right beside a foreign link, for each cell
 )
 
-func (r *router) placeTexts(order []graph.LinkIndex) ([][]graph.Rect, error) {
+func (r *router) laterBranches(order []graph.LinkIndex) map[graph.ItemIndex]graph.LinkIndex {
+	if len(r.p.Branches) == 0 || !r.grid.Fine() {
+		return nil
+	}
+	later := make(map[graph.ItemIndex]graph.LinkIndex, len(r.p.Branches))
+	for _, l := range order {
+		link := r.p.Links[l]
+		if !link.Hidden && len(r.p.Branches[link.From]) == 2 {
+			later[link.From] = l
+		}
+	}
+	return later
+}
+
+func (r *router) placeTexts(order []graph.LinkIndex, later map[graph.ItemIndex]graph.LinkIndex) ([][]graph.Rect, error) {
 	texts := make([][]graph.Rect, len(r.p.Links))
+	place := func(l graph.LinkIndex, rect graph.Rect) {
+		texts[l] = append(texts[l], rect)
+		r.guideAround(r.column(rect.X)-1, r.row(rect.Y)-1, r.column(rect.Right())+1, r.row(rect.Bottom())+1)
+		r.eachCell(rect, func(c cell) {
+			if r.cells[c].text == noText {
+				r.cells[c].text = textOf(l)
+			}
+		})
+	}
 	for _, l := range order {
 		if err := r.ctx.Err(); err != nil {
 			return nil, err
 		}
-		for _, tag := range r.p.Links[l].Labels {
-			rect := r.textPlace(l, tag)
-			texts[l] = append(texts[l], rect)
-			r.guideAround(r.column(rect.X)-1, r.row(rect.Y)-1, r.column(rect.Right())+1, r.row(rect.Bottom())+1)
-			r.eachCell(rect, func(c cell) {
-				if r.cells[c].text == noText {
-					r.cells[c].text = textOf(l)
-				}
-			})
+		link := r.p.Links[l]
+		if len(link.Labels) == 0 || len(texts[l]) != 0 {
+			continue
+		}
+		if other, ok := later[link.From]; ok && other != l && !link.Hidden {
+			if a, b, fit := r.branchTexts(l, other); fit {
+				place(l, a)
+				place(other, b)
+				continue
+			}
+		}
+		for _, tag := range link.Labels {
+			place(l, r.textPlace(l, tag))
 		}
 	}
 	return texts, nil
+}
+
+type run struct {
+	flat              bool
+	low, high, across int
+}
+
+func (r *router) longestRun(l graph.LinkIndex) run {
+	path := r.paths[l]
+	start, first, last := 0, 0, 0
+	for i, s := range path {
+		if s.arms.straight() {
+			continue
+		}
+		if i-start > last-first {
+			first, last = start, i
+		}
+		start = i
+	}
+	a, b := r.point(path[first].at), r.point(path[last].at)
+	if a.Y == b.Y {
+		return run{true, min(a.X, b.X), max(a.X, b.X), a.Y}
+	}
+	return run{false, min(a.Y, b.Y), max(a.Y, b.Y), a.X}
+}
+
+func (s run) label(at int, size graph.Size) graph.Rect {
+	x, y := s.across, at
+	if s.flat {
+		x, y = y, x
+	}
+	return graph.Rect{X: x - size.Width/2, Y: y - size.Height/2, Width: size.Width, Height: size.Height}
+}
+
+func (r *router) branchTexts(i, j graph.LinkIndex) (graph.Rect, graph.Rect, bool) {
+	a, b := r.p.Links[i], r.p.Links[j]
+	middle := func(link graph.Link) bool {
+		return link.From != link.To && len(link.Labels) == 1 && link.Labels[0].At == graph.Middle
+	}
+	if a.To == b.To || !middle(a) || !middle(b) {
+		return graph.Rect{}, graph.Rect{}, false
+	}
+	p, q := r.longestRun(i), r.longestRun(j)
+	if p.flat != q.flat {
+		return graph.Rect{}, graph.Rect{}, false
+	}
+	pitch := r.grid.Y
+	if p.flat {
+		pitch = r.grid.X
+	}
+	lo, hi := max(p.low, q.low), min(p.high, q.high)
+	mid := (lo + hi) / 2
+	for _, step := range [...]int{0, -1, 1, -2, 2} {
+		at := mid + step*pitch
+		if at <= lo || at >= hi {
+			continue
+		}
+		x, y := p.label(at, a.Labels[0].Size), q.label(at, b.Labels[0].Size)
+		if x.Overlaps(y) {
+			return graph.Rect{}, graph.Rect{}, false
+		}
+		if r.textCost(i, a.Labels[0], x) == 0 && r.textCost(j, b.Labels[0], y) == 0 {
+			return x, y, true
+		}
+	}
+	return graph.Rect{}, graph.Rect{}, false
 }
 
 func (r *router) eraseTexts(texts [][]graph.Rect) {
@@ -65,6 +158,11 @@ func (r *router) eachCell(b graph.Rect, use func(cell)) {
 
 func (r *router) textPlace(l graph.LinkIndex, tag graph.Tag) graph.Rect {
 	path := r.paths[l]
+	if pair, ok := r.paired[l]; ok && tag.At == graph.Middle {
+		if rect, fits := r.pairText(l, tag, pair); fits {
+			return rect
+		}
+	}
 	wanted := r.middle(l)
 	loop := r.p.Links[l].From == r.p.Links[l].To
 	switch tag.At {

@@ -26,6 +26,10 @@ func (f fish) arrange(ctx context.Context, m diagram.Medium) (diagram.Scene, err
 		p := placing{fish: f, m: m, cells: lettering.InCells(m), step: m.Gap.Width}
 		if p.cells {
 			p.step, p.beside = 3, 1
+		} else {
+			p.m.Padding.Width = 3 * m.Padding.Width / 4
+			p.m.Padding.Height = 3 * m.Padding.Height / 4
+			p.step = 3 * m.Gap.Width / 4
 		}
 		p.head = p.write(f.effect, min(limit, widest), diagram.NameText)
 		for _, c := range f.causes {
@@ -79,7 +83,7 @@ func (p placing) between(a, b int) int {
 	if p.cells && p.written[a].size.Height == 1 && p.written[b].size.Height == 1 {
 		return 0
 	}
-	return p.m.Gap.Height / 2
+	return p.m.Gap.Height / 3
 }
 
 // around is the space at the spine and at the box of a bone.
@@ -87,7 +91,7 @@ func (p placing) around() int {
 	if p.cells {
 		return 0
 	}
-	return p.m.Gap.Height / 2
+	return p.m.Gap.Height / 3
 }
 
 // extent is the room of a bone beside its line and from the spine to its outer end.
@@ -137,9 +141,13 @@ func (p placing) scene() diagram.Scene {
 		if i+1 < len(p.bones) {
 			pair.left, pair.right = max(pair.left, extents[i+1].left), max(pair.right, extents[i+1].right)
 		}
-		p.addBone(&s, p.bones[i], x+pair.left, above, 0)
+		lean := 0
+		if !p.cells {
+			lean = min(pair.right, 2*p.m.Gap.Width, min(above, below)/2)
+		}
+		p.addBone(&s, p.bones[i], x+pair.left, above, 0, lean)
 		if i+1 < len(p.bones) {
-			p.addBone(&s, p.bones[i+1], x+pair.left, above, s.Size.Height)
+			p.addBone(&s, p.bones[i+1], x+pair.left, above, s.Size.Height, lean)
 		}
 		x += pair.left + pair.right + p.m.Gap.Width
 	}
@@ -163,7 +171,7 @@ func inside(owner string, w written, box diagram.Rect) diagram.Text {
 
 // addBone draws a bone from its outer end at the top or the bottom of the drawing to the spine. Its causes are next to
 // its box, and in the order of reading on both sides of the spine.
-func (p placing) addBone(s *diagram.Scene, b bone, x, spine, outer int) {
+func (p placing) addBone(s *diagram.Scene, b bone, x, spine, outer, lean int) {
 	first := p.causes[b.first]
 	size := p.framed(p.written[b.first])
 	box := diagram.Rect{X: x - size.Width/2, Y: outer, Width: size.Width, Height: size.Height}
@@ -173,14 +181,10 @@ func (p placing) addBone(s *diagram.Scene, b bone, x, spine, outer int) {
 		y, start = outer-p.extent(b).height+p.around(), box.Y-p.beside
 	}
 	style := diagram.Style{Series: first.series}
-	frame := diagram.Box{ID: first.id, Rect: box}
-	if !p.cells { // the terminal does not tell the colour of the text from that of the box
-		frame.Style = style
-	}
-	s.Boxes = append(s.Boxes, frame)
+	s.Boxes = append(s.Boxes, diagram.Box{ID: first.id, Rect: box, Style: diagram.Style{Series: first.series, Tint: true}})
 	s.Texts = append(s.Texts, inside(first.id, p.written[b.first], box))
 	s.Lines = append(s.Lines, diagram.Line{
-		ID: first.id + "->spine", From: first.id, Points: []diagram.Point{{X: x, Y: start}, {X: x, Y: spine}}, Style: style,
+		ID: first.id + "->spine", From: first.id, Points: []diagram.Point{{X: x, Y: start}, {X: x + lean, Y: spine}}, Style: style,
 	})
 	middles := make([]int, b.end-b.first)
 	for i := b.first + 1; i < b.end; i++ {
@@ -195,6 +199,9 @@ func (p placing) addBone(s *diagram.Scene, b bone, x, spine, outer int) {
 		middle := y + w.size.Height/2
 		middles[i-b.first] = middle
 		holder := x - (c.depth-2)*p.step
+		if c.depth == 2 && lean > 0 {
+			holder += int(float64(lean)*float64(middle-start)/float64(spine-start) + 0.5)
+		}
 		points := []diagram.Point{{X: rect.X + rect.Width, Y: middle}, {X: holder, Y: middle}}
 		id := first.id
 		if c.depth > 2 {

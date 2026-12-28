@@ -3,6 +3,7 @@ package class_test
 import (
 	"bytes"
 	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/jacoelho/lines/diagram"
@@ -93,5 +94,56 @@ func TestTextIsDrawnAsGiven(t *testing.T) {
 	}
 	if want := []string{"List~int~", "+Map~K~ x", "+f() Set~T~"}; !slices.Equal(got, want) {
 		t.Errorf("got the texts %q, want %q", got, want)
+	}
+}
+
+func TestInheritanceHierarchy(t *testing.T) {
+	for _, relations := range []string{"Animal <|-- Dog\nAnimal <|-- Cat", "Dog --|> Animal\nCat --|> Animal", "Animal <|.. Dog\nAnimal <|.. Cat"} {
+		s := arrange(t, "classDiagram\nAnimal : +name String\nAnimal : +speak()\n"+relations)
+		boxes := s.Nodes()
+		parent, left, right := boxes["Animal"], boxes["Dog"], boxes["Cat"]
+		if parent.Y+parent.Height >= left.Y || left.Y != right.Y || 2*parent.X+parent.Width != left.X+left.Width/2+right.X+right.Width/2 {
+			t.Fatalf("%s: expected siblings centred below Animal, got %v", relations, boxes)
+		}
+		count := 0
+		for _, l := range s.Lines {
+			if l.Head != diagram.TriangleMarker && l.Tail != diagram.TriangleMarker {
+				continue
+			}
+			child := boxes[l.To]
+			if l.Head == diagram.TriangleMarker {
+				child = boxes[l.From]
+			}
+			x := child.X + child.Width/2
+			if len(l.Points) != 2 || l.Points[0].X != x || l.Points[1].X != x {
+				t.Errorf("%s: expected a straight connection at %d, got %v", relations, x, l.Points)
+			}
+			count++
+		}
+		if count != 2 {
+			t.Fatalf("got %d inheritance triangles", count)
+		}
+	}
+}
+
+func TestInheritanceRespectsDirection(t *testing.T) {
+	boxes := arrange(t, "classDiagram\ndirection LR\nAnimal <|-- Dog\nAnimal <|-- Cat").Nodes()
+	for _, child := range []string{"Dog", "Cat"} {
+		if boxes["Animal"].X+boxes["Animal"].Width >= boxes[child].X {
+			t.Errorf("expected %s to the right of Animal: %v", child, boxes)
+		}
+	}
+}
+
+func TestWideInheritanceKeepsBranchesSeparate(t *testing.T) {
+	d := class.Diagram{Classes: []class.Class{{ID: "Root", Attributes: []string{"+displayName String"}}}}
+	for i := range 64 {
+		id := "Child" + strconv.Itoa(i)
+		d.Classes = append(d.Classes, class.Class{ID: id})
+		d.Relations = append(d.Relations, class.Relation{From: "Root", To: id, FromEnd: class.ParentEnd})
+	}
+	s := arrangeDiagram(t, d)
+	if len(s.Defects) > 0 {
+		t.Fatalf("wide inheritance: %v", s.Defects)
 	}
 }

@@ -89,21 +89,24 @@ func (c *canvas) place(ctx context.Context, nodes []*node, area diagram.Rect, in
 func (c *canvas) leaf(n *node, tile diagram.Rect, in inside) {
 	c.tile(n, tile, in)
 	room := diagram.Size{Width: tile.Width - 2*inset, Height: tile.Height - inset}
-	name, size := lettering.WrapToSize(c.m, n.label, max(1, room.Width), diagram.LabelText)
 	value := c.written(n)
-	var below diagram.Size
-	if value != "" {
-		below = c.m.Measure(value, diagram.MutedText)
-	}
-	if max(size.Width, below.Width) > room.Width || size.Height+below.Height > room.Height {
-		c.list(n, c.mark(n, tile), in)
+	for _, roles := range [][2]diagram.TextRole{{diagram.TitleText, diagram.NameText}, {diagram.NameText, diagram.LabelText}, {diagram.LabelText, diagram.MutedText}} {
+		name, size := lettering.WrapToSize(c.m, n.label, max(1, room.Width), roles[0])
+		var below diagram.Size
+		if value != "" {
+			below = c.m.Measure(value, roles[1])
+		}
+		if max(size.Width, below.Width) > room.Width || size.Height+below.Height > room.Height {
+			continue
+		}
+		y := tile.Y + (tile.Height-size.Height-below.Height)/2
+		c.text(n, name, roles[0], diagram.Rect{X: tile.X + (tile.Width-size.Width)/2, Y: y, Width: size.Width, Height: size.Height})
+		if value != "" {
+			c.text(n, []string{value}, roles[1], diagram.Rect{X: tile.X + (tile.Width-below.Width)/2, Y: y + size.Height, Width: below.Width, Height: below.Height})
+		}
 		return
 	}
-	y := tile.Y + (tile.Height-size.Height-below.Height)/2
-	c.text(n, name, diagram.LabelText, diagram.Rect{X: tile.X + (tile.Width-size.Width)/2, Y: y, Width: size.Width, Height: size.Height})
-	if value != "" {
-		c.text(n, []string{value}, diagram.MutedText, diagram.Rect{X: tile.X + (tile.Width-below.Width)/2, Y: y + size.Height, Width: below.Width, Height: below.Height})
-	}
+	c.list(n, c.mark(n, tile), in)
 }
 
 // section draws a header with the children below it. Without room for them the tile stands for all of them.
@@ -111,7 +114,7 @@ func (c *canvas) section(ctx context.Context, n *node, tile diagram.Rect, in ins
 	value := c.written(n)
 	var sum diagram.Size
 	if value != "" {
-		sum = c.m.Measure(value, diagram.MutedText)
+		sum = c.m.Measure(value, diagram.LabelText)
 		sum.Width += inset
 	}
 	room := tile.Width - 2*inset - sum.Width
@@ -121,7 +124,7 @@ func (c *canvas) section(ctx context.Context, n *node, tile diagram.Rect, in ins
 		name = []string{strconv.Itoa(c.number + 1)}
 		value, size = "", lettering.Measure(c.m, name, diagram.NameText)
 	}
-	header := size.Height + inset
+	header := max(size.Height, sum.Height) + inset
 	below := diagram.Rect{X: tile.X + inset - border, Y: tile.Y + header, Width: tile.Width - 2*(inset-border), Height: tile.Height - header - inset + border}
 	if below.Width < least || below.Height < least {
 		c.tile(n, tile, in)
@@ -138,8 +141,8 @@ func (c *canvas) section(ctx context.Context, n *node, tile diagram.Rect, in ins
 		c.text(n, []string{line}, diagram.NameText, diagram.Rect{X: tile.X + inset, Y: tile.Y + inset/2 + i*one.Height, Width: one.Width, Height: one.Height})
 	}
 	if value != "" {
-		c.text(n, []string{value}, diagram.MutedText, diagram.Rect{
-			X: tile.X + tile.Width - sum.Width, Y: tile.Y + inset/2 + 1, Width: sum.Width - inset, Height: sum.Height,
+		c.text(n, []string{value}, diagram.LabelText, diagram.Rect{
+			X: tile.X + tile.Width - sum.Width, Y: tile.Y + inset/2, Width: sum.Width - inset, Height: sum.Height,
 		})
 	}
 	return c.place(ctx, n.children, below, inside{section: n.id, path: in.path + n.label + " / ", filled: in.filled || n.style.Fill != (diagram.Color{})})

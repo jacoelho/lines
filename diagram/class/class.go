@@ -94,7 +94,7 @@ var (
 
 // Arrange places the class diagram for a medium.
 func (d Diagram) Arrange(ctx context.Context, m diagram.Medium, o diagram.Options) (diagram.Scene, error) {
-	f := figure.Figure{Title: d.Title, Accessible: d.Accessible, Direction: d.Direction}
+	f := figure.Figure{Title: d.Title, Accessible: d.Accessible, Direction: d.direction(m)}
 	b := newBuilder(&f, d)
 	if err := b.add(graph.NoItem, d.Classes, d.Namespaces, d.Notes); err != nil {
 		return diagram.Scene{}, err
@@ -129,6 +129,27 @@ func (d Diagram) Arrange(ctx context.Context, m diagram.Medium, o diagram.Option
 		})
 	}
 	return f.Arrange(ctx, m, o)
+}
+
+func (d Diagram) direction(m diagram.Medium) diagram.Direction {
+	const maxLayeredRelations = 5
+	if d.Direction != diagram.Free || m.MaxWidth > 0 || len(d.Relations) < 2 || len(d.Relations) > maxLayeredRelations {
+		return d.Direction
+	}
+	parentFirst := d.Relations[0].FromEnd == ParentEnd
+	for _, r := range d.Relations {
+		parent, child := r.FromEnd, r.ToEnd
+		if !parentFirst {
+			parent, child = child, parent
+		}
+		if parent != ParentEnd || child != PlainEnd {
+			return diagram.Free
+		}
+	}
+	if parentFirst {
+		return diagram.Down
+	}
+	return diagram.Up
 }
 
 // builder adds the notes under IDs that no class and no namespace has.

@@ -15,7 +15,8 @@ import (
 type Attempt struct {
 	Seed   uint64
 	Spread Steps // extra grid steps between neighbours
-	// Width is what a drawing without a direction should stay within, 0 for no limit.
+	// Width is what a drawing without a direction should stay within, 0 for no limit. A limit also keeps forks at
+	// their given sizes.
 	Width int
 }
 
@@ -50,6 +51,7 @@ type link struct {
 // tie is a link from a child of a group to an item outside it.
 type tie struct {
 	child, other graph.ItemIndex
+	link         graph.LinkIndex
 }
 
 // Placement holds the rectangle of each item, by ItemIndex, and which items show two branches as
@@ -88,6 +90,7 @@ func Place(ctx context.Context, p *graph.Problem, attempt Attempt) (Placement, e
 		}
 	}
 	pl.sortLinks()
+	pl.sizeForks()
 
 	for i := n - 1; i >= 0; i-- {
 		if p.Items[i].Kind != graph.Leaf {
@@ -165,9 +168,9 @@ func (pl *placer) sortLinks() {
 		}
 		for items[a].Parent != items[b].Parent {
 			if depth[a] >= depth[b] {
-				a = pl.tieTo(a, l.To)
+				a = pl.tieTo(a, l.To, id)
 			} else {
-				b = pl.tieTo(b, l.From)
+				b = pl.tieTo(b, l.From, id)
 			}
 		}
 		group := pl.group(items[a].Parent)
@@ -175,10 +178,55 @@ func (pl *placer) sortLinks() {
 	}
 }
 
+func (pl *placer) sizeForks() {
+	pitch := pl.grid.X
+	if pitch == 1 || pl.attempt.Width > 0 {
+		return
+	}
+	for group, kids := range pl.children {
+		if len(kids) != 2 || group == int(pl.top) || pl.dir[group] != diagram.Down || len(pl.inner[group]) != 0 || pl.p.Items[group].Kind != graph.Container {
+			continue
+		}
+		a, b := kids[0], kids[1]
+		hub, first := graph.NoItem, graph.NoItem
+		count := 0
+		for _, t := range pl.outer[group] {
+			l := pl.p.Links[t.link]
+			if l.Hidden || l.To != t.child {
+				continue
+			}
+			count++
+			if count > 2 || t.child == first || (hub != graph.NoItem && hub != l.From) || len(l.Labels) > 0 || l.Docked() {
+				hub = graph.NoItem
+				break
+			}
+			hub, first = l.From, t.child
+		}
+		if count != 2 || hub == graph.NoItem {
+			continue
+		}
+		flexible := func(i graph.ItemIndex) bool {
+			v := pl.p.Items[i]
+			return v.Kind == graph.Leaf && !v.Rigid && !v.LongSides
+		}
+		if !flexible(a) || !flexible(b) || !flexible(hub) || pl.p.Items[hub].Parent != pl.p.Items[group].Parent {
+			continue
+		}
+		room := pl.p.Frame(graph.ItemIndex(group))
+		width := graph.EvenSteps(max(pl.size[a].Width, pl.size[b].Width, 2*(pl.p.Items[group].Heading.Width+4*pitch-room.Side)), pitch)
+		span := graph.EvenSteps(width+pl.p.Gap.Width+4*pitch, pitch)
+		if width > 2*min(pl.size[a].Width, pl.size[b].Width) || span > 2*graph.EvenSteps(pl.p.Items[hub].Size.Width, pitch) {
+			continue
+		}
+		pl.size[a].Width, pl.size[b].Width = width, width
+		pl.size[hub].Width = max(span, pl.size[hub].Width)
+	}
+}
+
 // tieTo records a link of a child to the outside of its container, and returns the container.
-func (pl *placer) tieTo(child, other graph.ItemIndex) graph.ItemIndex {
+func (pl *placer) tieTo(child, other graph.ItemIndex, id graph.LinkIndex) graph.ItemIndex {
 	parent := pl.p.Items[child].Parent
-	pl.outer[parent] = append(pl.outer[parent], tie{child, other})
+	pl.outer[parent] = append(pl.outer[parent], tie{child, other, id})
 	return parent
 }
 
@@ -368,6 +416,17 @@ func (pl *placer) arrangeParts(group groupIndex, towards pull) (graph.Size, erro
 		}
 		limit = max(widest, limit)
 	}
+	gap := f.gapAcross
+	if len(blocks) > 1 && dir != diagram.Free && f.pitchAcross > 1 {
+		for _, t := range pl.outer[group] {
+			for _, label := range pl.p.Links[t.link].Labels {
+				if label.At == graph.Middle {
+					_, width := f.split(label.Size)
+					gap = max(gap, width+3*f.pitchAcross)
+				}
+			}
+		}
+	}
 	total := graph.Size{}
 	var row, rowEnd along
 	var at across
@@ -384,7 +443,7 @@ func (pl *placer) arrangeParts(group groupIndex, towards pull) (graph.Size, erro
 		edge := f.point(row+b.length, at+b.width)
 		total.Width, total.Height = max(total.Width, edge.X), max(total.Height, edge.Y)
 		rowEnd = max(rowEnd, row+b.length)
-		at = graph.RoundUp(at+b.width+f.gapAcross+across(pl.attempt.Spread)*f.pitchAcross, f.pitchAcross)
+		at = graph.RoundUp(at+b.width+gap+across(pl.attempt.Spread)*f.pitchAcross, f.pitchAcross)
 	}
 	for _, k := range pl.children[group] {
 		switch dir {

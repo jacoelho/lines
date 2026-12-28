@@ -447,3 +447,26 @@ func TestCancelledDrawingStops(t *testing.T) {
 		t.Errorf("got error %v, want context.Canceled", err)
 	}
 }
+
+func TestShortFlowsHaveRoomForRibbons(t *testing.T) {
+	s := image(t, read(t, branches))
+	if s.Size.Width*4 < 5*s.Size.Height || s.Size.Width > 2*s.Size.Height {
+		t.Errorf("expected a landscape flow, got %v", s.Size)
+	}
+}
+
+func TestShortFlowKeepsTheWidthLimit(t *testing.T) {
+	face, err := typeface.Load(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := outline.Medium(face)
+	m.MaxWidth = 260
+	s, err := read(t, "sankey\nA,B,10\n").Arrange(t.Context(), m, diagram.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Size.Width > m.MaxWidth {
+		t.Errorf("width %d exceeds the limit %d", s.Size.Width, m.MaxWidth)
+	}
+}

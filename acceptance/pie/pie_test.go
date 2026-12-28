@@ -13,6 +13,8 @@ import (
 
 	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/diagram/pie"
+	"github.com/jacoelho/lines/internal/outline"
+	"github.com/jacoelho/lines/internal/typeface"
 	"github.com/jacoelho/lines/mermaid"
 	"github.com/jacoelho/lines/render/png"
 	"github.com/jacoelho/lines/render/svg"
@@ -280,7 +282,7 @@ func TestLabelsAroundTheCircleStopAtOneSize(t *testing.T) {
 	}
 	beside := map[string]bool{}
 	for _, text := range scene.Texts {
-		if written := strings.Join(text.Lines, " "); strings.HasPrefix(written, text.Owner) && strings.HasSuffix(written, "%") {
+		if written := strings.Join(text.Lines, " "); text.Role == diagram.LabelText && strings.HasSuffix(written, "%") {
 			beside[text.Owner] = true
 		}
 	}
@@ -351,8 +353,8 @@ func TestLabelsAroundTheCircleStandApart(t *testing.T) {
 		t.Fatal(err)
 	}
 	drawn := string(image.Data)
-	if !strings.Contains(drawn, ">Large: 54%<") {
-		t.Error("the largest slice is not named beside the circle, although its colour repeats")
+	if strings.Count(drawn, ">54%<") != 2 || !strings.Contains(drawn, ">Large<") {
+		t.Error("want the largest share in the circle and beside its name in the table")
 	}
 	type place struct{ x, y float64 }
 	var labels []place
@@ -371,13 +373,13 @@ func TestLabelsAroundTheCircleStandApart(t *testing.T) {
 	}
 }
 
-func TestTextsHaveTheColoursForTheBackground(t *testing.T) {
+func TestTextsHaveTheColoursForTheBackgroundAndSlices(t *testing.T) {
 	ink, muted := diagram.RGB(0xee, 0xee, 0xee), diagram.RGB(0xaa, 0xaa, 0xaa)
 	theme := diagram.Theme{Background: diagram.RGB(0, 0, 0), Text: ink, MutedText: muted}
 	d := pie.Diagram{Title: "All", Values: pie.ValuesShown}
 	for i := range diagram.SeriesColors {
 		theme.Series[i] = diagram.RGB(uint8(30*i), uint8(30*i), uint8(30*i))
-		d.Slices = append(d.Slices, pie.Slice{Label: "slice " + strconv.Itoa(i), Value: 1})
+		d.Slices = append(d.Slices, pie.Slice{Label: "slice " + strconv.Itoa(i), Value: float64(7 + i)})
 	}
 	image, err := svg.Render(t.Context(), diagram.Themed{Diagram: d, Theme: theme}, svg.Options{})
 	if err != nil {
@@ -387,14 +389,25 @@ func TestTextsHaveTheColoursForTheBackground(t *testing.T) {
 	if want := 1 + 4*diagram.SeriesColors; len(texts) != want {
 		t.Fatalf("got %d texts, want %d", len(texts), want)
 	}
+	inside := 0
 	for _, text := range texts {
-		if !strings.Contains(text[1], "#eeeeee") && !strings.Contains(text[1], "#aaaaaa") {
+		if share, err := strconv.Atoi(strings.TrimSuffix(text[2], "%")); err == nil && strings.HasSuffix(text[2], "%") && !strings.Contains(text[1], "#aaaaaa") {
+			light := strings.Contains(text[1], "#eeeeee")
+			dark := strings.Contains(text[1], "#000000") || strings.Contains(text[1], "#1c2333")
+			if share < 11 && !light || share >= 11 && !dark {
+				t.Errorf("%s has unreadable percentage ink %s", text[2], text[1])
+			}
+			inside++
+		} else if !strings.Contains(text[1], "#eeeeee") && !strings.Contains(text[1], "#aaaaaa") {
 			t.Errorf("%q has the colour %s, want one of the theme", text[2], text[1])
 		}
 	}
+	if inside != diagram.SeriesColors {
+		t.Errorf("got %d labels on slices, want %d", inside, diagram.SeriesColors)
+	}
 }
 
-func TestLabelsAroundTheCircleDoNotTouchIt(t *testing.T) {
+func TestPercentagesFitTheirSlicesAndLongSharedColourLabelsStayOutside(t *testing.T) {
 	d := pie.Diagram{}
 	for i := range 10 {
 		d.Slices = append(d.Slices, pie.Slice{Label: "customer support team " + strconv.Itoa(i), Value: 1})
@@ -404,13 +417,26 @@ func TestLabelsAroundTheCircleDoNotTouchIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	centre := scene.Areas[0].Start
-	outside := 0
+	inside, outside := 0, 0
 	for _, text := range scene.Texts {
 		r := text.Rect
 		if r.X < 0 || r.Y < 0 || r.X+r.Width > scene.Size.Width || r.Y+r.Height > scene.Size.Height {
 			t.Errorf("the text %q at %v is outside the drawing", text.Lines, r)
 		}
-		if !strings.HasSuffix(text.Lines[len(text.Lines)-1], "10%") || len(text.Lines[0]) < 4 {
+		if text.Role != diagram.LabelText || !strings.HasSuffix(text.Lines[len(text.Lines)-1], "10%") {
+			continue
+		}
+		if text.Lines[0] == "10%" {
+			for _, x := range []int{r.X, r.X + r.Width} {
+				for _, y := range []int{r.Y, r.Y + r.Height} {
+					dx, dy := float64(x-centre.X), float64(y-centre.Y)
+					turn := math.Mod(math.Atan2(dx, -dy)/(2*math.Pi)+1, 1)
+					if math.Hypot(dx, dy) >= 140 || text.Owner != d.Slices[int(turn*10)].Label {
+						t.Errorf("corner %d,%d outside slice %s", x, y, text.Owner)
+					}
+				}
+			}
+			inside++
 			continue
 		}
 		outside++
@@ -420,8 +446,8 @@ func TestLabelsAroundTheCircleDoNotTouchIt(t *testing.T) {
 			t.Errorf("the text %q is %.1f from the centre of a circle with the radius 140", text.Lines, distance)
 		}
 	}
-	if outside != 10 {
-		t.Errorf("got %d labels around the circle, want 10", outside)
+	if inside != 8 || outside != 2 {
+		t.Errorf("got %d inside and %d outside, want 8 percentages inside and 2 named labels outside", inside, outside)
 	}
 }
 
@@ -542,5 +568,37 @@ func TestLinesOfAHighlightedNameStartTogether(t *testing.T) {
 	second, _ := strconv.ParseFloat(places[1][1], 64)
 	if math.Abs(first-second) >= 1 {
 		t.Errorf("the lines start at %v and %v, want one start", first, second)
+	}
+}
+
+func TestDefaultSlicePercentagesShareReadableWhiteInk(t *testing.T) {
+	face, err := typeface.Load(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, values := range [][]float64{{60, 30, 10}, {1, 1, 1, 1, 1, 1, 1, 1, 1}} {
+		var d pie.Diagram
+		for i, v := range values {
+			d.Slices = append(d.Slices, pie.Slice{Label: strconv.Itoa(i), Value: v})
+		}
+		s, err := d.Arrange(t.Context(), outline.Medium(face), diagram.Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := outline.ReviewContrast(s); got.Below != 0 {
+			t.Errorf("unreadable labels %+v", got)
+		}
+		pic := outline.Draw(s, face)
+		count := 0
+		for _, e := range pic.Elements {
+			for _, text := range e.Texts {
+				if strings.Contains(text.Text, "%") && text.Paint.Color(pic.Colors) == diagram.RGB(255, 255, 255) {
+					count++
+				}
+			}
+		}
+		if count != len(values) {
+			t.Errorf("got %d white percentages for %d slices", count, len(values))
+		}
 	}
 }

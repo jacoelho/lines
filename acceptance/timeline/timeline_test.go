@@ -331,3 +331,48 @@ func TestCancelledDrawingStops(t *testing.T) {
 		t.Errorf("got error %v, want context.Canceled", err)
 	}
 }
+
+func TestPeriodsMarkTheAxisInTheirOwnColours(t *testing.T) {
+	for _, way := range []timeline.Direction{timeline.Right, timeline.Down} {
+		d := read(t, "timeline\n  First : Start\n  Last\n")
+		d.Direction = way
+		s := image(t, d, 0)
+		inside(t, s)
+		var axis diagram.Point
+		for _, line := range s.Lines {
+			if line.ID == "axis" {
+				axis = line.Points[0]
+			}
+		}
+		dots := map[diagram.Point]int{}
+		for _, b := range s.Boxes {
+			switch {
+			case b.Shape == diagram.StartDot:
+				dots[diagram.Point{X: b.Rect.X + b.Rect.Width/2, Y: b.Rect.Y + b.Rect.Height/2}] = b.Style.Series
+			case b.ID == "event-1-1-1":
+				if !b.Style.Tint || b.Style.Series != 1 {
+					t.Errorf("event does not carry the first period's tint: %+v", b.Style)
+				}
+			case b.Style.Tint:
+				t.Errorf("%s needs a solid fill", b.ID)
+			}
+		}
+		nodes := s.Nodes()
+		for id, series := range map[string]int{"period-1-1": 1, "period-1-2": 2} {
+			r := nodes[id]
+			at := axis
+			if way == timeline.Right {
+				at.X = r.X + r.Width/2
+			} else {
+				at.Y = r.Y + r.Height/2
+			}
+			if dots[at] != series {
+				t.Errorf("%s needs a series %d dot at %v, got %v", id, series, at, dots)
+			}
+		}
+		s.Theme.Series[0] = diagram.RGB(10, 20, 30)
+		if contrast := outline.ReviewContrast(s); contrast.Minimum < 4.5 {
+			t.Errorf("labels on dark and light fills have contrast %g", contrast.Minimum)
+		}
+	}
+}

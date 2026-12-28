@@ -175,5 +175,5 @@ func box(id, label, kind string, style diagram.Style, fields []field) figure.Box
 	if len(body) > 0 {
 		sections = append(sections, body)
 	}
-	return figure.Box{ID: id, Parent: graph.NoItem, Style: style, Sections: sections}
+	return figure.Box{ID: id, Parent: graph.NoItem, Style: style, Look: figure.Header, Sections: sections}
 }

@@ -27,6 +27,7 @@ type Box struct {
 	Parent    graph.ItemIndex
 	Kind      graph.ItemKind
 	Shape     diagram.Shape
+	Icon      diagram.IconKind
 	Style     diagram.Style
 	Sections  []Section // a line separates each from the one before, and an empty one keeps its place
 	Look      Look
@@ -58,9 +59,10 @@ type Look int
 
 // The looks.
 const (
-	Plain Look = iota
-	Table      // the first section is a header, and the rows after it are striped
-	Small      // a symbol of two grid steps, where lines join
+	Plain  Look = iota
+	Table       // the first section is a header, and the rows after it are striped
+	Header      // the first section has a different fill, with compact rows below
+	Small       // a symbol of two grid steps, where lines join
 )
 
 // Label returns the sections of a box with one centred text.

@@ -515,3 +515,16 @@ func TestDifferentTerminalsLookDifferent(t *testing.T) {
 		seen[shown] = text
 	}
 }
+
+func TestRepeatShowsTheWayBack(t *testing.T) {
+	s := image(t, one(times(name("digit"), 0, 0)), 0)
+	item := s.Nodes()["0/0/0"]
+	mid := middle(item)
+	for _, l := range s.Lines {
+		a, b := l.Points[0], l.Points[1]
+		if b.Y > item.Y+item.Height && b.X < mid.X && a.X > mid.X && l.Head == diagram.ArrowMarker {
+			return
+		}
+	}
+	t.Fatal("no leftward direction indicator under the repeated item")
+}

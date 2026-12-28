@@ -5,7 +5,7 @@ import (
 	"strconv"
 )
 
-const mostTicks = 5 // steps between them; round ends can add two
+const usualSteps = 5 // steps between them; round ends can add two
 
 // step is the distance between the round numbers of an axis: 1, 2 or 5 times a power of ten.
 type step struct {

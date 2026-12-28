@@ -74,13 +74,14 @@ func (p *plan) drawArrows(s *diagram.Scene, head graph.Size) {
 			texts[t.Owner] = t.Rect
 		}
 	}
-	for _, b := range s.Boxes {
+	for i, b := range s.Boxes {
 		a, ok := p.arrows[b.ID]
 		switch {
 		case !ok:
 		case p.inCells:
 			s.Lines = append(s.Lines, a.shafts(b.Rect, texts[b.ID])...)
 		default:
+			s.Boxes[i].Shape, s.Boxes[i].Style = diagram.AreaLabel, a.Style
 			s.Areas = append(s.Areas, a.outline(b.Rect, texts[b.ID], head, b.Layer))
 		}
 	}

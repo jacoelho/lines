@@ -91,34 +91,55 @@ func (f flow) picture(ctx context.Context, m diagram.Medium) (diagram.Scene, err
 	if err != nil {
 		return diagram.Scene{}, err
 	}
-	scale := all.scale()
 	at := make([]placed, len(all.nodes))
-	for i := len(f.nodes); i < len(all.nodes); i++ {
-		height := max(1, length(all.nodes[i].amount, scale))
-		at[i] = placed{bar: height, slot: height}
-	}
 	for i, n := range f.nodes {
 		p := &at[i]
-		p.bar = max(thinnest, length(n.amount, scale))
 		p.name, p.label = lettering.WrapToSize(m, n.name, widestLabel, diagram.MemberText)
 		if amount := f.written(n.amount); amount != "" {
 			size := m.Measure(amount, diagram.MutedText)
 			p.label = diagram.Size{Width: max(p.label.Width, size.Width), Height: p.label.Height + size.Height}
 		}
-		p.slot = max(p.bar, p.label.Height)
 	}
 	var size diagram.Size
 	for _, column := range all.columns {
-		height, widest := -between, 0
+		widest := 0
 		for _, i := range column {
-			at[i].x, at[i].top = size.Width, height+between
-			height += between + at[i].slot
+			at[i].x = size.Width
 			widest = max(widest, at[i].label.Width)
 		}
-		size.Height = max(size.Height, height)
 		size.Width += barWidth + beside + widest + ribbonWidth
 	}
 	size.Width -= ribbonWidth
+	// Trade height for width at constant area on short flows.
+	height := usualHeight
+	shorter := max(leastHeight, int(math.Sqrt(float64(size.Width*usualHeight)*2/3)))
+	wider := shorter * 3 / 2
+	if gaps := len(all.columns) - 1; gaps > 0 && size.Width < usualHeight*3/2 && (m.MaxWidth == 0 || wider <= m.MaxWidth) {
+		height = shorter
+		extra := wider - size.Width
+		for column, members := range all.columns {
+			for _, i := range members {
+				at[i].x += column * extra / gaps
+			}
+		}
+		size.Width += extra
+	}
+	scale := all.scale(height)
+	for _, column := range all.columns {
+		bottom := -between
+		for _, i := range column {
+			p := &at[i]
+			least := 1
+			if i < len(f.nodes) {
+				least = thinnest
+			}
+			p.bar = max(least, length(all.nodes[i].amount, scale))
+			p.slot = max(p.bar, p.label.Height)
+			p.top = bottom + between
+			bottom = p.top + p.slot
+		}
+		size.Height = max(size.Height, bottom)
+	}
 	if err := all.order(ctx, at, size.Height); err != nil {
 		return diagram.Scene{}, err
 	}
@@ -149,7 +170,7 @@ func (f flow) picture(ctx context.Context, m diagram.Medium) (diagram.Scene, err
 }
 
 // scale returns the units for an amount of 1, with which each column has room for its bars.
-func (r lanes) scale() float64 {
+func (r lanes) scale(height int) float64 {
 	scale := math.Inf(1)
 	for _, column := range r.columns {
 		total := 0.0
@@ -157,7 +178,7 @@ func (r lanes) scale() float64 {
 			total += r.nodes[i].amount
 		}
 		if total > 0 {
-			scale = min(scale, float64(max(leastHeight, usualHeight-between*(len(column)-1)))/total)
+			scale = min(scale, float64(max(leastHeight, height-between*(len(column)-1)))/total)
 		}
 	}
 	if math.IsInf(scale, 1) {

@@ -67,17 +67,24 @@ func spacingOf(m diagram.Medium) spacing {
 
 // content is the text of a domain in rows from the corner of its box.
 type content struct {
-	rows []diagram.Text
-	size diagram.Size // of the box around it
+	rows  []diagram.Text
+	items []diagram.Rect
+	list  int          // width of the items with bullets
+	size  diagram.Size // of the box around it
 }
 
 func (p *placing) write(of Domain, limit int) content {
 	var c content
 	pad := p.m.Padding
+	cells := lettering.InCells(p.m)
+	if !cells && of != Confusion {
+		pad.Height += p.after
+	}
 	y, width := pad.Height, 0
-	add := func(text, before string, role diagram.TextRole) {
+	add := func(text, before string, role diagram.TextRole) diagram.Rect {
 		indent := p.m.Measure(before, role).Width
 		lines, _ := lettering.WrapToSize(p.m, text, limit-indent, role)
+		top, reach := y, 0
 		for i, line := range lines {
 			x := pad.Width + indent
 			if i == 0 {
@@ -86,13 +93,15 @@ func (p *placing) write(of Domain, limit int) content {
 			size := p.m.Measure(line, role)
 			c.rows = append(c.rows, diagram.Text{Owner: domains[of].id, Lines: []string{line}, Role: role, Rect: diagram.Rect{X: x, Y: y, Width: size.Width, Height: size.Height}})
 			y += size.Height
-			width = max(width, x-pad.Width+size.Width)
+			reach = max(reach, x-pad.Width+size.Width)
 		}
+		width = max(width, reach)
+		return diagram.Rect{Y: top, Width: reach, Height: y - top}
 	}
 	add(domains[of].name, "", diagram.NameText)
 	if p.Descriptions == DescriptionsShown {
 		for _, text := range domains[of].descriptions {
-			if lettering.InCells(p.m) { // plain ASCII has no arrow
+			if cells { // plain ASCII has no arrow
 				text = strings.ReplaceAll(text, "→", "->")
 			}
 			add(text, "", diagram.MutedText)
@@ -103,7 +112,12 @@ func (p *placing) write(of Domain, limit int) content {
 		y += p.after / 2
 	}
 	for _, item := range items {
-		add(item, p.bullet, diagram.LabelText)
+		if !cells && of != Confusion {
+			y += p.after
+			c.items = append(c.items, add(item, "", diagram.LabelText))
+			continue
+		}
+		c.list = max(c.list, add(item, p.bullet, diagram.LabelText).Width)
 	}
 	c.size = diagram.Size{Width: width + 2*pad.Width, Height: y + pad.Height}
 	return c
@@ -193,6 +207,10 @@ func (p *placing) frame() (frame, diagram.Size) {
 		gap = w + 2*p.lane
 	}
 	centre := p.contents[Confusion].size
+	if p.oval() {
+		centre.Width += centre.Width / 2
+		centre.Height += centre.Height / 2
+	}
 	centre.Height = max(centre.Height, p.after+max(p.rows(p.centre[0][0], p.centre[0][1]), p.rows(p.centre[1][0], p.centre[1][1])))
 	f := frame{inner: centre.Width/2 + p.lane}
 	if w := widest(p.centre[0][0], p.centre[0][1], p.centre[1][0], p.centre[1][1]); w > 0 {
@@ -238,23 +256,80 @@ func (p *placing) frame() (frame, diagram.Size) {
 	return f, diagram.Size{Width: 2*quadrant + gap, Height: bands[0] + between + bands[1]}
 }
 
+func (p *placing) oval() bool {
+	for _, side := range p.centre {
+		if len(side[0])+len(side[1]) > 0 {
+			return false
+		}
+	}
+	return !lettering.InCells(p.m) && len(p.Confusion) == 0
+}
+
+func panel(left, top, right, bottom int) diagram.Area {
+	return diagram.Area{Start: diagram.Point{X: left, Y: top}, Edges: []diagram.AreaEdge{
+		{To: diagram.Point{X: right, Y: top}},
+		{To: diagram.Point{X: right, Y: bottom}},
+		{To: diagram.Point{X: left, Y: bottom}},
+	}}
+}
+
 func (p *placing) scene() diagram.Scene {
 	f, size := p.frame()
 	s := diagram.Scene{Size: size}
+	cells := lettering.InCells(p.m)
+	centre := f.boxes[Confusion]
 	for i, about := range domains {
 		b := diagram.Box{ID: about.id, Shape: diagram.Container, Rect: f.boxes[i]}
 		if Domain(i) == Confusion {
 			b.Shape = diagram.Rounded
+			if p.oval() {
+				b.Shape = diagram.Ellipse
+			}
+		} else if !cells {
+			b.Shape = diagram.AreaLabel
+			top, bottom := 0, centre.Y+centre.Height/2
+			if about.lower {
+				top, bottom = bottom, size.Height
+			}
+			left, right := 0, f.middle
+			if about.right {
+				left, right = f.middle, size.Width
+			}
+			a := panel(left, top, right, bottom)
+			a.Layer, a.Finish = -1, diagram.Wash
+			a.Style.Series = [...]int{Complex: 1, Complicated: 4, Clear: 3, Chaotic: 8}[i]
+			b.Style, b.Transparency = a.Style, diagram.WashTransparency
+			s.Areas = append(s.Areas, a)
 		}
 		s.Boxes = append(s.Boxes, b)
-		for _, row := range p.contents[i].rows {
-			row.Rect.X, row.Rect.Y = row.Rect.X+b.Rect.X, row.Rect.Y+b.Rect.Y
+		c := p.contents[i]
+		top := b.Rect.Y + (b.Rect.Height-c.size.Height)/2
+		for _, item := range c.items {
+			x := b.Rect.X + (b.Rect.Width-item.Width)/2
+			s.Boxes = append(s.Boxes, diagram.Box{ID: about.id, Style: diagram.Style{Weight: diagram.ThinWeight}, Rect: diagram.Rect{
+				X: x - p.m.Padding.Width/2, Y: top + item.Y - p.under, Width: item.Width + p.m.Padding.Width, Height: item.Height + 2*p.under,
+			}})
+		}
+		for _, row := range c.rows {
+			switch {
+			case cells:
+				row.Rect.X, row.Rect.Y = row.Rect.X+b.Rect.X, row.Rect.Y+b.Rect.Y
+			case c.list > 0 && row.Role == diagram.LabelText:
+				row.Rect.X += b.Rect.X + (b.Rect.Width-c.list)/2 - p.m.Padding.Width
+				row.Rect.Y += top
+			default:
+				row.Rect.X = b.Rect.X + (b.Rect.Width-row.Rect.Width)/2
+				row.Rect.Y += top
+			}
 			s.Texts = append(s.Texts, row)
 		}
 	}
-	foot := f.boxes[Chaotic]
+	cliff := f.boxes[Chaotic].Y
+	if !cells {
+		cliff = centre.Y + centre.Height
+	}
 	s.Lines = append(s.Lines, diagram.Line{ID: "cliff", Stroke: diagram.Thick, Points: []diagram.Point{
-		{X: f.middle, Y: foot.Y}, {X: f.middle, Y: foot.Y + foot.Height - p.beside},
+		{X: f.middle, Y: cliff}, {X: f.middle, Y: size.Height - p.beside},
 	}})
 	p.drawAcross(&s, f)
 	p.drawAlong(&s, f)

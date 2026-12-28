@@ -1,4 +1,4 @@
-// Package score compares finished drawings: first by defects, then by one weighted sum.
+// Package score compares finished drawings: first by defects, then by overlaps, then by one weighted sum.
 package score
 
 import (
@@ -12,23 +12,32 @@ import (
 
 // Weights of the measures. Length and area are counted in gaps and squared gaps.
 const (
-	crossingWeight = 6000
-	sharedWeight   = 6000
-	bendWeight     = 40
-	lengthWeight   = 6
-	areaWeight     = 4
+	crossingWeight   = 6000
+	sharedWeight     = 6000
+	bendWeight       = 40
+	lengthWeight     = 6
+	areaWeight       = 4
+	symmetryWeight   = 25
+	alignmentWeight  = 25
+	straightWeight   = 20
+	spacingWeight    = 15
+	proportionWeight = 5
+	throughWeight    = 4 * bendWeight
+	returnWeight     = 2 * bendWeight
 )
 
 // Best returns the index of the drawing to use and the defects found in it, or -1 when there is none.
 // Lengths are weighed in multiples of the gap between boxes, so that one set of weights serves cells
 // and pixels. An exact tie goes to the earlier drawing.
 func Best(drawings []graph.Drawing, gapX, gapY int) (int, []diagram.Defect) {
-	best, bestSum := -1, 0
+	best, bestSum, bestOverlaps := -1, 0, 0
 	var bestDefects []diagram.Defect
 	for i, d := range drawings {
 		defects := Defects(d)
-		sum := Sum(d, gapX, gapY)
-		if best < 0 || len(defects) < len(bestDefects) || len(defects) == len(bestDefects) && sum < bestSum {
+		m := meetings(d)
+		sum := weighted(d, gapX, gapY, m, Bends(d))
+		if best < 0 || cmp.Or(cmp.Compare(len(defects), len(bestDefects)), cmp.Compare(len(m.overlaps), bestOverlaps), cmp.Compare(sum, bestSum)) < 0 {
+			bestOverlaps = len(m.overlaps)
 			best, bestSum, bestDefects = i, sum, defects
 		}
 	}
@@ -37,6 +46,17 @@ func Best(drawings []graph.Drawing, gapX, gapY int) (int, []diagram.Defect) {
 
 // Sum is the weighted sum of the measures of d. Less is better.
 func Sum(d graph.Drawing, gapX, gapY int) int {
+	return weighted(d, gapX, gapY, meetings(d), Bends(d))
+}
+
+// Assess shares one intersection scan between refinement's overlap check and layout score.
+func Assess(d graph.Drawing, gapX, gapY int) (overlaps []diagram.Defect, bends, sum int) {
+	m := meetings(d)
+	bends = Bends(d)
+	return m.defects(d), bends, weighted(d, gapX, gapY, m, bends)
+}
+
+func weighted(d graph.Drawing, gapX, gapY int, m meeting, bends int) int {
 	gapX, gapY = max(gapX, 1), max(gapY, 1)
 	length := 0
 	for _, e := range d.Edges {
@@ -45,8 +65,22 @@ func Sum(d graph.Drawing, gapX, gapY int) int {
 			length += abs(a.X-b.X)*lengthWeight/gapX + abs(a.Y-b.Y)*lengthWeight/gapY
 		}
 	}
-	m := meetings(d)
-	return crossingWeight*m.crossings + sharedWeight*m.shared + bendWeight*Bends(d) + length + areaWeight*d.Width*d.Height/(gapX*gapY)
+	visual := 0
+	grid := graph.Grid(graph.Size{Width: gapX, Height: gapY})
+	if grid.Fine() && len(d.Edges) > 0 {
+		v := Inspect(d, gapX, gapY)
+		visual = v.Symmetry.penalty(symmetryWeight) + v.Alignment.penalty(alignmentWeight) + v.Routing.penalty(straightWeight) + v.Spacing.penalty(spacingWeight)
+		visual = visual * bendWeight / 100
+		visual += v.Through.penalty(throughWeight) + v.Returns.penalty(returnWeight)
+		visual += v.Attachments.penalty(bendWeight)
+		visual += v.FanCentre.penalty(3*bendWeight) + (v.Facing.Total-v.Facing.Matches)*bendWeight*5/4
+		if bends > 0 {
+			long, short := max(d.Width, d.Height), min(d.Width, d.Height)
+			excess := max(0, long-2*short) * short * areaWeight / (gapX * gapY)
+			visual += min(2*bendWeight, excess*proportionWeight/100)
+		}
+	}
+	return visual + crossingWeight*m.crossings + sharedWeight*m.shared + bendWeight*bends + length + areaWeight*d.Width*d.Height/(gapX*gapY)
 }
 
 // Bends counts the bends of all edges.
@@ -72,8 +106,12 @@ func Shared(d graph.Drawing) int {
 
 // Overlaps lists the pairs of edges that run over each other for a stretch.
 func Overlaps(d graph.Drawing) []diagram.Defect {
+	return meetings(d).defects(d)
+}
+
+func (m meeting) defects(d graph.Drawing) []diagram.Defect {
 	var found []diagram.Defect
-	for _, p := range meetings(d).overlaps {
+	for _, p := range m.overlaps {
 		found = append(found, diagram.Defect{Kind: diagram.EdgesOverlap, IDs: []string{d.Edges[p.a].ID, d.Edges[p.b].ID}})
 	}
 	return found

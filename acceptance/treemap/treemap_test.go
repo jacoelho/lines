@@ -417,3 +417,16 @@ func TestCancelledDrawingStops(t *testing.T) {
 		t.Errorf("got error %v, want context.Canceled", err)
 	}
 }
+
+func TestLargeTilesGiveValuesFullContrast(t *testing.T) {
+	s := image(t, read(t, "treemap\n\"Operations\"\n  \"Equipment\": 42\n"))
+	for _, x := range s.Texts {
+		if strings.Join(x.Lines, " ") == "42" {
+			if x.Role == diagram.MutedText {
+				t.Error("value is muted despite room on the tile")
+			}
+			return
+		}
+	}
+	t.Fatal("missing tile value")
+}

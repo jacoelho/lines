@@ -466,6 +466,26 @@ func TestCrowdedMapsAreDrawnOrReported(t *testing.T) {
 	}
 }
 
+func TestSourcedComponentsStayNearTheirPosition(t *testing.T) {
+	at := wardley.Share(5000)
+	wanted := middle(image(t, wardley.Diagram{Components: []wardley.Component{part("alone", at, at)}}, 0).Nodes()["alone"])
+	var d wardley.Diagram
+	for i := range 120 {
+		c := part(fmt.Sprint("c", i), at, at)
+		c.Sourcing = wardley.Buy
+		d.Components = append(d.Components, c)
+	}
+	s := image(t, d, 0)
+	for _, b := range s.Boxes {
+		if p := middle(b.Rect); max(p.X-wanted.X, wanted.X-p.X) > 215 || max(p.Y-wanted.Y, wanted.Y-p.Y) > 215 {
+			t.Errorf("%s stands at %v, far from %v", b.ID, p, wanted)
+		}
+	}
+	if !slices.ContainsFunc(s.Defects, func(d diagram.Defect) bool { return d.Kind == diagram.BoxesOverlap }) {
+		t.Error("got no defect for components that cover each other")
+	}
+}
+
 func TestCancelledDrawingStops(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
@@ -485,6 +505,35 @@ func TestPipelineAtTheEndOfTheAxisFitsTheWidth(t *testing.T) {
 			if got := utf8.RuneCountInString(line); got > width {
 				t.Errorf("a line has %d columns, want at most %d", got, width)
 			}
+		}
+	}
+}
+
+func TestForcePointsAlongOrAgainstEvolution(t *testing.T) {
+	for _, effect := range []wardley.Effect{wardley.Accelerates, wardley.Slows} {
+		d := wardley.Diagram{Forces: []wardley.Force{{Name: "A force", Effect: effect, At: wardley.Position{Evolution: 5000, Visibility: 5000}}}}
+		s := image(t, d, 0)
+		if len(s.Areas) != 1 {
+			t.Fatalf("got %d areas, want one arrow", len(s.Areas))
+		}
+		var label diagram.Rect
+		for _, txt := range s.Texts {
+			if len(txt.Lines) == 1 && txt.Lines[0] == "A force" {
+				label = txt.Rect
+			}
+		}
+		if label.Width == 0 {
+			t.Fatal("missing force name")
+		}
+		arrow := s.Areas[0]
+		tip := arrow.Start
+		for _, e := range arrow.Edges {
+			if (effect == wardley.Accelerates && e.To.X > tip.X) || (effect == wardley.Slows && e.To.X < tip.X) {
+				tip = e.To
+			}
+		}
+		if !near(tip.Y, middle(label).Y) || (effect == wardley.Accelerates && tip.X <= label.X+label.Width) || (effect == wardley.Slows && tip.X >= label.X) {
+			t.Errorf("effect %v has tip at %v and label at %v", effect, tip, label)
 		}
 	}
 }

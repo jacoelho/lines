@@ -31,7 +31,7 @@ type Diagram struct {
 type Group struct {
 	ID        string
 	Label     string // empty shows the ID
-	Icon      string // name of a picture, which a drawing shows as a word
+	Icon      string // as for a service
 	Groups    []Group
 	Services  []Service
 	Junctions []Junction
@@ -41,7 +41,7 @@ type Group struct {
 type Service struct {
 	ID    string
 	Label string // empty shows the ID
-	Icon  string // name of a picture, which a drawing shows as a word
+	Icon  string // cloud, database, disk, internet or server. Other names and all icons in a terminal appear as words.
 }
 
 // Junction is a point where edges join.
@@ -105,7 +105,7 @@ func (d Diagram) Arrange(ctx context.Context, m diagram.Medium, o diagram.Option
 	}
 	f := figure.Figure{Title: d.Title, Accessible: d.Accessible}
 	for _, e := range p.elements {
-		f.Add(e.box())
+		f.Add(e.box(m.IconSize))
 	}
 	var err error
 	if f.Edges, err = p.edges(); err != nil {
@@ -179,7 +179,12 @@ func (d Diagram) BrokenAlignment() int {
 	return p.broken()
 }
 
-func (e element) box() figure.Box {
+var pictures = map[string]diagram.IconKind{
+	"cloud": diagram.CloudIcon, "database": diagram.DatabaseIcon, "disk": diagram.DiskIcon,
+	"internet": diagram.InternetIcon, "server": diagram.ServerIcon,
+}
+
+func (e element) box(iconSize int) figure.Box {
 	b := figure.Box{ID: e.id, Parent: graph.ItemIndex(e.parent)}
 	switch e.kind {
 	case junction:
@@ -188,8 +193,12 @@ func (e element) box() figure.Box {
 	case group:
 		b.Kind, b.Shape = graph.Container, diagram.Container
 	}
-	text := figure.Section{figure.Line(cmp.Or(e.label, e.id), diagram.LabelText)}
-	if word := iconWord(e.icon); word != "" && !strings.Contains(strings.ToLower(text[0].Cells[0].Text), strings.ToLower(word)) {
+	if iconSize > 0 {
+		b.Icon = pictures[e.icon]
+	}
+	label := cmp.Or(e.label, e.id)
+	text := figure.Section{figure.Line(label, diagram.LabelText)}
+	if word := iconWord(e.icon); b.Icon == 0 && word != "" && !strings.Contains(strings.ToLower(label), strings.ToLower(word)) {
 		text = append(text, figure.Line(word, diagram.MutedText))
 	}
 	b.Sections = []figure.Section{text}

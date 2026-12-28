@@ -59,6 +59,9 @@ func Fit(ctx context.Context, p *graph.Problem, seeds []uint64, maxWidth int) (D
 		}
 		return Drawing{}, false, nil
 	}
+	if fan, ok := fanDrawing(p, tried[0].Rects); ok && fits(fan.Size.Width, maxWidth) {
+		tried = append(tried, fan)
+	}
 	chosen, err := improve(ctx, p, choose(p, tried), maxWidth)
 	if err != nil {
 		return Drawing{}, false, err
@@ -323,7 +326,7 @@ func named(p *graph.Problem, d Drawing) graph.Drawing {
 	g := graph.Drawing{Width: d.Size.Width, Height: d.Size.Height}
 	for i, it := range p.Items {
 		if it.Kind != graph.Group {
-			g.Boxes = append(g.Boxes, graph.Box{ID: it.ID, Parent: p.HolderID(graph.ItemIndex(i)), Rect: d.Rects[i], Open: it.Open})
+			g.Boxes = append(g.Boxes, graph.Box{ID: it.ID, Parent: p.HolderID(graph.ItemIndex(i)), Rect: d.Rects[i], Open: it.Open, Decision: len(p.Branches[graph.ItemIndex(i)]) == 2})
 		}
 	}
 	for i, l := range p.Links {

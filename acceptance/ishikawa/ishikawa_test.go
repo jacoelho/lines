@@ -90,7 +90,7 @@ func checkApart(t *testing.T, s diagram.Scene) {
 				continue
 			}
 			from := l.Points[i-1]
-			if from.X != to.X && from.Y != to.Y {
+			if from.X != to.X && from.Y != to.Y && !strings.HasSuffix(l.ID, "->spine") {
 				t.Errorf("%s has the slanted part %v to %v", l.ID, from, to)
 			}
 			part := diagram.Rect{X: min(from.X, to.X), Y: min(from.Y, to.Y), Width: max(from.X, to.X) - min(from.X, to.X), Height: max(from.Y, to.Y) - min(from.Y, to.Y)}
@@ -267,7 +267,18 @@ func TestEveryCauseIsJoinedToWhatItLeadsTo(t *testing.T) {
 	}
 	on := func(p diagram.Point, l diagram.Line) bool {
 		a, b := l.Points[0], l.Points[1]
+		if a.Y != b.Y && a.X != b.X {
+			dx := float64(p.Y-a.Y) * float64(b.X-a.X) / float64(b.Y-a.Y)
+			if diff := float64(p.X-a.X) - dx; diff < -0.5 || diff > 0.5 {
+				return false
+			}
+		}
 		return p.X >= min(a.X, b.X) && p.X <= max(a.X, b.X) && p.Y >= min(a.Y, b.Y) && p.Y <= max(a.Y, b.Y)
+	}
+	for _, id := range []string{"0->spine", "1->spine"} {
+		if pts := lines[id].Points; len(pts) != 2 || pts[0].X >= pts[1].X {
+			t.Fatalf("bone %s must lean towards the effect, got %v", id, pts)
+		}
 	}
 	for from, to := range map[string]string{
 		"0->spine": "spine", "1->spine": "spine", "0.0->0": "0->spine", "3.1->3": "3->spine", "2.0->2": "2->spine", "2.0.2->2.0": "2.0->2", "2.1.0->2.1": "2.1->2",

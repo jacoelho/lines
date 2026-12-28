@@ -131,7 +131,9 @@ type router struct {
 	stretched  []bool              // by ItemIndex
 	grid       graph.Pitch
 	widestSign int
-	abreast    [][]graph.LinkIndex // by LinkIndex, the links with texts of a bundle that has three or more
+	branches   map[graph.LinkIndex][2]branchPort
+	paired     map[graph.LinkIndex]attachment // signed grid steps from the middle for opposite links
+	abreast    [][]graph.LinkIndex            // by LinkIndex, the links with texts of a bundle that has three or more
 	origin     graph.Point
 	columns    int
 	rows       int
@@ -425,6 +427,8 @@ type Result struct {
 // maxSquares bounds the memory of one router, at about 72 bytes for each square.
 const maxSquares = 4_000_000
 
+const gridMargin = 14
+
 // Route finds a way for every link. The directions are those that the ends of each link follow. Boxes that
 // cover more grid squares than the limit are a *diagram.LimitError.
 func Route(ctx context.Context, p *graph.Problem, rects []graph.Rect, flows []diagram.Direction) (Result, error) {
@@ -488,21 +492,41 @@ func (r *router) clear(l graph.LinkIndex, path []step) bool {
 	return len(path) > 1 && !slices.ContainsFunc(path[1:len(path)-1], func(s step) bool { return !r.passable(l, s.at) })
 }
 
-// settle draws the links that have no path yet, and again those that are in each other's way.
-func (r *router) settle() (Result, error) {
+// Route the most constrained links first. A label crossing a container
+// boundary needs a free run before other links take the space.
+func (r *router) routeOrder() []graph.LinkIndex {
 	p, rects := r.p, r.rects
-	stays := make([]bool, len(p.Links)) // although others are in its way
-	for i, path := range r.paths {
-		stays[i] = len(path) != 0 && r.disturbed(graph.LinkIndex(i))
-	}
 	order := make([]graph.LinkIndex, len(p.Links))
 	length := make([]int, len(p.Links))
 	for i, l := range p.Links {
 		order[i] = graph.LinkIndex(i)
 		a, b := rects[l.From], rects[l.To]
 		length[i] = max(0, b.X-a.Right(), a.X-b.Right()) + max(0, b.Y-a.Bottom(), a.Y-b.Bottom())
+		if p.Items[l.From].Parent != p.Items[l.To].Parent && r.grid.Fine() {
+			for _, tag := range l.Labels {
+				if tag.At == graph.Middle {
+					span := tag.Size.Width + 2*r.grid.X
+					if a.X < b.Right() && b.X < a.Right() {
+						span = tag.Size.Height + 2*r.grid.Y
+					}
+					length[i] = max(0, length[i]-span)
+				}
+			}
+		}
 	}
 	slices.SortStableFunc(order, func(a, b graph.LinkIndex) int { return cmp.Compare(length[a], length[b]) })
+	return order
+}
+
+// settle draws the links that have no path yet, and again those that are in each other's way.
+func (r *router) settle() (Result, error) {
+	p := r.p
+	stays := make([]bool, len(p.Links)) // although others are in its way
+	for i, path := range r.paths {
+		stays[i] = len(path) != 0 && r.disturbed(graph.LinkIndex(i))
+	}
+	order := r.routeOrder()
+	r.placeReturns(order)
 	for _, looped := range []bool{true, false} {
 		for _, i := range order {
 			if len(r.paths[i]) != 0 || (p.Links[i].From == p.Links[i].To) != looped {
@@ -520,6 +544,7 @@ func (r *router) settle() (Result, error) {
 	case len(p.Links) > 250:
 		passes = 2
 	}
+	siblings := r.laterBranches(order)
 	var texts [][]graph.Rect
 	for pass := range passes + 1 {
 		if texts != nil {
@@ -538,7 +563,7 @@ func (r *router) settle() (Result, error) {
 			}
 		}
 		var err error
-		if texts, err = r.placeTexts(order); err != nil {
+		if texts, err = r.placeTexts(order, siblings); err != nil {
 			return Result{}, err
 		}
 		if pass == passes {
@@ -558,7 +583,7 @@ func (r *router) settle() (Result, error) {
 		}
 	}
 	r.eraseTexts(texts)
-	texts, err := r.placeTexts(order)
+	texts, err := r.placeTexts(order, siblings)
 	if err != nil {
 		return Result{}, err
 	}
@@ -597,8 +622,9 @@ func newRouter(ctx context.Context, p *graph.Problem, rects []graph.Rect, flows 
 	for _, l := range p.Links {
 		r.widestSign = max(r.widestSign, l.TailSize.Width, l.HeadSize.Width)
 	}
-	r.abreast = bundles(p.Links)
-	const margin = 14
+	r.abreast = r.bundles()
+	r.pairOpposites()
+	r.branches = r.branchPorts()
 	low, high := graph.Point{}, graph.Point{}
 	for i, b := range rects {
 		if i == 0 {
@@ -607,9 +633,9 @@ func newRouter(ctx context.Context, p *graph.Problem, rects []graph.Rect, flows 
 		low = graph.Point{X: min(low.X, b.X), Y: min(low.Y, b.Y)}
 		high = graph.Point{X: max(high.X, b.Right()), Y: max(high.Y, b.Bottom())}
 	}
-	r.origin = graph.Point{X: low.X - margin*r.grid.X, Y: low.Y - margin*r.grid.Y}
-	r.columns = (high.X-low.X)/r.grid.X + 2*margin + 1
-	r.rows = (high.Y-low.Y)/r.grid.Y + 2*margin + 1
+	r.origin = graph.Point{X: low.X - gridMargin*r.grid.X, Y: low.Y - gridMargin*r.grid.Y}
+	r.columns = (high.X-low.X)/r.grid.X + 2*gridMargin + 1
+	r.rows = (high.Y-low.Y)/r.grid.Y + 2*gridMargin + 1
 	if err := limit.CheckArea(diagram.GridSquares, r.columns, r.rows, maxSquares); err != nil {
 		return nil, err
 	}
@@ -771,6 +797,89 @@ const (
 
 var sides = map[diagram.Direction]heading{diagram.Right: right, diagram.Down: down, diagram.Left: left, diagram.Up: up}
 
+// A link across a change of direction leaves the sides along the inner flow for local links,
+// even when that costs one more bend and a gap of travel.
+func (r *router) sidePenalty(end, other graph.ItemIndex, want heading) cost {
+	parent := r.p.Items[end].Parent
+	if parent == r.p.Items[other].Parent {
+		return sideCost
+	}
+	for ; parent != graph.NoItem; parent = r.p.Items[parent].Parent {
+		if inside, ok := sides[r.p.Items[parent].Direction]; ok {
+			if inside.flat() != want.flat() {
+				return sideCost + bendCost + gapCost
+			}
+			break
+		}
+	}
+	return sideCost
+}
+
+// Prefer opposite tips for a decision with two branches in the same rank.
+// Keep the forward tip available if it can lead straight to either target.
+func (r *router) branchSide(end, other graph.ItemIndex, flow heading) heading {
+	targets := r.p.Branches[end]
+	if len(targets) != 2 {
+		return flow
+	}
+	a, b, c := r.rects[end], r.rects[other], r.rects[targets[0]]
+	if targets[0] == other {
+		c = r.rects[targets[1]]
+	}
+	first := left
+	if flow.flat() {
+		first = up
+		a, b, c = a.Transposed(), b.Transposed(), c.Transposed()
+	}
+	if b.Bottom() <= c.Y || c.Bottom() <= b.Y {
+		return flow
+	}
+	middle := a.X + a.Width/2
+	reaches := func(l, h graph.Rect) bool {
+		return l.Right() <= middle && middle <= h.X && l.X+l.Width/2 < a.X && h.X+h.Width/2 > a.Right()
+	}
+	switch {
+	case reaches(b, c):
+		return first
+	case reaches(c, b):
+		return first.opposite()
+	}
+	return flow
+}
+
+func (r *router) preferredSide(l graph.LinkIndex, end, other graph.ItemIndex, role endRole, fixed, inward bool) (heading, cost) {
+	want, flows := sides[r.flows[l]]
+	if !flows || inward {
+		return want, 0
+	}
+	if role == arriving {
+		want = want.opposite()
+	}
+	a, b := r.rects[end], r.rects[other]
+	switch want {
+	case right:
+		flows = a.Right() < b.X
+	case left:
+		flows = b.Right() < a.X
+	case down:
+		flows = a.Bottom() < b.Y
+	case up:
+		flows = b.Bottom() < a.Y
+	}
+	if !flows {
+		return want, 0
+	}
+	if ports, ok := r.branches[l]; ok {
+		return ports[role].side, sideCost + gapCost
+	}
+	if role == leaving && !fixed {
+		if side := r.branchSide(end, other, want); side != want {
+			return side, sideCost + gapCost
+		}
+	}
+	return want, r.sidePenalty(end, other, want)
+}
+
 // The doors belong to the router until the next call with the same role.
 func (r *router) doors(l graph.LinkIndex, end, other graph.ItemIndex, role endRole) []door {
 	b := r.rects[end]
@@ -784,26 +893,8 @@ func (r *router) doors(l graph.LinkIndex, end, other graph.ItemIndex, role endRo
 		middle = r.rects[dock.Beside]
 	}
 	inward := r.p.Ancestor(end, other)
-	want, flows := sides[r.flows[l]]
-	a, z := r.rects[r.p.Links[l].From], r.rects[r.p.Links[l].To]
-	switch want {
-	case right:
-		flows = flows && a.Right() < z.X
-	case left:
-		flows = flows && z.Right() < a.X
-	case down:
-		flows = flows && a.Bottom() < z.Y
-	case up:
-		flows = flows && z.Bottom() < a.Y
-	}
-	if role == arriving {
-		want = want.opposite()
-	}
+	want, against := r.preferredSide(l, end, other, role, only, inward)
 	item := r.p.Items[end]
-	slants := func(c cell) bool {
-		p := r.point(c)
-		return item.Slants != nil && item.Slants(graph.Size{Width: b.Width, Height: b.Height}, graph.Point{X: p.X - b.X, Y: p.Y - b.Y})
-	}
 	lies := b.Width > b.Height
 	ruled := func(y int) bool {
 		return slices.Contains(item.Rules, r.origin.Y+y*r.grid.Y-b.Y-(b.Height-item.Size.Height)/2)
@@ -826,22 +917,39 @@ func (r *router) doors(l graph.LinkIndex, end, other graph.ItemIndex, role endRo
 	fromX, toX := min(x0+1, midX), max(lastX, midX)
 	fromY, toY := min(y0+1, midY), max(lastY, midY)
 	found := slices.Grow(r.doorBuffer[role][:0], 2*(toX-fromX+1)+2*(toY-fromY+1))
+	pair := r.port(l, role)
+	// Break ties in favour of the narrower box only when its centre
+	// projects well inside the opposite side.
+	var preferX, preferY bool
+	if item.Rigid && r.p.Items[other].Rigid && len(r.p.Links[l].Labels) == 0 && r.grid.Fine() {
+		o := r.rects[other]
+		preferX = b.Width < o.Width && midX >= r.column(o.X)+2 && midX <= r.column(o.Right())-2
+		preferY = b.Height < o.Height && midY >= r.row(o.Y)+2 && midY <= r.row(o.Bottom())-2
+	}
 	add := func(side heading, x, y, off int) {
 		if only && side != asked {
 			return
 		}
 		c, step, once := r.at(x, y), offCentre, cost(0)
+		preferred := side == pair.side && off == pair.steps
+		slanted := off != 0 && !preferred && item.SlantsAt(b, r.point(c))
 		switch {
-		case off != 0 && slants(c):
+		case slanted:
 			step, once = slopeCost, slantCost
 		case item.LongSides && side.flat() == lies:
 			once = endCost
 		case side.flat() && ruled(y):
 			once = ruleCost
 		}
+		if off != 0 && step == centreCost && (side.flat() && preferY || !side.flat() && preferX) {
+			once++
+		}
+		if side == pair.side && !slanted {
+			off -= pair.steps
+		}
 		d := door{at: c, out: side, extra: step*cost(max(off, -off)) + once}
-		if flows && !inward && side != want {
-			d.extra += sideCost
+		if side != want {
+			d.extra += against
 		}
 		if inward {
 			d.out = side.opposite()
@@ -896,7 +1004,8 @@ func alongside(mine, other arms) cost {
 }
 
 // bundles returns, for each link, the bundle it belongs to, or nil.
-func bundles(links []graph.Link) [][]graph.LinkIndex {
+func (r *router) bundles() [][]graph.LinkIndex {
+	links := r.p.Links
 	all := make([][]graph.LinkIndex, len(links))
 	for _, bundle := range graph.Bundles(links) {
 		for _, l := range bundle {
@@ -1243,7 +1352,8 @@ func (r *router) loop(l graph.LinkIndex) []step {
 	x0, x1 := r.column(b.X), r.column(b.Right())
 	y0, y1 := r.row(b.Y), r.row(b.Bottom())
 	midX, midY := x0+graph.Port(b.Width, r.grid.X)/r.grid.X, y0+graph.Port(b.Height, r.grid.Y)/r.grid.Y
-	const depth = 3
+	link := r.p.Links[l]
+	marker := max(link.TailSize.Height, link.HeadSize.Height)
 	var best []step
 	least := 2 * unreached
 	try := func(side heading, start cell, back heading, span int, extra cost) {
@@ -1267,6 +1377,14 @@ func (r *router) loop(l graph.LinkIndex) []step {
 					total += nearCost
 				}
 			}
+		}
+		pitch := r.grid.Y
+		if side.flat() {
+			pitch = r.grid.X
+		}
+		depth := 3
+		if pitch > 1 && marker >= depth*pitch {
+			depth = min(gridMargin, graph.RoundUp(marker, pitch)/pitch+2)
 		}
 		walk(side, back, depth)
 		walk(back, side.opposite(), span)

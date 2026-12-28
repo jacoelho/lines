@@ -312,6 +312,18 @@ func TestBoxShowsItsKindItsNameAndTheFieldsThatItHas(t *testing.T) {
 	}
 }
 
+func TestEveryBoxHasAHeader(t *testing.T) {
+	s := image(t, requirement.Diagram{
+		Requirements: []requirement.Requirement{{ID: "full", Number: "1"}, {ID: "bare"}},
+		Elements:     []requirement.Element{{ID: "element"}},
+	}, 0)
+	for _, b := range s.Boxes {
+		if len(b.Bands) != 1 || b.Bands[0].Kind != diagram.HeaderBand {
+			t.Errorf("%s has the bands %v, want one header", b.ID, b.Bands)
+		}
+	}
+}
+
 func TestLongTextStandsOnSeveralLines(t *testing.T) {
 	text := strings.TrimSpace(strings.Repeat("payment ", 30))
 	d := requirement.Diagram{Requirements: []requirement.Requirement{{ID: "r", Text: text}}}

@@ -65,7 +65,8 @@ type quality struct {
 
 func measure(p *graph.Problem, d Drawing) quality {
 	g := named(p, d)
-	return quality{score.Defects(g), score.Overlaps(g), score.Bends(g), score.Sum(g, p.Gap.Width, p.Gap.Height)}
+	overlaps, bends, sum := score.Assess(g, p.Gap.Width, p.Gap.Height)
+	return quality{score.Defects(g), overlaps, bends, sum}
 }
 
 // improves reports whether q takes out bends without making anything else worse.
@@ -77,10 +78,38 @@ func (q quality) improves(o quality) bool {
 	return fewer && len(q.defects) <= len(o.defects) && len(q.overlaps) <= len(o.overlaps) && !slices.ContainsFunc(q.defects, added)
 }
 
-// straighten returns the changes that may take the bends out of a link whose two ends run in parallel.
+// At a container entrance the line already passes its heading. Align the
+// outside box with that clear lane.
+func alignEntrance(p *graph.Problem, d Drawing, inside []diagram.Direction, l graph.LinkIndex) []change {
+	link, points := p.Links[l], d.Points[l]
+	i := link.From
+	item := p.Items[i]
+	if item.Parent != graph.NoItem || p.Items[link.To].Parent == graph.NoItem || item.Kind != graph.Leaf {
+		return nil
+	}
+	grid := graph.Grid(p.Gap)
+	if len(link.Labels) != 0 || link.FromDock != (graph.Dock{}) || d.even[i] || !grid.Fine() {
+		return nil
+	}
+	flat := points[1].Y == points[2].Y
+	if alongFlow(p, inside, i, flat) {
+		return nil
+	}
+	box := d.Rects[i]
+	if flat {
+		box.Y = points[2].Y - box.Height/2
+	} else {
+		box.X = points[2].X - box.Width/2
+	}
+	return []change{{item: i, rect: box}}
+}
+
 func straighten(p *graph.Problem, d Drawing, inside []diagram.Direction, l graph.LinkIndex) []change {
 	link, points := p.Links[l], d.Points[l]
 	n := len(points)
+	if n == 3 {
+		return alignEntrance(p, d, inside, l)
+	}
 	if n < 4 || link.From == link.To {
 		return nil
 	}
@@ -137,11 +166,10 @@ func stretch(p *graph.Problem, i graph.ItemIndex, box, over graph.Rect, meets gr
 	} else {
 		r.X, r.Width = cover(box.X, box.Right(), over.X, over.Right(), grid.X)
 	}
-	door := graph.Point{X: meets.X - r.X, Y: meets.Y - r.Y}
 	size := graph.Size{Width: r.Width, Height: r.Height}
 	most := graph.Size{Width: graph.EvenSteps(item.Size.Width, grid.X) * 5 / 2, Height: graph.EvenSteps(item.Size.Height, grid.Y) * 5 / 2}
 	fits := size.Width <= max(box.Width, most.Width) && size.Height <= max(box.Height, most.Height)
-	return r, r != box && fits && (item.Slants == nil || !item.Slants(size, door))
+	return r, r != box && fits && !item.SlantsAt(r, meets)
 }
 
 // cover returns the start and the length of a range that holds two others. The length is an even number of

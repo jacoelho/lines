@@ -70,7 +70,8 @@ func checkApart(t *testing.T, s diagram.Scene) {
 	for i, b := range s.Boxes {
 		inside(b.ID, b.Rect)
 		for _, o := range s.Boxes[i+1:] {
-			if overlap(b.Rect, o.Rect) {
+			card := b.ID == o.ID && b.Shape == diagram.AreaLabel
+			if !card && overlap(b.Rect, o.Rect) {
 				t.Errorf("%s at %v covers %s at %v", b.ID, b.Rect, o.ID, o.Rect)
 			}
 		}
@@ -405,3 +406,54 @@ func TestPlainTerminalReadsTheDescriptions(t *testing.T) {
 }
 
 func TestCancelledDrawingStops(t *testing.T) { checkCancelled(t, every(1)) }
+
+func TestRegionsMeetBehindConfusion(t *testing.T) {
+	for _, text := range []string{"cynefin\ncomplex \"New market\"\n", strategy} {
+		s := image(t, read(t, text), 0)
+		middle := s.Nodes()["confusion"]
+		join := diagram.Point{X: middle.X + middle.Width/2, Y: middle.Y + middle.Height/2}
+		colors := map[int]bool{}
+		for _, a := range s.Areas {
+			if a.Finish != diagram.Wash {
+				continue
+			}
+			touches := a.Start == join
+			for _, e := range a.Edges {
+				touches = touches || e.To == join
+			}
+			if !touches {
+				t.Errorf("region %v does not reach %v", a, join)
+			}
+			colors[a.Style.Series] = true
+		}
+		if len(colors) != 4 {
+			t.Errorf("got region colours %v, want four adjoining regions", colors)
+		}
+	}
+}
+
+func TestItemsOfConfusionLineUp(t *testing.T) {
+	s := image(t, read(t, "cynefin\nconfusion\n\"Short\"\n\"A much longer item that has to continue on a second line\"\n"), 0)
+	var bullets, rest []int
+	for _, text := range s.Texts {
+		if text.Owner != "confusion" || text.Role != diagram.LabelText {
+			continue
+		}
+		if strings.HasPrefix(text.Lines[0], "• ") {
+			bullets = append(bullets, text.Rect.X)
+		} else {
+			rest = append(rest, text.Rect.X)
+		}
+	}
+	if len(bullets) != 2 || bullets[0] != bullets[1] {
+		t.Errorf("bullets start at %v, want one position", bullets)
+	}
+	if len(rest) == 0 {
+		t.Fatal("no item continues on a second line")
+	}
+	for _, x := range rest {
+		if x <= bullets[0] || x != rest[0] {
+			t.Errorf("continuation lines start at %v, want one position after the bullet at %d", rest, bullets[0])
+		}
+	}
+}

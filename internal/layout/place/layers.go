@@ -24,6 +24,7 @@ const onlyLink = graph.NoItem
 
 // vertex is an item in its layer, or the place where a longer link passes a layer.
 type vertex struct {
+	feedback      bool            // placeholder for a link turned to assign ranks
 	item          graph.ItemIndex // onlyLink where a link crosses the layer
 	rank          rankIndex
 	before, after across  // room on both sides of the line through its middle
@@ -52,45 +53,7 @@ func (pl *placer) inLayers(f frame, p part, towards pull) (settled, error) {
 	for _, l := range p.links {
 		arcs = append(arcs, arc{index[l.a], index[l.b], l.id})
 	}
-	next := make([][]arcIndex, len(p.items))
-	fed := make([]bool, len(p.items))
-	for i, a := range arcs {
-		next[a.a] = append(next[a.a], arcIndex(i))
-		fed[a.b] = true
-	}
-	// A link that closes a cycle is turned for the ranks only.
-	const (
-		unseen = iota
-		open
-		done
-	)
-	state := make([]int, len(p.items))
-	turned := make([]bool, len(arcs))
-	var visit func(i vertexIndex)
-	visit = func(i vertexIndex) {
-		state[i] = open
-		for _, e := range next[i] {
-			switch state[arcs[e].b] {
-			case unseen:
-				visit(arcs[e].b)
-			case open:
-				turned[e] = true
-			}
-		}
-		state[i] = done
-	}
-	for _, start := range []bool{false, true} {
-		for i := range p.items {
-			if fed[i] == start && state[i] == unseen {
-				visit(vertexIndex(i))
-			}
-		}
-	}
-	for i := range arcs {
-		if turned[i] {
-			arcs[i].a, arcs[i].b = arcs[i].b, arcs[i].a
-		}
-	}
+	turned := turnCycles(len(p.items), arcs)
 	ranks := rank(len(p.items), arcs)
 	crossed := 0
 	for _, a := range arcs {
@@ -124,7 +87,12 @@ func (pl *placer) inLayers(f frame, p part, towards pull) (settled, error) {
 			}
 		}
 	}
-	for _, a := range arcs {
+	// In a single chain a returning link needs room beside the chain, but its
+	// intermediate vertices must not pull the steps out of line.
+	chain := f.pitchAcross > 1 && int(last)+1 == len(p.items) && !slices.ContainsFunc(p.items, func(i graph.ItemIndex) bool {
+		return pl.p.Items[i].Kind != graph.Leaf
+	})
+	for i, a := range arcs {
 		if err := pl.ctx.Err(); err != nil {
 			return settled{}, err
 		}
@@ -138,7 +106,7 @@ func (pl *placer) inLayers(f frame, p part, towards pull) (settled, error) {
 		prev := a.a
 		first, end := ranks[a.a], ranks[a.b]
 		for r := first + 1; r < end; r++ {
-			v := vertex{item: onlyLink, rank: r}
+			v := vertex{item: onlyLink, rank: r, feedback: chain && turned[i]}
 			if r == (first+end+1)/2 {
 				v.before, v.after = half, half
 				thick[r] = max(thick[r], length)
@@ -259,6 +227,49 @@ type arcIndex int
 type arc struct {
 	a, b vertexIndex
 	id   graph.LinkIndex
+}
+
+// turnCycles reverses the links closing a cycle for ranking and marks them for alignment.
+func turnCycles(n int, arcs []arc) []bool {
+	next := make([][]arcIndex, n)
+	fed := make([]bool, n)
+	for i, a := range arcs {
+		next[a.a] = append(next[a.a], arcIndex(i))
+		fed[a.b] = true
+	}
+	const (
+		unseen = iota
+		open
+		done
+	)
+	state := make([]int, n)
+	turned := make([]bool, len(arcs))
+	var visit func(i vertexIndex)
+	visit = func(i vertexIndex) {
+		state[i] = open
+		for _, e := range next[i] {
+			switch state[arcs[e].b] {
+			case unseen:
+				visit(arcs[e].b)
+			case open:
+				turned[e] = true
+			}
+		}
+		state[i] = done
+	}
+	for _, start := range []bool{false, true} {
+		for i := range n {
+			if fed[i] == start && state[i] == unseen {
+				visit(vertexIndex(i))
+			}
+		}
+	}
+	for i := range arcs {
+		if turned[i] {
+			arcs[i].a, arcs[i].b = arcs[i].b, arcs[i].a
+		}
+	}
+	return turned
 }
 
 // rank gives the longest-path ranks and then moves items to shorten links.
@@ -565,15 +576,24 @@ func (pl *placer) straighten(ly *layering) {
 	}
 	for range 4 {
 		for _, layer := range ly.layers {
-			ly.align(layer, spread, downwards)
+			ly.align(layer, spread, downwards, pl.size)
 		}
 		for _, layer := range slices.Backward(ly.layers) {
-			ly.align(layer, spread, upwards)
+			ly.align(layer, spread, upwards, pl.size)
 		}
 	}
 	for i := range ly.v {
 		if v := &ly.v[i]; v.item != onlyLink && v.branched() {
 			pl.even[v.item] = true
+			// When a neighbour limits the parent, its two terminal children
+			// can still move together if they own the whole last layer.
+			lastPair := int(v.rank)+2 == len(ly.layers) && len(ly.layers[v.rank+1]) == 2
+			if pair := v.branches[1]; pair != nil && v.branches[0] == nil && lastPair && ly.f.pitchAcross > 1 {
+				shift := v.at - ly.branchCentre(v, pl.size)
+				for _, j := range pair {
+					ly.v[j].at += shift
+				}
+			}
 			for _, j := range slices.Concat(v.branches[:]...) {
 				pl.even[ly.v[j].item] = true
 			}
@@ -583,11 +603,37 @@ func (pl *placer) straighten(ly *layering) {
 
 func (v *vertex) branched() bool { return v.branches[0] != nil || v.branches[1] != nil }
 
+// If the two nearest grid lines are equally symmetric, prefer equal whitespace
+// between the parent axis and the facing edges of the two children.
+func (ly *layering) branchCentre(v *vertex, sizes []graph.Size) across {
+	pitch := ly.f.pitchAcross
+	if pitch == 1 || v.branches[0] != nil && v.branches[1] != nil {
+		return floorTo(ly.middle(v.branches[:]...), pitch)
+	}
+	pair := v.branches[0]
+	if pair == nil {
+		pair = v.branches[1]
+	}
+	a, b := ly.v[pair[0]], ly.v[pair[1]]
+	if a.at > b.at {
+		a, b = b, a
+	}
+	left := floorTo(floorDiv(a.at+b.at, 2), pitch)
+	if a.at+b.at == 2*left+pitch {
+		_, w := ly.f.split(sizes[a.item])
+		_, other := ly.f.split(sizes[b.item])
+		if w > other {
+			return left + pitch
+		}
+	}
+	return left
+}
+
 // align moves a vertex onto the line of a neighbour when that makes its links shorter or straighter, within
 // the room that its layer leaves. When nothing is lost, it follows the layer before it in the direction of the
 // pass, so that a chain moves as a whole. A vertex with branches moves as close to their middle as it can,
 // and its branches do not follow it.
-func (ly *layering) align(layer []vertexIndex, spread Steps, dir sweepDirection) {
+func (ly *layering) align(layer []vertexIndex, spread Steps, dir sweepDirection, sizes []graph.Size) {
 	for k, i := range layer {
 		low, high := across(math.MinInt), across(math.MaxInt)
 		if k > 0 {
@@ -597,14 +643,14 @@ func (ly *layering) align(layer []vertexIndex, spread Steps, dir sweepDirection)
 			high = ly.v[layer[k+1]].at - graph.RoundUp(ly.apart(i, layer[k+1], spread), ly.f.pitchAcross)
 		}
 		if v := &ly.v[i]; v.branched() {
-			v.at = min(high, max(low, floorTo(ly.middle(v.branches[:]...), ly.f.pitchAcross)))
+			v.at = min(high, max(low, ly.branchCentre(v, sizes)))
 			continue
 		}
 		if len(ly.v[i].up)+len(ly.v[i].down) > 64 {
 			continue
 		}
 		near := slices.DeleteFunc(slices.Concat(ly.v[i].up, ly.v[i].down), func(j vertexIndex) bool {
-			return slices.ContainsFunc(ly.v[j].branches[:], func(pair []vertexIndex) bool { return slices.Contains(pair, i) })
+			return ly.v[i].item != onlyLink && ly.v[j].feedback || slices.ContainsFunc(ly.v[j].branches[:], func(pair []vertexIndex) bool { return slices.Contains(pair, i) })
 		})
 		bent := func(at across) across {
 			total := across(0)

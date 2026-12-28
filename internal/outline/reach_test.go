@@ -17,7 +17,7 @@ func TestLinesEndOnTheOutlineOfTheirShape(t *testing.T) {
 	}
 	const strokeWidth = 1.5
 	shapes := map[string]diagram.Shape{
-		"rounded": diagram.Rounded, "stadium": diagram.Stadium, "cylinder": diagram.Cylinder, "circle": diagram.Circle,
+		"C4 person": diagram.C4Person, "rounded": diagram.Rounded, "stadium": diagram.Stadium, "cylinder": diagram.Cylinder, "circle": diagram.Circle,
 		"diamond": diagram.Diamond, "hexagon": diagram.Hexagon, "parallelogram": diagram.Parallelogram,
 		"start dot": diagram.StartDot, "end dot": diagram.EndDot, "hourglass": diagram.Hourglass, "bolt": diagram.Bolt, "crossed circle": diagram.CrossedCircle,
 		"lean left":           diagram.LeanLeft,
@@ -68,11 +68,20 @@ func TestLinesEndOnTheOutlineOfTheirShape(t *testing.T) {
 						switch e.ID {
 						case "a":
 							border = e.Marks[0].Path
-							if shape == diagram.Documents || shape == diagram.StackedRectangle {
+							switch shape {
+							case diagram.C4Person:
+								border = slices.Concat(border, e.Marks[1].Path)
+							case diagram.Documents, diagram.StackedRectangle:
 								border = slices.Concat(border, e.Marks[1].Path, e.Marks[2].Path)
 							}
 						case "l":
 							line = e.Marks[0].Path
+						}
+					}
+					if shape == diagram.C4Person {
+						at := outline.Point{X: float64(ends[0].X + outline.Margin), Y: float64(ends[0].Y + outline.Margin)}
+						if outline.Medium(face).Slants(shape, size, ends[0]) != (distance(border, at) > 0.05) {
+							t.Errorf("attachment at %v disagrees with the drawn silhouette", ends[0])
 						}
 					}
 					if off := distance(border, line[0].Points[0]); off > strokeWidth {

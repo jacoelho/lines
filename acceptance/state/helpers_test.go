@@ -8,6 +8,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/jacoelho/lines/diagram"
+	"github.com/jacoelho/lines/internal/outline"
+	"github.com/jacoelho/lines/internal/typeface"
 	"github.com/jacoelho/lines/mermaid"
 	"github.com/jacoelho/lines/render/png"
 	"github.com/jacoelho/lines/render/svg"
@@ -36,6 +38,19 @@ func parse(t *testing.T, text string) diagram.Diagram {
 func arrange(t *testing.T, d diagram.Diagram) diagram.Scene {
 	t.Helper()
 	s, err := d.Arrange(t.Context(), imageMedium(), diagram.Options{})
+	if err != nil {
+		t.Fatalf("Arrange failed: %v", err)
+	}
+	return s
+}
+
+func arrangeImage(t *testing.T, d diagram.Diagram) diagram.Scene {
+	t.Helper()
+	face, err := typeface.Load(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := d.Arrange(t.Context(), outline.Medium(face), diagram.Options{})
 	if err != nil {
 		t.Fatalf("Arrange failed: %v", err)
 	}

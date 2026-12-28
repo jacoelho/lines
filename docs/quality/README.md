@@ -50,3 +50,15 @@ GitHub Actions publishes the summary and uploads evidence on success or failure.
 
 The ordinary `make check` command remains unchanged. To make the new gate prevent
 merges, add its `quality` job to the repository's required status checks.
+
+## Visual checks for individual examples
+
+Run `go run docs/gallery/gallery.go` to rebuild the gallery. To include additional Mermaid inputs alongside the repository examples, run
+`go run docs/gallery/gallery.go -examples path/to/examples -output bin/visual-review.html` with an existing output directory.
+
+The checks use the scene arranged for SVG. Each card shows dimensions, minimum text contrast and applicable counts for alignment, symmetry, spacing and straight routes. Colour checks include explicit text colours and exclude browser CSS overrides. Layout comparisons exclude sequence messages, loops, curves and lines without two named boxes. A low alignment count can be intentional in a branching diagram. The counts help locate examples for inspection and do not change the five reviewed ratings or the regression limits.
+
+
+## Comparing fan layouts
+
+The [fan calibration report](FANS.md) includes the capture and comparison commands for 32 rectangular splits and merges with unlabelled links, along with the measured results for both TALA modes.

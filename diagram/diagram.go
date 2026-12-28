@@ -29,10 +29,12 @@ type Medium struct {
 	MaxWidth int                                   // 0 means no limit
 
 	MarkerSize func(Marker) Size // room for a marker across its line and along it, nil for none
+	IconSize   int               // side of an icon, zero for an output that shows its name
 
 	// Slants reports whether the outline of a shape leaves its rectangle at a point on the edge of the
-	// rectangle, measured from its top left corner. Lines avoid such points. When Slants is nil, a line may
-	// meet any point of the rectangle, also beside the tip of a diamond. Several goroutines may call it at once.
+	// rectangle, measured from its top left corner. Lines avoid such points, except where
+	// two opposite lines between the same boxes mirror each other. When Slants is nil, a line may meet any point
+	// of the rectangle, also beside the tip of a diamond. Several goroutines may call it at once.
 	Slants func(Shape, Size, Point) bool
 
 	Sign        func(Shape) string // text before the label of a shape that the output cannot draw, nil for none
@@ -93,9 +95,29 @@ type Box struct {
 	Shape  Shape
 	Style  Style
 	Bands  []Band // of a table, from top to bottom
+	Icon   *Icon  // inside the box, nil for none
 
 	Transparency int // of the fill in an image, as a percentage; a terminal leaves out a fill that has one
 }
+
+// Icon is a square picture inside a box.
+type Icon struct {
+	Kind IconKind
+	At   Point // from the top left of the box
+	Size int
+}
+
+// IconKind names a picture an image can draw.
+type IconKind int
+
+// The built-in icons.
+const (
+	CloudIcon IconKind = iota + 1
+	DatabaseIcon
+	DiskIcon
+	InternetIcon
+	ServerIcon
+)
 
 // Band is a strip across the whole width of a box, which sets rows of a table apart.
 type Band struct {
@@ -133,7 +155,11 @@ const (
 	Gapped         // a gap in the colour of the background takes the place of the stroke
 	Sheer          // what is below shows through the fill, and there is no stroke
 	Hollow         // a thin line in the colour of the border of a container, without a fill
+	Wash           // a light fill for background bands or overlapping series, without a stroke
 )
+
+// WashTransparency is that of a Wash fill, as a percentage. A box for text on such an area has it too.
+const WashTransparency = 80
 
 // AreaEdge is one side of an area. Centre is that of the circle on which a clockwise side runs. Such a side between two
 // equal points has no length, so a full circle needs two sides.
@@ -159,6 +185,7 @@ type Line struct {
 	From, To string // empty for an end that is at no box, which can have a marker as well
 	Layer    int
 	Points   []Point // from the border of From to the border of To
+	Cubic    bool    // in an image, four points with the inner two controlling a Bézier curve
 	Stroke   Stroke
 	Role     LineRole
 	Tail     Marker // at From
@@ -311,6 +338,7 @@ const SeriesColors = 9
 // Style sets the look of an element. The zero value takes its colours from the theme and its lines from the element.
 type Style struct {
 	Fill, Stroke, Text Color
+	Tint               bool // in images, mix the series fill with the background while keeping its outline at full strength
 
 	Weight Weight
 	Dash   Dash
@@ -412,11 +440,16 @@ const (
 	Hourglass // symbol without a text, like the ones after it
 	Bolt
 	CrossedCircle
-	Person   // stick figure, a symbol
-	Boundary // symbol of a circle joined to a wall
-	Control  // symbol of a circle with an arrow head
-	Entity   // symbol of a circle on a line
+	Person    // stick figure, a symbol
+	Boundary  // symbol of a circle joined to a wall
+	Control   // symbol of a circle with an arrow head
+	Entity    // symbol of a circle on a line
+	AreaLabel // text on an area with the same style, without a box of its own
+	C4Person  // circular head above a rounded text box
 )
+
+// C4HeadDiameter is the height reserved above a C4 person’s text box.
+const C4HeadDiameter = 24
 
 // LineRole says what a line is for, which sets its width and colour.
 type LineRole int

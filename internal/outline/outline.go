@@ -42,6 +42,8 @@ const (
 // Series holds the names of the colours that tell series of data apart, in the order of their index.
 var Series = [diagram.SeriesColors]Name{"series-1", "series-2", "series-3", "series-4", "series-5", "series-6", "series-7", "series-8", "series-9"}
 
+var tints = [diagram.SeriesColors]Name{"tint-1", "tint-2", "tint-3", "tint-4", "tint-5", "tint-6", "tint-7", "tint-8", "tint-9"}
+
 // Paint is a colour of the theme by name, a fixed colour, or nothing. With both, the fixed one is the value of the
 // name in this place.
 type Paint struct {
@@ -64,7 +66,14 @@ var seriesDefaults = [diagram.SeriesColors]diagram.Color{
 	diagram.RGB(0x7d, 0x87, 0x98),
 }
 
-func colorsOf(t diagram.Theme) Colors {
+var labelledSeries = [diagram.SeriesColors]diagram.Color{
+	diagram.RGB(0x20, 0x68, 0xc0), diagram.RGB(0xbb, 0x4d, 0x10), diagram.RGB(0x00, 0x80, 0x69), diagram.RGB(0x99, 0x67, 0x00),
+	diagram.RGB(0xb7, 0x36, 0x70), diagram.RGB(0x2b, 0x79, 0x15), diagram.RGB(0x6a, 0x4c, 0xe2), diagram.RGB(0xc5, 0x32, 0x40),
+	diagram.RGB(0x60, 0x6c, 0x80),
+}
+
+func colorsOf(s diagram.Scene, boxes placedBoxes) Colors {
+	t := s.Theme
 	colors := Colors{
 		Background:      cmp.Or(t.Background, diagram.RGB(0xff, 0xff, 0xff)),
 		NodeFill:        cmp.Or(t.NodeFill, diagram.RGB(0xf4, 0xf6, 0xfb)),
@@ -78,10 +87,44 @@ func colorsOf(t diagram.Theme) Colors {
 		TextColor:       cmp.Or(t.Text, dark),
 		MutedText:       cmp.Or(t.MutedText, diagram.RGB(0x55, 0x60, 0x75)),
 	}
+	defaults := seriesDefaults
+	for _, text := range s.Texts {
+		if text.Owner == "" || text.Style.Text != (diagram.Color{}) || ownerOf(text).line {
+			continue
+		}
+		i := boxes.around(text.Owner, Place(text.Rect))
+		if i < 0 {
+			continue
+		}
+		b := s.Boxes[i]
+		series, ok := b.Style.SeriesColor()
+		if !ok || b.Transparency != 0 || boxFill(b).Theme != Series[series] {
+			continue
+		}
+		if b.Shape == diagram.AreaLabel {
+			defaults = labelledSeries
+			break
+		}
+		if series == 0 {
+			defaults[0] = labelledSeries[0]
+		}
+	}
 	for i, name := range Series {
-		colors[name] = cmp.Or(t.Series[i], seriesDefaults[i])
+		colors[name] = cmp.Or(t.Series[i], defaults[i])
+	}
+	for _, b := range s.Boxes {
+		colors.addTint(b.Style)
+	}
+	for _, a := range s.Areas {
+		colors.addTint(a.Style)
 	}
 	return colors
+}
+
+func (c Colors) addTint(style diagram.Style) {
+	if i, ok := style.SeriesColor(); ok && style.Tint && c[tints[i]] == (diagram.Color{}) {
+		c[tints[i]] = c.over(theme(Background), Paint{Theme: Series[i], Transparency: 83}).Fixed
+	}
 }
 
 // None reports whether p paints nothing.
@@ -99,7 +142,12 @@ func (p Paint) or(c diagram.Color) Paint {
 }
 
 // fillOf returns the paint of an element that has the named colour without a style.
-func fillOf(name Name, s diagram.Style) Paint { return styled(name, s, s.Fill) }
+func fillOf(name Name, s diagram.Style) Paint {
+	if i, ok := s.SeriesColor(); ok && s.Tint {
+		return theme(tints[i]).or(s.Fill)
+	}
+	return styled(name, s, s.Fill)
+}
 
 // strokeOf is fillOf for a line.
 func strokeOf(name Name, s diagram.Style) Paint { return styled(name, s, s.Stroke) }
@@ -151,6 +199,7 @@ type Picture struct {
 // Medium describes an image to the arrangement of a diagram.
 func Medium(t *typeface.Typeface) diagram.Medium {
 	return diagram.Medium{
+		IconSize:   18,
 		MarkerSize: func(m diagram.Marker) diagram.Size { return markerSizes[m] },
 		Slants:     slants,
 		Measure: func(text string, role diagram.TextRole) diagram.Size {
@@ -164,48 +213,13 @@ func Medium(t *typeface.Typeface) diagram.Medium {
 
 // Draw gives every element of a scene its outlines, in the order in which they cover each other.
 func Draw(s diagram.Scene, t *typeface.Typeface) Picture {
-	p := Picture{Size: diagram.Size{Width: s.Size.Width + 2*Margin, Height: s.Size.Height + 2*Margin}, Colors: colorsOf(s.Theme)}
 	boxes := placeBoxes(s.Boxes)
-	grounds := slices.DeleteFunc(slices.Clone(s.Boxes), func(b diagram.Box) bool { return b.Shape != diagram.Container && !sheerCircle(b) })
+	p := Picture{Size: diagram.Size{Width: s.Size.Width + 2*Margin, Height: s.Size.Height + 2*Margin}, Colors: colorsOf(s, boxes)}
 	inside := make([][]Line, len(s.Boxes))
 	others := map[owner][]Line{}
 	covers := map[string][]Mark{}
-	inks := map[written]Paint{}
-	for _, text := range s.Texts {
-		rect, asked, holder := Place(text.Rect), written{color: theme(TextColor)}, ownerOf(text)
-		var under []Paint
-		box := -1
-		if !holder.line {
-			box = boxes.around(text.Owner, rect)
-		}
-		if box >= 0 {
-			b := boxes.placed[box]
-			fill := fillAt(b, rect)
-			under = []Paint{fill}
-			switch {
-			case b.Shape == diagram.Container || fill.None() || sheerCircle(b):
-				under = p.Colors.ground(grounds, text.Rect)
-			case b.Transparency > 0:
-				under = p.Colors.ground(append(slices.Clip(grounds), s.Boxes[box]), text.Rect)
-			}
-			if b.Shape != diagram.Container && b.Shape != diagram.Note {
-				asked.color.Fixed = s.Theme.NodeText
-			}
-		} else {
-			under = p.Colors.ground(grounds, text.Rect)
-		}
-		asked.under, asked.seen = under[0], p.Colors.over(under[0], under[len(under)-1]).Color(p.Colors)
-		switch text.Role {
-		case diagram.EdgeText, diagram.MutedText:
-			asked.color = theme(MutedText)
-		case diagram.MessageText, diagram.NumberText:
-			asked.color.Fixed = s.Theme.MessageText
-		}
-		paint, known := inks[asked]
-		if !known {
-			paint = p.Colors.ink(asked)
-			inks[asked] = paint
-		}
+	p.Colors.resolveTexts(s, boxes, func(text diagram.Text, box int, under []Paint, _ written, paint Paint) {
+		holder := ownerOf(text)
 		written := textLines(text, t, paint)
 		if box >= 0 {
 			inside[box] = append(inside[box], written...)
@@ -213,9 +227,9 @@ func Draw(s diagram.Scene, t *typeface.Typeface) Picture {
 			others[holder] = append(others[holder], written...)
 		}
 		if holder.line {
-			covers[text.Owner] = append(covers[text.Owner], cover(under, rect)...)
+			covers[text.Owner] = append(covers[text.Owner], cover(under, Place(text.Rect))...)
 		}
-	}
+	})
 	take := func(from owner) []Line {
 		found := others[from]
 		delete(others, from)
@@ -370,7 +384,7 @@ func textLines(text diagram.Text, t *typeface.Typeface, paint Paint) []Line {
 			x += (float64(r.Width) - float64(width)/64) / 2
 		}
 		written = append(written, Line{
-			Text: content, X: x, Width: width, Size: style.Size, Weight: style.Weight, Paint: paint.or(text.Style.Text),
+			Text: content, X: x, Width: width, Size: style.Size, Weight: style.Weight, Paint: paint,
 			Baseline: float64(r.Y+i*style.Line) + float64(style.Line)/2 + 0.35*float64(style.Size),
 		})
 	}
@@ -401,6 +415,8 @@ func areaMark(a diagram.Area) Mark {
 		mark.Stroke = theme(Background)
 	case diagram.Sheer:
 		mark.Fill.Transparency = 60
+	case diagram.Wash:
+		mark.Fill.Transparency = diagram.WashTransparency
 	case diagram.Hollow:
 		mark.Fill, mark.Stroke, mark.Width = Paint{}, strokeOf(ContainerStroke, a.Style), 1
 	}
@@ -416,6 +432,9 @@ func boxMarks(b diagram.Box) []Mark {
 				m.Path, m.Rect = rectangle(edges(*m.Rect)), nil
 			}
 		}
+	}
+	if b.Icon != nil {
+		marks = append(marks, iconMarks(b)...)
 	}
 	return marks
 }
@@ -450,6 +469,8 @@ func shapeMarks(b diagram.Box) []Mark {
 	fill, stroke := boxFill(b), strokeOf(NodeStroke, b.Style)
 	shape := func(p Path) []Mark { return []Mark{{Path: p, Fill: fill, Stroke: stroke, Width: lineWidth}} }
 	switch b.Shape {
+	case diagram.AreaLabel:
+		return nil
 	case diagram.Rounded:
 		return shape(roundedRect(r, min(8, h/2, w/2)))
 	case diagram.Stadium:
@@ -565,6 +586,19 @@ func cylinder(r diagram.Rect, fill, stroke Paint) []Mark {
 // slants reports whether the outline of a shape leaves its rectangle at p, a point on that rectangle.
 func slants(s diagram.Shape, size diagram.Size, p diagram.Point) bool {
 	b := diagram.Box{Shape: s, Rect: diagram.Rect{Width: size.Width, Height: size.Height}}
+	if s == diagram.C4Person {
+		card, head, corner := personParts(b.Rect)
+		switch p.Y {
+		case 0:
+			return 2*p.X != size.Width
+		case size.Height:
+			return float64(min(p.X, size.Width-p.X)) < corner
+		}
+		if float64(size.Width) == 2*head && float64(p.Y) == head {
+			return false
+		}
+		return float64(min(p.Y-card.Y, size.Height-p.Y)) < corner
+	}
 	return reach(b, Point{float64(p.X), float64(p.Y)}) != 0
 }
 
@@ -675,7 +709,12 @@ func lineMarks(l diagram.Line, boxes placedBoxes) []Mark {
 	points[0] = points[0].along(atTail, -cutTail)
 	points[last] = points[last].along(atHead, -cutHead)
 
-	m := Mark{Path: rounded(points, 6), Stroke: stroke, Width: width}
+	m := Mark{Stroke: stroke, Width: width}
+	if l.Cubic {
+		m.Path = Path{{MoveTo, points[:1]}, {CurveTo, points[1:]}}
+	} else {
+		m.Path = rounded(points, 6)
+	}
 	switch l.Stroke {
 	case diagram.Dotted:
 		m.Dash = dashes[diagram.ShortDash]

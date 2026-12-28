@@ -33,6 +33,7 @@ const (
 
 // boxText is the content of a box after wrapping, relative to the corner of the box.
 type boxText struct {
+	icon     *diagram.Icon
 	texts    []diagram.Text
 	dividers []int // heights
 	bands    []diagram.Band
@@ -190,6 +191,12 @@ func (a *arranger) problem() (*graph.Problem, [][]diagram.Text) {
 			l.Labels = append(l.Labels, graph.Tag{Size: a.measure(wrapped, diagram.EdgeText), At: t.At})
 			texts[i] = append(texts[i], diagram.Text{Owner: e.ID, Lines: wrapped, Role: diagram.EdgeText, Style: e.Style})
 		}
+		if !e.Hidden && a.f.Boxes[l.From].Shape == diagram.Diamond {
+			if p.Branches == nil {
+				p.Branches = make(map[graph.ItemIndex][]graph.ItemIndex)
+			}
+			p.Branches[l.From] = append(p.Branches[l.From], l.To)
+		}
 		p.Links = append(p.Links, l)
 	}
 	return p, texts
@@ -314,10 +321,32 @@ func (a *arranger) content(b Box) boxText {
 	if b.Kind == graph.Leaf && !lettering.InCells(a.m) && last == 0 {
 		t.grow(b, graph.Size{Width: inner, Height: y - 2*pad.Height}, pad, a.m.Gap.Height)
 	}
+	t.addIcon(b, a.m.IconSize, pad)
 	return t
 }
 
-// grow makes room for the shape around a box with one section. In a table without rows, that section is the header.
+func (t *boxText) addIcon(b Box, size int, pad graph.Size) {
+	if b.Icon == 0 {
+		return
+	}
+	icon := &diagram.Icon{Kind: b.Icon, Size: size}
+	if b.Kind == graph.Container {
+		width, height := size+size/3, max(size, t.size.Height)
+		t.shift(width, (height-t.size.Height)/2)
+		icon.At.Y = (height - size) / 2
+		t.size.Width += width
+		t.size.Height = height
+	} else {
+		width, height := max(t.size.Width, size+2*pad.Width), size+size/6
+		t.shift((width-t.size.Width)/2, height)
+		icon.At = diagram.Point{X: (width - size) / 2, Y: pad.Height}
+		t.size.Width = width
+		t.size.Height += height
+	}
+	t.icon = icon
+}
+
+// grow makes room for the shape around a box with one section. In a box with a header and no rows, that section is the header.
 func (t *boxText) grow(b Box, text, pad graph.Size, gap int) {
 	if b.Shape == diagram.Person {
 		t.addSymbol(text, pad, gap)
@@ -326,7 +355,7 @@ func (t *boxText) grow(b Box, text, pad graph.Size, gap int) {
 	grown, nudge := RoomFor(b.Shape, text, pad)
 	t.shift((grown.Width-t.size.Width)/2+nudge.X, (grown.Height-t.size.Height)/2+nudge.Y)
 	t.size = grown
-	if b.Look == Table {
+	if b.Look == Table || b.Look == Header {
 		t.bands = append(t.bands, diagram.Band{Kind: diagram.HeaderBand, Height: grown.Height})
 	}
 }
@@ -401,7 +430,7 @@ func (t *boxText) divide(look Look, y, pad int, inCells bool) int {
 	if inCells {
 		line, next = y, y+1
 	}
-	if look == Table {
+	if look == Table || look == Header {
 		t.bands = append(t.bands, diagram.Band{Kind: diagram.HeaderBand, Height: next})
 	} else {
 		t.dividers = append(t.dividers, line)
@@ -421,6 +450,10 @@ func (t *boxText) rules() []int {
 }
 
 func (t *boxText) shift(dx, dy int) {
+	if t.icon != nil {
+		t.icon.At.X += dx
+		t.icon.At.Y += dy
+	}
 	for i := range t.texts {
 		t.texts[i].Rect.X += dx
 		t.texts[i].Rect.Y += dy
@@ -434,6 +467,7 @@ func (t *boxText) shift(dx, dy int) {
 type insets struct{ left, top, right, bottom int }
 
 var shapeInsets = map[diagram.Shape]insets{
+	diagram.C4Person:           {top: diagram.C4HeadDiameter},
 	diagram.Asymmetric:         {left: 10},
 	diagram.Document:           {bottom: 10},
 	diagram.Documents:          {top: 10, right: 10, bottom: 10},
@@ -550,15 +584,15 @@ func (a *arranger) scene(p *graph.Problem, d layout.Drawing, edgeTexts [][]diagr
 		}
 		r := diagram.Rect(d.Rects[i])
 		content := a.boxes[i]
-		s.Boxes = append(s.Boxes, diagram.Box{
-			ID: b.ID, Parent: p.HolderID(graph.ItemIndex(i)), Layer: layerOf(b.Shape), Rect: r, Shape: b.Shape, Style: b.Style,
-			Bands: stretched(content, r.Height),
-		})
 		dx, dy := (r.Width-content.size.Width)/2, (r.Height-content.size.Height)/2
 		if b.Kind == graph.Container {
 			dx, dy = 2*grid.X, grid.Y
 		}
 		content.shift(dx, dy)
+		s.Boxes = append(s.Boxes, diagram.Box{
+			ID: b.ID, Parent: p.HolderID(graph.ItemIndex(i)), Layer: layerOf(b.Shape), Rect: r, Shape: b.Shape, Style: b.Style,
+			Bands: stretched(content, r.Height), Icon: content.icon,
+		})
 		for _, part := range content.parts {
 			part.X, part.Y = r.X+dx+part.X, r.Y+dy+part.Y
 			parts[b.ID] = append(parts[b.ID], part)

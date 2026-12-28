@@ -87,7 +87,9 @@ func (w *writer) element(e outline.Element) {
 		if m.Rect != nil {
 			w.printf(`<rect x="%d" y="%d" width="%d" height="%d"`, m.Rect.X, m.Rect.Y, m.Rect.Width, m.Rect.Height)
 		} else {
-			w.printf(`<path d="%s"`, pathData(m.Path))
+			_, _ = w.WriteString(`<path d="`)
+			w.path(m.Path)
+			_ = w.WriteByte('"')
 		}
 		w.printf(` fill="%s"`, w.paint(m.Fill))
 		if m.Fill.Transparency > 0 {
@@ -124,30 +126,39 @@ func (w *writer) paint(p outline.Paint) string {
 		return "none"
 	}
 	r, g, b, _ := p.Color(w.colors).RGB()
-	color := fmt.Sprintf("#%02x%02x%02x", r, g, b)
+	const digits = "0123456789abcdef"
+	color := string([]byte{'#', digits[r>>4], digits[r&15], digits[g>>4], digits[g&15], digits[b>>4], digits[b&15]})
 	if p.Theme != "" {
 		return "var(--lines-" + string(p.Theme) + ", " + color + ")"
 	}
 	return color
 }
 
-func pathData(p outline.Path) string {
-	var b strings.Builder
+func (w *writer) path(p outline.Path) {
+	var buf [32]byte
 	for _, s := range p {
-		b.WriteByte(byte(s.Verb))
+		_ = w.WriteByte(byte(s.Verb))
 		for i, q := range s.Points {
 			if i > 0 {
-				b.WriteByte(' ')
+				_ = w.WriteByte(' ')
 			}
-			b.WriteString(number(q.X) + " " + number(q.Y))
+			_, _ = w.Write(appendNumber(buf[:0], q.X))
+			_ = w.WriteByte(' ')
+			_, _ = w.Write(appendNumber(buf[:0], q.Y))
 		}
 	}
-	return b.String()
+}
+
+func appendNumber(dst []byte, v float64) []byte {
+	if n := int64(v); float64(n) == v {
+		return strconv.AppendInt(dst, n, 10)
+	}
+	return bytes.TrimSuffix(bytes.TrimRight(strconv.AppendFloat(dst, v, 'f', 2, 64), "0"), []byte("."))
 }
 
 func number(v float64) string {
-	s := strconv.FormatFloat(v, 'f', 2, 64)
-	return strings.TrimSuffix(strings.TrimRight(s, "0"), ".")
+	var buf [32]byte
+	return string(appendNumber(buf[:0], v))
 }
 
 // quoted returns names as a list of CSS strings, separated by commas.

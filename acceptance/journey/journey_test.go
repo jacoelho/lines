@@ -1,6 +1,7 @@
 package journey_test
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -13,6 +14,7 @@ import (
 	"github.com/jacoelho/lines/internal/outline"
 	"github.com/jacoelho/lines/internal/typeface"
 	"github.com/jacoelho/lines/mermaid"
+	"github.com/jacoelho/lines/render/png"
 	"github.com/jacoelho/lines/render/svg"
 	"github.com/jacoelho/lines/render/terminal"
 )
@@ -227,26 +229,114 @@ func TestABetterScoreStandsHigher(t *testing.T) {
 func TestDotsTellWhoTakesPart(t *testing.T) {
 	s := image(t, visit(), 0)
 	nodes := s.Nodes()
-	var got []string
-	for _, b := range s.Boxes {
-		if b.Shape != diagram.StartDot {
+	names := map[int]string{}
+	for _, label := range s.Texts {
+		if label.Role != diagram.MemberText {
 			continue
 		}
-		x, y := b.Rect.X+b.Rect.Width/2, b.Rect.Y+b.Rect.Height/2
-		for _, text := range s.Texts {
-			if text.Role != diagram.MemberText || y < text.Rect.Y || y > text.Rect.Y+text.Rect.Height {
+		if r := nodes["score-2-1"]; label.Rect.Y < r.Y+r.Height {
+			t.Errorf("legend label %q is above the lowest score", label.Lines)
+		}
+		nearest, series := -1, 0
+		for _, b := range s.Boxes {
+			y := b.Rect.Y + b.Rect.Height/2
+			if b.Shape == diagram.StartDot && y >= label.Rect.Y && y < label.Rect.Y+label.Rect.Height &&
+				b.Rect.X+b.Rect.Width <= label.Rect.X && b.Rect.X > nearest {
+				nearest, series = b.Rect.X, b.Style.Series
+			}
+		}
+		if series == 0 || names[series] != "" {
+			t.Fatalf("missing or repeated legend colour for %q", label.Lines)
+		}
+		names[series] = label.Lines[0]
+	}
+	var got []string
+	for _, at := range []string{"1-1", "1-2", "2-1", "2-2"} {
+		r := nodes["task-"+at]
+		start, end := r.X+r.Width, r.X
+		for _, b := range s.Boxes {
+			if b.Shape != diagram.StartDot || !holds(r, b.Rect) {
 				continue
 			}
-			for _, at := range []string{"1-1", "1-2", "2-1", "2-2"} {
-				if r := nodes["task-"+at]; x > r.X && x < r.X+r.Width {
-					got = append(got, at+" "+text.Lines[0])
+			for _, label := range s.Texts {
+				if label.Owner == "task-"+at && label.Rect.Y+label.Rect.Height > b.Rect.Y {
+					t.Errorf("dot is not below %q", label.Lines)
 				}
 			}
+			got = append(got, at+" "+names[b.Style.Series])
+			start, end = min(start, b.Rect.X), max(end, b.Rect.X+b.Rect.Width)
+		}
+		if centre := start + end - 2*r.X - r.Width; centre < -1 || centre > 1 {
+			t.Errorf("dots in task %s are off centre", at)
 		}
 	}
 	want := []string{"1-1 Reader", "1-2 Librarian", "1-2 Reader", "2-2 Volunteer"}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got the dots %q, want %q", got, want)
+	}
+}
+
+func TestManyActorsFitInOneTask(t *testing.T) {
+	d := read(t, "journey\n  Go: 3: A, B, C, D, E, F, G, H, I, J\n")
+	s := image(t, d, 80)
+	inside(t, s)
+	card := s.Nodes()["task-1-1"]
+	dots, keys := 0, 0
+	for _, b := range s.Boxes {
+		if b.Shape == diagram.StartDot {
+			if holds(card, b.Rect) {
+				dots++
+			} else if b.Rect.Y >= card.Y+card.Height {
+				keys++
+			}
+		}
+	}
+	if dots != 8 || keys != 8 {
+		t.Errorf("got %d task and %d legend dots, want eight of each", dots, keys)
+	}
+	var numbers, legend []string
+	for _, label := range s.Texts {
+		if label.Role == diagram.MemberText {
+			if holds(card, label.Rect) {
+				numbers = append(numbers, label.Lines...)
+			} else {
+				legend = append(legend, label.Lines...)
+			}
+		}
+	}
+	if strings.Join(numbers, " ") != "9 10" || strings.Join(legend, " ") != "A B C D E F G H 9 I 10 J" {
+		t.Errorf("cannot distinguish actors beyond the palette in task %q and legend %q", numbers, legend)
+	}
+}
+
+func TestActorNumbersContrastWithCardAndLegend(t *testing.T) {
+	d := read(t, "journey\n  Go: 3: A, B, C, D, E, F, G, H, I, J\n")
+	s := image(t, d, 80)
+	white := diagram.RGB(255, 255, 255)
+	s.Theme.Background = diagram.RGB(114, 114, 114)
+	s.Theme.Series[0] = white
+	face, err := typeface.Load(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pic := outline.Draw(s, face)
+	card := outline.Place(s.Nodes()["task-1-1"])
+	count := 0
+	for _, element := range pic.Elements {
+		for _, line := range element.Texts {
+			if line.Text != "9" && line.Text != "10" {
+				continue
+			}
+			count++
+			inCard := line.Baseline < float64(card.Y+card.Height)
+			ink := line.Paint.Color(pic.Colors)
+			if (ink == white) == inCard {
+				t.Errorf("actor %s in card %t, got ink %v", line.Text, inCard, ink)
+			}
+		}
+	}
+	if count != 4 {
+		t.Errorf("got %d actor numbers, want four", count)
 	}
 }
 
@@ -279,6 +369,9 @@ func TestEverythingStaysInsideAndApart(t *testing.T) {
 				inside(t, s)
 				for i, b := range s.Boxes {
 					for _, o := range s.Boxes[i+1:] {
+						if strings.HasPrefix(b.ID, "task-") && o.Shape == diagram.StartDot && holds(b.Rect, o.Rect) {
+							continue
+						}
 						if cover(b.Rect, o.Rect) {
 							t.Errorf("%q at %v covers %q at %v", b.ID, b.Rect, o.ID, o.Rect)
 						}
@@ -359,5 +452,60 @@ func TestTaskOutsideEverySectionStandsApart(t *testing.T) {
 	}}, 0)
 	if !strings.Contains(drawn, "\n\nLoose") {
 		t.Errorf("the task does not start a part of its own:\n%s", drawn)
+	}
+}
+
+func TestScoresStayConnectedAcrossSections(t *testing.T) {
+	s := image(t, visit(), 0)
+	boxes := s.Nodes()
+	centre := func(id string) diagram.Point {
+		b := boxes[id]
+		return diagram.Point{X: b.X + b.Width/2, Y: b.Y + b.Height/2}
+	}
+	scores := []string{"score-1-1", "score-1-2", "score-2-1", "score-2-2"}
+	for i, id := range scores[1:] {
+		a, b := centre(scores[i]), centre(id)
+		connected := false
+		for _, l := range s.Lines {
+			if l.Stroke == diagram.Solid && l.Points[0] == a && l.Points[len(l.Points)-1] == b {
+				connected = true
+			}
+		}
+		if !connected {
+			t.Errorf("no trend line from %s to %s", scores[i], id)
+		}
+	}
+}
+
+func TestFacesShowHowTheTaskFelt(t *testing.T) {
+	d := read(t, "journey\n  Wait: 2\n  Walk: 3\n  Coffee: 5\n")
+	page, err := png.Draw(t.Context(), d, png.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, bend := range map[string]int{"score-1-1": -1, "score-1-2": 0, "score-1-3": 1} {
+		r := page.Nodes[id]
+		middle := (r.Min.X + r.Max.X) / 2
+		equator := (r.Min.Y + r.Max.Y) / 2
+		ink := func(x, y int) bool { return page.Image.RGBAAt(x, y).R < 150 }
+		for _, x := range []int{middle - r.Dx()/6, middle + r.Dx()/6} {
+			if !ink(x, equator-r.Dy()/8) {
+				t.Errorf("%s has no eye at x=%d", id, x)
+			}
+		}
+		mouth := func(x int) int {
+			for y := equator; y < r.Max.Y-r.Dy()/10; y++ {
+				if ink(x, y) {
+					return y
+				}
+			}
+			t.Fatalf("%s has no mouth at x=%d", id, x)
+			return 0
+		}
+		for _, x := range []int{middle - r.Dx()/6, middle + r.Dx()/6} {
+			if got := cmp.Compare(mouth(middle), mouth(x)); got != bend {
+				t.Errorf("%s mouth bends %d, want %d", id, got, bend)
+			}
+		}
 	}
 }

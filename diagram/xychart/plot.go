@@ -158,8 +158,8 @@ func (c *drawing) widen() {
 
 // ticks returns the round numbers of an axis that is that long, as many as have room beside each other. Those of a count
 // are whole.
-func (c *drawing) ticks(r Range, length int, side side, count bool) []tick {
-	for parts := mostTicks; ; parts-- {
+func (c *drawing) ticks(r Range, length int, side side, count bool, parts int) []tick {
+	for ; ; parts-- {
 		between := stepOf(r, parts)
 		if count && between.exponent < 0 {
 			between = step{digit: 1}
@@ -167,9 +167,14 @@ func (c *drawing) ticks(r Range, length int, side side, count bool) []tick {
 		ticks := r.ticks(between)
 		taken := 0
 		for _, t := range ticks {
-			taken = max(taken, c.m.Measure(t.text, diagram.MutedText).Width+3*betweenTexts)
+			size := c.m.Measure(t.text, diagram.MutedText)
+			if side == left {
+				taken = max(taken, size.Height+betweenTexts)
+			} else {
+				taken = max(taken, size.Width+3*betweenTexts)
+			}
 		}
-		if parts == 1 || side == left || taken*len(ticks) <= length {
+		if parts == 1 || taken*len(ticks) <= length {
 			return ticks
 		}
 	}
@@ -203,7 +208,12 @@ func (c *drawing) mark(at diagram.Point, side side, lines []string, role diagram
 func (c *drawing) grid() {
 	_, side := c.sides()
 	along, alongEnd, _ := c.outside()
-	for _, t := range c.ticks(c.scale, c.height, side, false) {
+	parts := usualSteps
+	span := c.scale.To - c.scale.From
+	if c.barPlots() > 0 && span > usualSteps && span <= 10 && math.Trunc(span) == span && math.Trunc(c.scale.From) == c.scale.From {
+		parts = int(span)
+	}
+	for _, t := range c.ticks(c.scale, c.height, side, false, parts) {
 		height := c.scale.at(t.value, c.height)
 		c.across(height, gridLayer, diagram.GuideLine)
 		at := c.point(along, height)
@@ -583,7 +593,7 @@ func (c *drawing) places() {
 		c.mark(at(first), side, []string{"1"}, diagram.MutedText)
 		return
 	}
-	for _, t := range c.ticks(r, length, side, c.d.X.Range == (Range{})) {
+	for _, t := range c.ticks(r, length, side, c.d.X.Range == (Range{}), usualSteps) {
 		c.mark(at(first+r.at(t.value, length)), side, []string{t.text}, diagram.MutedText)
 	}
 }

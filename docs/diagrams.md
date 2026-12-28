@@ -38,7 +38,7 @@ Subgraphs group entities, and a relation can be written in words, such as `one o
 
 ![The parts of the time that a release takes](images/pie.png)
 
-A terminal has no circle, so it shows a bar for each part.
+Percentages sit inside a slice when all four corners of the label fit with clearance. The default palette keeps all in-slice percentages white. Custom colours can change the text colour for contrast. The legend retains small values. A terminal has no circle, so it shows a bar for each part.
 
 Settings: `pie.highlightSlice`.
 
@@ -46,7 +46,7 @@ Settings: `pie.highlightSlice`.
 
 ![The orders and the target of each month of half a year](images/xychart.png)
 
-A terminal shows a table, with a bar and the exact number for each value.
+Small integral bar scales show unit ticks when they fit. A terminal shows a table, with a bar and the exact number for each value.
 
 Settings: `xyChart.showDataLabel` and `xyChart.chartOrientation`.
 
@@ -54,7 +54,7 @@ Settings: `xyChart.showDataLabel` and `xyChart.chartOrientation`.
 
 ![The revenue of a company, split into costs and profit](images/sankey.png)
 
-A terminal shows a table of the nodes, with the flows out of each one below it.
+Short flows trade height for extra space between columns. A terminal shows a table of the nodes, with the flows out of each one below it.
 
 Settings: `sankey.showValues`, `sankey.prefix`, `sankey.suffix` and `sankey.nodeColors`.
 
@@ -62,13 +62,13 @@ Settings: `sankey.showValues`, `sankey.prefix`, `sankey.suffix` and `sankey.node
 
 ![How writing spread, from clay to screens, in three sections](images/timeline.png)
 
-A timeline that is too wide to the right runs downwards when that fits.
+Coloured dots connect periods to the axis. A timeline that is too wide to the right runs downwards when that fits.
 
 ## User journey
 
 ![A first visit to a library, with a score and the people of each task](images/journey.png)
 
-A terminal shows a table, with a bar for the score of each task.
+Faces show scores along the line in task order. The axis gives exact scores and dots in each task card match the participant legend below the chart. With more than nine participants, numbers distinguish the ninth and later participants. A terminal shows a table, with a bar for the score of each task.
 
 ## Kanban
 
@@ -100,7 +100,7 @@ Each frame has a column of its own, so a long model is wide. A terminal shows no
 
 ![The tasks of a website launch over March, with weekends in grey](images/gantt.png)
 
-Colours show the state of a task: planned, active, critical or done, and the words stand beside its name. No line shows today, because the same text must always give the same drawing. A Go program sets `Now` to draw it. `click` is refused.
+Labels sit inside bars when they fit and beside or above shorter tasks. Colour and text indicate task state. No line shows today, because the same text must always give the same drawing. A Go program sets `Now` to draw it. `click` is refused.
 
 Settings: `gantt.displayMode`, `gantt.topAxis`, `gantt.axisFormat`, `gantt.tickInterval` and `gantt.weekday`.
 
@@ -120,7 +120,7 @@ A terminal shows a table under each axis, with a bar and the number for each cur
 
 ![The budget of a town as rectangles inside each other](images/treemap.png)
 
-The areas of two tiles are comparable within one section only, because the headings of sections take room. A tile without room for its label gets a number, and a list below names it. A terminal shows the tree as a table with bars.
+The areas of two tiles are comparable within one section only, because the headings of sections take room. Tile labels use the largest available type that fits. A tile without room for its label gets a number, and a list below names it. A terminal shows the tree as a table with bars.
 
 Settings: `treemap.showValues` and `treemap.valueFormat`.
 
@@ -134,7 +134,7 @@ A diagram has at most eight sets. The areas follow the sizes in the text as well
 
 ![The plan of a community garden, with four branches](images/mindmap.png)
 
-Icons and classes are read and not drawn.
+In images, curved branches have the colour of their topic. A topic without a specified shape uses a rounded box if it has children and plain text otherwise. In Go, this default is `mindmap.Auto`. Use `mindmap.Plain` for text alone. Icons and classes are read and not drawn.
 
 Settings: `mindmap.colorBy`.
 
@@ -146,7 +146,7 @@ Settings: `mindmap.colorBy`.
 
 ![The questions of a support team in five domains](images/cynefin.png)
 
-The domain in the middle shows all its items.
+The four outer domains meet around Confusion. Its centre expands for items and transitions.
 
 Settings: `cynefin.showDomainDescriptions`.
 
@@ -180,7 +180,7 @@ A box shows the kind and the name of a requirement or an element, and only the f
 
 ![Two flows of an agent that answers mail, with a shape for each role](images/agentflow.png)
 
-The role of a node chooses its shape, and a flow is a container. A flow with `view: collapsed` is one box with the number of its steps. Metadata that describes how an agent runs, such as `model`, `instruction` or `connectorRef`, is read and not drawn. A terminal shows a sign before the text where cells cannot draw the shape.
+The role of a node chooses its shape and default colour. A flow is a container. A flow with `view: collapsed` is one box with the number of its steps. Metadata that describes how an agent runs, such as `model`, `instruction` or `connectorRef`, is read and not drawn. A terminal shows a sign before the text where cells cannot draw the shape.
 
 ## Use case
 
@@ -192,13 +192,13 @@ The diagram runs from left to right unless `direction` says otherwise. Every act
 
 ![The services of a web shop, with a queue that feeds three workers](images/architecture.png)
 
-The sides in the edges decide where services stand: `a:R -- L:b` puts `b` to the right of `a`. `align row` and `align column` keep services on one line. An icon is shown as a small word under the label. Services that lines join keep their places, so a drawing can stay wider than the width limit.
+The sides in the edges decide where services stand: `a:R -- L:b` puts `b` to the right of `a`. `align row` and `align column` keep services on one line. SVG and PNG draw built-in icons for `cloud`, `database`, `disk`, `internet` and `server`. Other icons and all icons in a terminal appear as words unless the label already includes the word. Services that lines join keep their places, so a drawing can stay wider than the width limit.
 
 ## Swimlane
 
 ![The steps of a process in parallel lanes, with arrows from lane to lane](images/swimlane.png)
 
-The syntax is that of a flowchart, and each subgraph at the top level is a lane. All lanes are equally long, and a node in no lane stands behind the last one. An edge that ends at a lane is refused.
+The syntax is that of a flowchart, and each subgraph at the top level is a lane. Horizontal lanes share a left column of upright headings in images. All lanes are equally long, and a node in no lane stands behind the last one. An independent input stands one step before its first use. An edge that ends at a lane is refused.
 
 ## Block
 
@@ -210,7 +210,7 @@ The text chooses the columns, so a wide table can stay wider than the width limi
 
 ![The containers of a shop, with a customer and a payment service outside it](images/c4.png)
 
-Elements stand in rows of four, with boundaries below them, two in a row. `UpdateLayoutConfig` changes both numbers. Only `C4Dynamic` numbers its relations. A narrow output gets shorter rows. A terminal marks a database with ⌭ and a queue with ⊃.
+In images, people have a circular head above a rounded card with a blue tint by default and external elements have dashed borders. Elements stand in rows of four, with boundaries below them, two in a row. `UpdateLayoutConfig` changes both numbers. Only `C4Dynamic` numbers its relations. A narrow output gets shorter rows. A terminal marks a database with ⌭ and a queue with ⊃.
 
 Settings: `c4.c4ShapeInRow` and `c4.c4BoundaryInRow`.
 
