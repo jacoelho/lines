@@ -13,7 +13,7 @@ var (
 	accessibleBlock       = regexp.MustCompile(`^accDescr\s*\{\s*`)
 )
 
-// titledLines returns the statements other than titles. The title of the document is complete only after the last one.
+// titledLines stores each title in the document, so d.title is final only after the loop ends.
 func (d *document) titledLines(first *cursor, literal *regexp.Regexp) iter.Seq2[*cursor, error] {
 	return func(yield func(*cursor, error) bool) {
 		title := d.title
