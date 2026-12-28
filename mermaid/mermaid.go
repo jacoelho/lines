@@ -112,6 +112,10 @@ var grammars = map[string]grammar{
 	"cynefin:":        cynefinGrammar,
 	"cynefin-beta":    cynefinGrammar,
 	"cynefin-beta:":   cynefinGrammar,
+	"gitGraph":        gitGraphGrammar,
+	"gitGraph:":       gitGraphGrammar,
+	"wardley":         wardleyGrammar,
+	"wardley-beta":    wardleyGrammar,
 }
 
 // Parse reads one diagram and its theme. The dynamic type of the diagram is the Diagram of a package below diagram, such
