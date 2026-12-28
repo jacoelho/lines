@@ -54,14 +54,13 @@ func newNest[T any](doc document, takeID func(*cursor) string, adding string) ne
 func (n *nest[T]) find(id string) boxIndex {
 	i, known := n.byID[id]
 	if !known {
-		i = n.add(id)
+		i = n.addUnregistered(id)
 		n.byID[id] = i
 	}
 	return i
 }
 
-// add appends a box without making its ID known to find.
-func (n *nest[T]) add(id string) boxIndex {
+func (n *nest[T]) addUnregistered(id string) boxIndex {
 	n.boxes = append(n.boxes, box[T]{id: id, parent: topLevel})
 	return boxIndex(len(n.boxes) - 1)
 }

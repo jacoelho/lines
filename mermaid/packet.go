@@ -49,7 +49,7 @@ func bitsPerRow(s setting) (bits int, found bool) {
 }
 
 func readPacket(doc document) (diagram.Diagram, error) {
-	d := packet.Diagram{Order: packetOrder.of(doc.settings), Numbers: packetNumbers.of(doc.settings)}
+	d := packet.Diagram{Order: packetOrder.lastOf(doc.settings), Numbers: packetNumbers.lastOf(doc.settings)}
 	for _, s := range doc.settings {
 		if bits, found := bitsPerRow(s); found {
 			d.BitsPerRow = bits

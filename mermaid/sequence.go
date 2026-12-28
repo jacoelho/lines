@@ -68,7 +68,7 @@ var sequenceGrammar = grammar{read: readSequence, section: "sequence", accepts: 
 
 func readSequence(doc document) (diagram.Diagram, error) {
 	r := sequenceReader{doc: doc, active: map[string]activations{}, ended: map[string]bool{}, diagram: sequence.Diagram{
-		Title: doc.title, Rows: participantRows.of(doc.settings), Numbering: shownNumbers.of(doc.settings),
+		Title: doc.title, Rows: participantRows.lastOf(doc.settings), Numbering: shownNumbers.lastOf(doc.settings),
 	}}
 	r.numbers = numbers{next: 1, step: 1, shown: r.diagram.Numbering == sequence.Numbered}
 	if err := doc.afterKind.expectEnd(); err != nil {

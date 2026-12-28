@@ -89,8 +89,8 @@ type ganttReader struct {
 
 func readGantt(doc document) (diagram.Diagram, error) {
 	r := ganttReader{doc: doc, dateFormat: passage{text: "YYYY-MM-DD"}, weekend: time.Saturday, byID: map[string]int{}}
-	r.chart.Compact = compactChart.of(doc.settings) || compactGantt.of(doc.settings)
-	r.chart.Axis.Top = ganttTopAxis.of(doc.settings)
+	r.chart.Compact = compactChart.lastOf(doc.settings) || compactGantt.lastOf(doc.settings)
+	r.chart.Axis.Top = ganttTopAxis.lastOf(doc.settings)
 	for _, s := range doc.settings {
 		name, scoped := strings.CutPrefix(s.name(), ganttSection)
 		if !scoped || !slices.Contains(ganttSettings, name) {

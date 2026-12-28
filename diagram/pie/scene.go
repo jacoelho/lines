@@ -12,20 +12,19 @@ import (
 )
 
 const (
-	radius     = 140
-	shift      = 12 // of a highlighted slice, away from the centre
-	swatch     = 12
-	leastNamed = 0.01  // of the turn: beside a thinner slice one could not see which text is for it
-	thinnest   = 0.007 // of the turn: a gap at both sides would hide most of a thinner slice
+	radius         = 140
+	highlightShift = 12
+	swatch         = 12
+	leastNamed     = 0.01  // of the turn: beside a thinner slice one could not see which text is for it
+	thinnest       = 0.007 // of the turn: a gap at both sides would hide most of a thinner slice
 )
 
-// circle has the slices with their shares around them, and the table to the right.
 func (d Diagram) circle(m diagram.Medium, total float64) diagram.Scene {
 	var s diagram.Scene
 	var labels []outsideLabel
 	outside := radius + m.Padding.Height/2
 	if slices.ContainsFunc(d.Slices, func(s Slice) bool { return s.Emphasis == Highlighted }) {
-		outside += shift
+		outside += highlightShift
 	}
 	before := 0.0
 	for i, slice := range d.Slices {
@@ -38,7 +37,7 @@ func (d Diagram) circle(m diagram.Medium, total float64) diagram.Scene {
 		}
 		at := diagram.Point{}
 		if slice.Emphasis == Highlighted {
-			at = around(at, middle, shift)
+			at = around(at, middle, highlightShift)
 		}
 		if share >= leastNamed {
 			label := d.outsideLabel(i, total, m)
@@ -63,7 +62,7 @@ func (d Diagram) circle(m diagram.Medium, total float64) diagram.Scene {
 		area.Edges = append(area.Edges, diagram.AreaEdge{To: end, Bend: diagram.Clockwise, Centre: at})
 		s.Areas = append(s.Areas, area)
 	}
-	across, down := radius+shift, radius+shift
+	across, down := radius+highlightShift, radius+highlightShift
 	for _, label := range d.apart(labels) {
 		s.Texts = append(s.Texts, label.Text)
 		across = max(across, -label.Rect.X, label.Rect.X+label.Rect.Width)

@@ -148,7 +148,6 @@ func TestInvalidPieIsRefused(t *testing.T) {
 	}
 }
 
-// 386, 85 and 15 of 486 are 79.4%, 17.5% and 3.1%.
 func TestSharesAreInEveryDrawing(t *testing.T) {
 	image, err := svg.Render(t.Context(), read(t, pets), svg.Options{})
 	if err != nil {
@@ -188,7 +187,6 @@ func TestBarsAreAsLongAsTheShares(t *testing.T) {
 	}
 }
 
-// The slice of a quarter covers the upper right quarter of the circle, and the other one the rest.
 func TestSlicesStartAtTheTopAndGoClockwise(t *testing.T) {
 	blue, orange := diagram.RGB(0, 0, 255), diagram.RGB(255, 128, 0)
 	d := pie.Diagram{Slices: []pie.Slice{{Label: "A", Value: 25}, {Label: "B", Value: 75}}}
@@ -267,7 +265,6 @@ func TestSliceWithoutAValueHasNoMark(t *testing.T) {
 	}
 }
 
-// The large slice leaves half of the circle to 31 small ones, and their names do not all fit around it.
 func TestLabelsAroundTheCircleStopAtOneSize(t *testing.T) {
 	d := pie.Diagram{}
 	values := []float64{2000}
@@ -344,7 +341,6 @@ func TestEverySliceIsInsideTheDrawing(t *testing.T) {
 	}
 }
 
-// A label beside a slice names it only when it stands apart from the other labels.
 func TestLabelsAroundTheCircleStandApart(t *testing.T) {
 	d := pie.Diagram{Slices: []pie.Slice{{Label: "Large", Value: 900}}}
 	for i := range 11 {
@@ -375,7 +371,6 @@ func TestLabelsAroundTheCircleStandApart(t *testing.T) {
 	}
 }
 
-// The names and shares stand on the background, whatever the colours of the slices are.
 func TestTextsHaveTheColoursForTheBackground(t *testing.T) {
 	ink, muted := diagram.RGB(0xee, 0xee, 0xee), diagram.RGB(0xaa, 0xaa, 0xaa)
 	theme := diagram.Theme{Background: diagram.RGB(0, 0, 0), Text: ink, MutedText: muted}
@@ -430,7 +425,6 @@ func TestLabelsAroundTheCircleDoNotTouchIt(t *testing.T) {
 	}
 }
 
-// Each letter is 8 units wide and each line 20 units high.
 var units = diagram.Medium{
 	Measure: func(text string, _ diagram.TextRole) diagram.Size {
 		return diagram.Size{Width: 8 * len(text), Height: 20}

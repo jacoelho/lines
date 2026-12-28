@@ -89,7 +89,7 @@ type gitBranch struct {
 func readGitGraph(doc document) (diagram.Diagram, error) {
 	h := gitHistory{
 		edges: &doc.edges, heads: map[string]gitCommit{}, written: map[string]gitCommit{}, ids: map[string]int{},
-		diagram: gitgraph.Diagram{Placement: gitPlacement.of(doc.settings), BranchNames: gitBranchNames.of(doc.settings)},
+		diagram: gitgraph.Diagram{Placement: gitPlacement.lastOf(doc.settings), BranchNames: gitBranchNames.lastOf(doc.settings)},
 	}
 	first := gitBranch{name: "main"}
 	for _, s := range doc.settings {
@@ -139,7 +139,7 @@ func readGitGraph(doc document) (diagram.Diagram, error) {
 	for _, b := range h.branches {
 		h.diagram.Branches = append(h.diagram.Branches, b.name)
 	}
-	if gitLabels.of(doc.settings) == gitgraph.Hidden {
+	if gitLabels.lastOf(doc.settings) == gitgraph.Hidden {
 		for i := range h.diagram.Commits {
 			h.diagram.Commits[i].Label = ""
 		}

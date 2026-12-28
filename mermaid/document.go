@@ -117,7 +117,7 @@ func (s setting) name() string { return strings.Join(s.path, ".") }
 type choice[T any] struct {
 	name      string
 	values    map[string]T
-	otherwise T // without the setting
+	otherwise T
 }
 
 func (c choice[T]) accepts(s setting) bool {
@@ -125,8 +125,7 @@ func (c choice[T]) accepts(s setting) bool {
 	return known && s.name() == c.name
 }
 
-// of returns what the last of the accepted settings asks for.
-func (c choice[T]) of(settings []setting) T {
+func (c choice[T]) lastOf(settings []setting) T {
 	found := c.otherwise
 	for _, s := range settings {
 		if s.name() == c.name {
@@ -314,7 +313,6 @@ func (s *setting) readScalar(c *cursor) error {
 	return nil
 }
 
-// plainKey is a key that needs no quotes.
 var plainKey = regexp.MustCompile(`^[\pL\pN_.-][^:#,"'{}\[\]\n]*`)
 
 func readKey(c *cursor) (string, error) {

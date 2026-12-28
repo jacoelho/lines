@@ -54,7 +54,6 @@ func takePieString(c *cursor) (string, error) {
 // number is a decimal number without a sign or an exponent. Only one with a point can start with more zeros.
 var number = regexp.MustCompile(`^(?:\d+\.\d+|0|[1-9]\d*)`)
 
-// readNumber reads a number up to most.
 func readNumber(c *cursor, most float64) (float64, error) {
 	start := *c
 	written := c.takeMatch(number)
