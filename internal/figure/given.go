@@ -58,7 +58,7 @@ func (f *Figure) ArrangeAt(ctx context.Context, m diagram.Medium, o diagram.Opti
 	return natural, cmp.Or(ctx.Err(), naturalErr)
 }
 
-// reserveStrip makes the heading of each open container as high as the container, so that lines keep clear of the strip.
+// The router keeps lines out of headings, so a heading as high as its container blocks the whole strip.
 func reserveStrip(p *graph.Problem, rects []graph.Rect, strip int) {
 	for i, it := range p.Items {
 		if it.Open {
