@@ -131,11 +131,10 @@ func dashes(l loop, pattern []float64, scale float64) []loop {
 // miterLimit is the default of SVG.
 const miterLimit = 4
 
-// stroke returns the area that a pen of the given width covers.
-func stroke(l loop, width float64) []loop {
+func (c *canvas) stroke(l loop, width float64, paint outline.Paint) {
 	n := len(l.points)
 	if n < 2 {
-		return nil
+		return
 	}
 	h := width / 2
 	normal := func(i int) outline.Point {
@@ -143,8 +142,7 @@ func stroke(l loop, width float64) []loop {
 		d := math.Hypot(b.X-a.X, b.Y-a.Y)
 		return outline.Point{X: -(b.Y - a.Y) / d, Y: (b.X - a.X) / d}
 	}
-	side := func(k float64) []outline.Point {
-		var points []outline.Point
+	side := func(points []outline.Point, k float64) []outline.Point {
 		for i, p := range l.points {
 			var in, out outline.Point
 			switch {
@@ -168,12 +166,16 @@ func stroke(l loop, width float64) []loop {
 		}
 		return points
 	}
-	outer, inner := side(h), side(-h)
-	slices.Reverse(inner)
+	points := side(slices.Grow(c.strokePoints[:0], 2*n), h)
+	split := len(points)
+	points = side(points, -h)
+	slices.Reverse(points[split:])
+	c.strokePoints = points
 	if l.ends == closed {
-		return []loop{{outer, closed}, {inner, closed}}
+		c.area([]loop{{points[:split], closed}, {points[split:], closed}}, paint)
+	} else {
+		c.area([]loop{{points, closed}}, paint)
 	}
-	return []loop{{append(outer, inner...), closed}}
 }
 
 func (c *canvas) area(loops []loop, p outline.Paint) {

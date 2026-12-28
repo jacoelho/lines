@@ -54,7 +54,7 @@ type Image struct {
 // Render arranges a diagram and returns it as a PNG file. It returns the errors of Draw, and one from encoding.
 // With a *diagram.DefectsError the file is complete, and with any other error there is none.
 func Render(ctx context.Context, d diagram.Diagram, o Options) (Image, error) {
-	drawn, err := Draw(ctx, d, o)
+	drawn, err := draw(ctx, d, o, false)
 	if _, complete := errors.AsType[*diagram.DefectsError](err); err != nil && !complete {
 		return Image{}, err
 	}
@@ -69,6 +69,10 @@ func Render(ctx context.Context, d diagram.Diagram, o Options) (Image, error) {
 // draws an image above the limit, and a *GlyphError for a character that no font has. With a *diagram.DefectsError the
 // drawing is complete, and with any other error there is none.
 func Draw(ctx context.Context, d diagram.Diagram, o Options) (Drawing, error) {
+	return draw(ctx, d, o, true)
+}
+
+func draw(ctx context.Context, d diagram.Diagram, o Options, withNodes bool) (Drawing, error) {
 	if o.Scale < 0 || o.MaxPixels < 0 {
 		return Drawing{}, fmt.Errorf("png: scale %d and pixel limit %d must not be negative", o.Scale, o.MaxPixels)
 	}
@@ -107,7 +111,10 @@ func Draw(ctx context.Context, d diagram.Diagram, o Options) (Drawing, error) {
 			c.text(line)
 		}
 	}
-	drawing := Drawing{Image: c.image, Size: picture.Size, Nodes: nodes(scene, o.Scale)}
+	drawing := Drawing{Image: c.image, Size: picture.Size}
+	if withNodes {
+		drawing.Nodes = nodes(scene, o.Scale)
+	}
 	if len(scene.Defects) > 0 {
 		return drawing, &diagram.DefectsError{Defects: scene.Defects}
 	}
@@ -136,11 +143,12 @@ func scaled(length, scale int) int {
 }
 
 type canvas struct {
-	image  *image.RGBA
-	scale  int
-	face   *typeface.Typeface
-	colors outline.Colors
-	pen    vector.Rasterizer // keeps its buffer from one area to the next
+	strokePoints []outline.Point
+	image        *image.RGBA
+	scale        int
+	face         *typeface.Typeface
+	colors       outline.Colors
+	pen          vector.Rasterizer // keeps its buffer from one area to the next
 }
 
 func (c *canvas) source(p outline.Paint) image.Image {
@@ -173,7 +181,7 @@ func (c *canvas) mark(m outline.Mark) {
 	if !m.Stroke.None() {
 		for _, l := range loops {
 			for _, part := range dashes(l, m.Dash, float64(c.scale)) {
-				c.area(stroke(part, m.Width*float64(c.scale)), m.Stroke)
+				c.stroke(part, m.Width*float64(c.scale), m.Stroke)
 			}
 		}
 	}

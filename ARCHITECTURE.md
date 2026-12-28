@@ -109,6 +109,8 @@ lines/
 - `terminal` never imports fonts or PNG code, which keeps a program that draws only to the terminal small. There is no convenience package that imports every output, because it would undo this.
 - Only the kinds with lines between boxes link the graph layout. In every other kind, the order or the values alone give the positions.
 
+A PNG canvas reuses stroke vertices only until that render finishes. Each stroke is rasterised before the next overwrites them. Only `png.Draw` constructs the node map. The encoded image and caller-owned pixels never share scratch storage.
+
 ## Main types
 
 `diagram.Diagram` is the interface between kinds and outputs: `Arrange(ctx, Medium, Options) (Scene, error)`. A `Medium` holds a text measuring function, gaps, padding, the room that line ends need, where the outline of a shape leaves its rectangle, and a maximum width, all in whole units. A `Scene` holds placed areas, boxes, lines and texts, each with the ID it had in the input (a namespace with the ID of a class gets another), and the defects that remain.
