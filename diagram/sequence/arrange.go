@@ -55,6 +55,9 @@ func (d Diagram) arrange(ctx context.Context, m diagram.Medium, c cast, limit in
 	l := layout{ctx: ctx, m: m, d: d, cast: c, limit: limit, space: spacingFor(m), bars: make([][]bar, len(c.columns))}
 	l.heads()
 	l.lead = l.space.row
+	if d.Numbering == Numbered {
+		l.count = Number{Start: 1, Step: 1}
+	}
 	if err := l.steps(d.Steps, noFrame); err != nil {
 		return diagram.Scene{}, err
 	}
@@ -93,7 +96,8 @@ type (
 		labelY      down
 		first, last down // of the line, which differ for a loop
 		stroke      diagram.Stroke
-		head        diagram.Marker
+		tail, head  diagram.Marker
+		creates     bool
 		in          frameIndex
 	}
 	note struct {
@@ -118,7 +122,8 @@ type (
 		wordX       across
 		tabRight    across
 		kind        FrameKind
-		sections    []section
+		sections    []section // none for a region
+		region      Region
 		top, bottom down
 		left, right across
 		filled      filling
@@ -148,11 +153,18 @@ type layout struct {
 	limit int
 	space spacing
 
-	names    []block // of the columns
-	row      down    // height of a participant
-	y        down    // end of what stands so far
-	lead     down    // space before the next step
-	mark     down    // where an activation starts or ends
+	names    []header // of the columns
+	labels   []block  // of the groups
+	top      down     // of the participants
+	row      down     // height of a participant
+	born     []down   // where the lifeline of each column starts
+	ended    []down   // where that of a destroyed participant ends, 0 for the others
+	before   []across // what each column needs on its left
+	after    []across // and on its right
+	count    Number   // of the next message, and the step to the one after it
+	y        down     // end of what stands so far
+	lead     down     // space before the next step
+	mark     down     // where an activation starts or ends
 	messages []message
 	notes    []note
 	frames   []frame
@@ -186,20 +198,6 @@ func (l *layout) boxed(b block) block {
 	return b
 }
 
-func (l *layout) heads() {
-	l.apart = make([][]apart, len(l.columns))
-	for i, p := range l.columns {
-		b := l.boxed(l.block(p.Label, diagram.LabelText))
-		l.names = append(l.names, b)
-		l.row = max(l.row, b.height)
-		if i > 0 {
-			before := l.names[i-1].width
-			l.want(columnIndex(i-1), columnIndex(i), before-before/2+across(l.m.Gap.Width)+b.width/2)
-		}
-	}
-	l.y, l.mark = l.row, l.row
-}
-
 func (l *layout) want(from, to columnIndex, by across) {
 	if int(to) < len(l.columns) {
 		l.apart[to] = append(l.apart[to], apart{from, by})
@@ -222,6 +220,12 @@ func (l *layout) steps(steps []Step, in frameIndex) error {
 			if err := l.frame(s, in); err != nil {
 				return err
 			}
+		case Region:
+			if err := l.region(s, in); err != nil {
+				return err
+			}
+		case Number:
+			l.count = s
 		}
 	}
 	return nil
@@ -235,18 +239,22 @@ func (l *layout) advance() {
 
 var (
 	strokes = map[Line]diagram.Stroke{Solid: diagram.Solid, Dotted: diagram.Dotted}
-	heads   = map[Head]diagram.Marker{HeadArrow: diagram.ArrowMarker, HeadNone: diagram.NoMarker, HeadCross: diagram.CrossMarker}
+	heads   = map[Head]diagram.Marker{
+		HeadArrow: diagram.ArrowMarker, HeadNone: diagram.NoMarker, HeadCross: diagram.CrossMarker, HeadOpen: diagram.OpenArrowMarker,
+	}
+	tails = map[Tail]diagram.Marker{TailNone: diagram.NoMarker, TailArrow: diagram.ArrowMarker}
 )
 
 func (l *layout) message(s Message, in frameIndex) {
 	l.advance()
 	m := message{
 		id: l.messageIDs[len(l.messages)], from: l.byID[s.From], to: l.byID[s.To], text: l.block(s.Text, diagram.MessageText),
-		stroke: strokes[s.Line], head: heads[s.Head], in: in,
+		stroke: strokes[s.Line], tail: tails[s.Tail], head: heads[s.Head], creates: s.Creates, in: in,
 	}
 	m.label = extent{m.text.width, m.text.height}
-	if l.d.Numbering == Numbered {
-		number := strconv.Itoa(len(l.messages) + 1)
+	if l.count.Step > 0 {
+		number := strconv.Itoa(l.count.Start)
+		l.count.Start += l.count.Step
 		if len(m.text.lines) > 0 {
 			number += " " // the space of the number covers a lifeline between it and the text
 		}
@@ -261,16 +269,39 @@ func (l *layout) message(s Message, in frameIndex) {
 		m.labelY = l.y + (high-m.label.height)/2
 		l.y += high
 	} else {
-		m.labelY = l.y
-		m.first = l.y + m.label.height
-		if m.label.height > 0 {
-			m.first += l.space.underText
+		over := m.label.height
+		if over > 0 {
+			over += l.space.underText
 		}
+		m.first = l.y + over
+		if m.creates {
+			m.first = max(m.first, l.y+l.row/2)
+			l.born[m.to] = m.first - l.row/2 + l.row
+		}
+		m.labelY = m.first - over
 		m.last = m.first
-		l.y = m.last + thick
+		l.y = max(m.last+thick, l.born[m.to])
 	}
 	l.mark = m.last
 	l.messages = append(l.messages, m)
+	switch s.Destroys {
+	case Receiver:
+		l.end(m.to)
+	case Sender:
+		l.end(m.from)
+	}
+}
+
+// end finishes a lifeline and what is active on it.
+func (l *layout) end(c columnIndex) {
+	l.open = slices.DeleteFunc(l.open, func(o opened) bool {
+		if o.column == c {
+			l.finish(o)
+		}
+		return o.column == c
+	})
+	l.y += l.space.loopDepth
+	l.ended[c] = l.y
 }
 
 // loopText is where the text of a message to oneself starts, when the message leaves its lifeline at from.
@@ -300,7 +331,7 @@ func (l *layout) activation(s Activation) {
 			}
 		}
 		l.open = append(l.open, opened{column, len(l.bars[column])})
-		l.bars[column] = append(l.bars[column], bar{depth: depth, top: l.mark})
+		l.bars[column] = append(l.bars[column], bar{depth: depth, top: max(l.mark, l.born[column])})
 		return
 	}
 	for i, o := range slices.Backward(l.open) {
@@ -316,6 +347,24 @@ func (l *layout) finish(o opened) {
 	b := &l.bars[o.column][o.bar]
 	b.bottom = max(b.top+2, l.mark+max(l.space.underText, down(l.space.cell)))
 	l.y = max(l.y, b.bottom)
+}
+
+func (l *layout) region(s Region, in frameIndex) error {
+	l.advance()
+	self := frameIndex(len(l.frames))
+	l.frames = append(l.frames, frame{parent: in, region: s, top: l.y})
+	l.y += l.space.border
+	l.mark, l.lead = l.y, l.space.row/2
+	if err := l.steps(s.Steps, self); err != nil {
+		return err
+	}
+	l.leave(self)
+	return nil
+}
+
+func (l *layout) leave(f frameIndex) {
+	l.y += l.space.row/2 + l.space.border
+	l.frames[f].bottom, l.mark, l.lead = l.y, l.y, l.space.row
 }
 
 func (l *layout) frame(s Frame, in frameIndex) error {
@@ -344,7 +393,6 @@ func (l *layout) frame(s Frame, in frameIndex) error {
 			return err
 		}
 	}
-	l.y += l.space.row/2 + l.space.border
-	l.frames[self].bottom, l.mark, l.lead = l.y, l.y, l.space.row
+	l.leave(self)
 	return nil
 }

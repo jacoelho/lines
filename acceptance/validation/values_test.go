@@ -3,6 +3,7 @@ package validation_test
 import (
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"testing"
 
@@ -95,27 +96,49 @@ func TestUnknownValuesAreRefusedAndNameTheirElement(t *testing.T) {
 		diagram diagram.Diagram
 		id      string
 	}{
-		"direction":           {flowchart.Diagram{Direction: bad, Nodes: nodes}, ""},
-		"container direction": {flowchart.Diagram{Nodes: nodes, Containers: []flowchart.Container{{ID: "c", Direction: bad}}}, "c"},
-		"shape":               {flowchart.Diagram{Nodes: []flowchart.Node{{ID: "a", Shape: bad}}}, "a"},
-		"edge line":           {flowchart.Diagram{Nodes: nodes, Edges: []flowchart.Edge{{From: "a", To: "b", Line: bad}}}, "a->b"},
-		"edge head":           {flowchart.Diagram{Nodes: nodes, Edges: []flowchart.Edge{{ID: "e", From: "a", To: "b", Head: bad}}}, "e"},
-		"edge tail":           {flowchart.Diagram{Nodes: nodes, Edges: []flowchart.Edge{{From: "a", To: "b", Tail: bad}}}, "a->b"},
-		"class relation line": {class.Diagram{Classes: classes, Relations: []class.Relation{{From: "a", To: "b", Line: bad}}}, "a->b"},
-		"class relation from": {class.Diagram{Classes: classes, Relations: []class.Relation{{From: "a", To: "b", FromEnd: bad}}}, "a->b"},
-		"class relation to":   {class.Diagram{Classes: classes, Relations: []class.Relation{{From: "a", To: "b", ToEnd: bad}}}, "a->b"},
-		"entity relation":     {entity.Diagram{Entities: entities, Relations: []entity.Relation{{From: "a", To: "b", Kind: bad}}}, "a->b"},
-		"cardinality":         {entity.Diagram{Entities: entities, Relations: []entity.Relation{{From: "a", To: "b", ToCardinality: bad}}}, "a->b"},
-		"key":                 {entity.Diagram{Entities: []entity.Entity{{ID: "a", Attributes: []entity.Attribute{{Keys: []entity.Key{bad}}}}}}, "a"},
-		"state kind":          {state.Diagram{States: []state.State{{ID: "a", Kind: bad}}}, "a"},
-		"state note side":     {state.Diagram{States: []state.State{{ID: "a"}}, Notes: []state.Note{{State: "a", Side: bad}}}, "a"},
-		"participant rows":    {sequence.Diagram{Rows: bad, Steps: []sequence.Step{message}}, ""},
-		"numbering":           {sequence.Diagram{Numbering: bad, Steps: []sequence.Step{message}}, ""},
-		"message line":        {steps(sequence.Message{From: "a", To: "b", Line: bad}), "a->b"},
-		"message head":        {steps(sequence.Message{ID: "m", From: "a", To: "b", Head: bad}), "m"},
-		"note side":           {steps(sequence.Note{Over: []string{"a"}, Side: bad}), ""},
-		"activation":          {steps(sequence.Activation{Participant: "a", Change: bad}), "a"},
-		"frame":               {steps(sequence.Frame{Kind: bad, Sections: []sequence.Section{{}}}), ""},
+		"direction":                      {flowchart.Diagram{Direction: bad, Nodes: nodes}, ""},
+		"container direction":            {flowchart.Diagram{Nodes: nodes, Containers: []flowchart.Container{{ID: "c", Direction: bad}}}, "c"},
+		"shape":                          {flowchart.Diagram{Nodes: []flowchart.Node{{ID: "a", Shape: bad}}}, "a"},
+		"edge line":                      {flowchart.Diagram{Nodes: nodes, Edges: []flowchart.Edge{{From: "a", To: "b", Line: bad}}}, "a->b"},
+		"edge head":                      {flowchart.Diagram{Nodes: nodes, Edges: []flowchart.Edge{{ID: "e", From: "a", To: "b", Head: bad}}}, "e"},
+		"edge tail":                      {flowchart.Diagram{Nodes: nodes, Edges: []flowchart.Edge{{From: "a", To: "b", Tail: bad}}}, "a->b"},
+		"class relation line":            {class.Diagram{Classes: classes, Relations: []class.Relation{{From: "a", To: "b", Line: bad}}}, "a->b"},
+		"class relation from":            {class.Diagram{Classes: classes, Relations: []class.Relation{{From: "a", To: "b", FromEnd: bad}}}, "a->b"},
+		"class relation to":              {class.Diagram{Classes: classes, Relations: []class.Relation{{From: "a", To: "b", ToEnd: bad}}}, "a->b"},
+		"entity relation":                {entity.Diagram{Entities: entities, Relations: []entity.Relation{{From: "a", To: "b", Kind: bad}}}, "a->b"},
+		"cardinality":                    {entity.Diagram{Entities: entities, Relations: []entity.Relation{{From: "a", To: "b", ToCardinality: bad}}}, "a->b"},
+		"key":                            {entity.Diagram{Entities: []entity.Entity{{ID: "a", Attributes: []entity.Attribute{{Keys: []entity.Key{bad}}}}}}, "a"},
+		"entity container direction":     {entity.Diagram{Entities: entities, Containers: []entity.Container{{ID: "c", Direction: bad}}}, "c"},
+		"entity in two containers":       {entity.Diagram{Entities: entities, Containers: []entity.Container{{ID: "c", Entities: entities[:1]}}}, "a"},
+		"state kind":                     {state.Diagram{States: []state.State{{ID: "a", Kind: bad}}}, "a"},
+		"state region direction":         {state.Diagram{States: []state.State{{ID: "a", Regions: []state.Region{{Direction: bad}, {}}}}}, "a"},
+		"state only region direction":    {state.Diagram{States: []state.State{{ID: "a", Regions: []state.Region{{Direction: bad}}}}}, "a"},
+		"state note side":                {state.Diagram{States: []state.State{{ID: "a"}}, Notes: []state.Note{{State: "a", Side: bad}}}, "a"},
+		"participant rows":               {sequence.Diagram{Rows: bad, Steps: []sequence.Step{message}}, ""},
+		"numbering":                      {sequence.Diagram{Numbering: bad, Steps: []sequence.Step{message}}, ""},
+		"class note":                     {class.Diagram{Classes: classes, Notes: []class.Note{{Class: "x", Text: "y"}}}, "x"},
+		"message line":                   {steps(sequence.Message{From: "a", To: "b", Line: bad}), "a->b"},
+		"message head":                   {steps(sequence.Message{ID: "m", From: "a", To: "b", Head: bad}), "m"},
+		"message tail":                   {steps(sequence.Message{ID: "m", From: "a", To: "b", Tail: bad}), "m"},
+		"message end":                    {steps(sequence.Message{ID: "m", From: "a", To: "b", Destroys: bad}), "m"},
+		"message to itself that creates": {steps(sequence.Message{From: "a", To: "a", Creates: true}), "a"},
+		"creation of a used participant": {steps(message, sequence.Message{From: "a", To: "b", Creates: true}), "b"},
+		"use after the end":              {steps(sequence.Message{From: "a", To: "b", Destroys: sequence.Sender}, message), "a"},
+		"participant kind":               {sequence.Diagram{Participants: []sequence.Participant{{ID: "a", Kind: bad}}}, "a"},
+		"group of a stranger":            {sequence.Diagram{Groups: []sequence.Group{{Participants: []string{"x"}}}, Steps: []sequence.Step{message}}, "x"},
+		"participant in two groups":      {sequence.Diagram{Groups: []sequence.Group{{Participants: []string{"a"}}, {Participants: []string{"a"}}}, Steps: []sequence.Step{message}}, "a"},
+		"group of nobody":                {sequence.Diagram{Groups: []sequence.Group{{}}, Steps: []sequence.Step{message}}, ""},
+		"group of distant columns": {sequence.Diagram{
+			Groups: []sequence.Group{{Participants: []string{"a", "c"}}}, Steps: []sequence.Step{message, sequence.Message{From: "b", To: "c"}},
+		}, ""},
+		"group transparency":    {sequence.Diagram{Groups: []sequence.Group{{Participants: []string{"a"}, Transparency: 101}}, Steps: []sequence.Step{message}}, ""},
+		"region transparency":   {steps(sequence.Region{Transparency: math.MinInt}), ""},
+		"number start":          {steps(sequence.Number{Start: math.MaxInt, Step: 1}), ""},
+		"number step":           {steps(sequence.Number{Start: 1, Step: math.MinInt}), ""},
+		"number without a step": {steps(sequence.Number{Start: 1}), ""},
+		"note side":             {steps(sequence.Note{Over: []string{"a"}, Side: bad}), ""},
+		"activation":            {steps(sequence.Activation{Participant: "a", Change: bad}), "a"},
+		"frame":                 {steps(sequence.Frame{Kind: bad, Sections: []sequence.Section{{}}}), ""},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := c.diagram.Arrange(t.Context(), imageMedium(), diagram.Options{})

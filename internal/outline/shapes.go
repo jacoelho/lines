@@ -104,6 +104,36 @@ func figureOf(s diagram.Shape, r diagram.Rect) (figure, bool) {
 		return body(ellipse(c, w/2, h/2),
 			polyline(Point{c.X - x, c.Y - y}, Point{c.X + x, c.Y + y}), polyline(Point{c.X - x, c.Y + y}, Point{c.X + x, c.Y - y}))
 	}
+	return symbolOf(s, r)
+}
+
+// symbolOf returns the curves of the shapes that stand above a name.
+func symbolOf(s diagram.Shape, r diagram.Rect) (figure, bool) {
+	_, y0, _, y1 := edges(r)
+	h, x := y1-y0, centre(r).X
+	body := func(p Path, details ...Path) (figure, bool) {
+		return figure{bodies: []Path{p}, details: details}, true
+	}
+	radius := h * 0.4
+	disc := Point{x, y1 - radius}
+	switch s {
+	case diagram.Person:
+		head, shoulder, hip := h*0.19, y0+h*0.48, y0+h*0.66
+		return body(ellipse(Point{x, y0 + head}, head, head),
+			polyline(Point{x, y0 + 2*head}, Point{x, hip}),
+			polyline(Point{x - h*0.3, shoulder}, Point{x + h*0.3, shoulder}),
+			polyline(Point{x - h*0.26, y1}, Point{x, hip}, Point{x + h*0.26, y1}))
+	case diagram.Boundary:
+		middle, wall := disc.add(Point{0.4 * radius, 0}), x-1.4*radius
+		return body(ellipse(middle, radius, radius),
+			polyline(Point{wall, middle.Y - 0.6*radius}, Point{wall, middle.Y + 0.6*radius}),
+			polyline(Point{wall, middle.Y}, Point{middle.X - radius, middle.Y}))
+	case diagram.Control:
+		top := y1 - 2*radius
+		return body(ellipse(disc, radius, radius), polyline(Point{x + 5, top - 5}, Point{x - 2, top}, Point{x + 5, top + 5}))
+	case diagram.Entity:
+		return body(ellipse(disc, radius, radius), polyline(Point{x - radius, y1}, Point{x + radius, y1}))
+	}
 	return figure{}, false
 }
 

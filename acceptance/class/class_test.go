@@ -161,3 +161,57 @@ func TestRelationsShowTheirSignsAtTheRightEnd(t *testing.T) {
 
 	sameContent(t, drawing.FromScene(s), expected)
 }
+
+func TestNotesStandBesideTheirClasses(t *testing.T) {
+	for _, direction := range []string{"TB", "LR", "RL", "BT"} {
+		t.Run(direction, func(t *testing.T) {
+			d := parse(t, "classDiagram\n  direction "+direction+"\n  note \"alone outside\"\n  namespace shop[\"Web shop\"] {\n    class Order\n    note \"alone inside\"\n  }\n  Order --> Printer\n  note for Order \"first remark\"\n  note for Order \"second remark\"\n")
+			s := arrange(t, d)
+			order, shop := box(t, s, "Order"), box(t, s, "shop")
+			for _, text := range []string{"first remark", "second remark"} {
+				note := box(t, s, rowWith(t, s, text).owner)
+				if note.Shape != diagram.Note || !inside(note.Rect, shop.Rect) || note.Rect.X < order.Rect.X+order.Rect.Width {
+					t.Errorf("the note %q is %+v, want it in %+v and right of %+v", text, note, shop.Rect, order.Rect)
+				}
+				if l, a, b := between(t, s, "Order", note.ID); l.Stroke != diagram.Dashed || a.marker != diagram.NoMarker || b.marker != diagram.NoMarker {
+					t.Errorf("the line to the note %q is %+v, want a dashed one without markers", text, l)
+				}
+			}
+			for text, within := range map[string]bool{"alone outside": false, "alone inside": true} {
+				note := box(t, s, rowWith(t, s, text).owner)
+				if inside(note.Rect, shop.Rect) != within {
+					t.Errorf("the note %q at %+v: in the namespace %+v is %t, want %t", text, note.Rect, shop.Rect, !within, within)
+				}
+				for _, l := range s.Lines {
+					if l.From == note.ID || l.To == note.ID {
+						t.Errorf("the note %q has the line %+v, want none", text, l)
+					}
+				}
+			}
+			o := renderAll(t, d)
+			picture, image := strings.Join(o.terminal.Lines, "\n"), svgText(t, o.svg.Data)
+			for _, text := range []string{"first remark", "second remark", "alone outside", "alone inside", "Web shop"} {
+				if !strings.Contains(picture, text) || !strings.Contains(image, text) {
+					t.Errorf("%q is missing in the terminal or the SVG:\n%s\n%s", text, picture, image)
+				}
+			}
+		})
+	}
+}
+
+func TestNotesKeepApartFromClassesWithTheirNames(t *testing.T) {
+	d := class.Diagram{
+		Classes:    []class.Class{{ID: "A"}, {ID: "A note 1"}, {ID: "note"}},
+		Namespaces: []class.Namespace{{ID: "note (2)", Classes: []class.Class{{ID: "B"}}}},
+		Notes:      []class.Note{{Class: "A", Text: "x"}, {Text: "y"}},
+	}
+	if s := arrange(t, d); len(s.Boxes) != 7 {
+		t.Errorf("got %d boxes, want 4 classes, a namespace and 2 notes", len(s.Boxes))
+	}
+	for _, id := range []string{"A note 1 (2)", "note (3)"} {
+		d.Relations = []class.Relation{{From: "A", To: id}}
+		if _, err := d.Arrange(t.Context(), imageMedium(), diagram.Options{}); err == nil {
+			t.Errorf("a relation to the note %q is drawn, want an error", id)
+		}
+	}
+}

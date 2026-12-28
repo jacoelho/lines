@@ -15,11 +15,11 @@ var softCorners = []diagram.Shape{diagram.Rounded, diagram.Stadium, diagram.Circ
 var (
 	unicodeMarkers = map[diagram.Marker]string{
 		diagram.ArrowMarker: "▲▼◀▶", diagram.TriangleMarker: "△▽◁▷", diagram.CircleMarker: "○", diagram.CrossMarker: "×",
-		diagram.FilledDiamondMarker: "◆", diagram.OpenDiamondMarker: "◇",
+		diagram.FilledDiamondMarker: "◆", diagram.OpenDiamondMarker: "◇", diagram.OpenArrowMarker: "↑↓←→",
 	}
 	asciiMarkers = map[diagram.Marker]string{
 		diagram.ArrowMarker: "^v<>", diagram.TriangleMarker: "AV{}", diagram.CircleMarker: "o", diagram.CrossMarker: "x",
-		diagram.FilledDiamondMarker: "*", diagram.OpenDiamondMarker: "O",
+		diagram.FilledDiamondMarker: "*", diagram.OpenDiamondMarker: "O", diagram.OpenArrowMarker: "nu()",
 	}
 )
 
@@ -69,4 +69,8 @@ var signs = map[diagram.Shape]sign{
 	diagram.Hourglass:          {"⧗", "><"},
 	diagram.Bolt:               {"ϟ", "/\\/"},
 	diagram.CrossedCircle:      {"⊗", "(x)"},
+	diagram.Person:             {"☺", "\\o/"},
+	diagram.Boundary:           {"├○", "|-o"},
+	diagram.Control:            {"↻", "(>)"},
+	diagram.Entity:             {"⍜", "(_)"},
 }

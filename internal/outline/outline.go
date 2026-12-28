@@ -180,20 +180,21 @@ func Draw(s diagram.Scene, t *typeface.Typeface) Picture {
 		}
 		if box >= 0 {
 			b := boxes.placed[box]
-			under = []Paint{fillAt(b, rect)}
+			fill := fillAt(b, rect)
+			under = []Paint{fill}
 			switch {
-			case b.Shape == diagram.Container || under[0].None() || sheerCircle(b):
-				under = ground(grounds, text.Rect)
+			case b.Shape == diagram.Container || fill.None() || sheerCircle(b):
+				under = p.Colors.ground(grounds, text.Rect)
 			case b.Transparency > 0:
-				under = append(ground(grounds, text.Rect), under...)
+				under = p.Colors.ground(append(slices.Clip(grounds), s.Boxes[box]), text.Rect)
 			}
 			if b.Shape != diagram.Container && b.Shape != diagram.Note {
 				asked.color.Fixed = s.Theme.NodeText
 			}
 		} else {
-			under = ground(grounds, text.Rect)
+			under = p.Colors.ground(grounds, text.Rect)
 		}
-		asked.under, asked.seen = under[0], p.Colors.blend(under)
+		asked.under, asked.seen = under[0], p.Colors.over(under[0], under[len(under)-1]).Color(p.Colors)
 		switch text.Role {
 		case diagram.EdgeText, diagram.MutedText:
 			asked.color = theme(MutedText)
@@ -212,9 +213,7 @@ func Draw(s diagram.Scene, t *typeface.Typeface) Picture {
 			others[holder] = append(others[holder], written...)
 		}
 		if holder.line {
-			covers[text.Owner] = append(covers[text.Owner], Mark{
-				Path: roundedRect(diagram.Rect{X: rect.X - 3, Y: rect.Y, Width: rect.Width + 6, Height: rect.Height}, 3), Fill: asked.under,
-			})
+			covers[text.Owner] = append(covers[text.Owner], cover(under, rect)...)
 		}
 	}
 	take := func(from owner) []Line {
@@ -308,20 +307,35 @@ func (p placedBoxes) around(id string, r diagram.Rect) int {
 
 func sheerCircle(b diagram.Box) bool { return b.Shape == diagram.Circle && b.Transparency > 0 }
 
-// ground returns the colours behind a rectangle, which are those of the boxes around it. All but the first are
-// transparent. A circle is behind it when it holds the middle.
-func ground(boxes []diagram.Box, r diagram.Rect) []Paint {
-	paints := []Paint{theme(Background)}
+// ground returns what is behind a rectangle, which is the fill of the last solid box around it, and one transparent paint
+// for all boxes over that one. A circle is behind it when it holds the middle.
+func (c Colors) ground(boxes []diagram.Box, r diagram.Rect) []Paint {
+	nothing := Paint{Transparency: 100}
+	solid, sheer := theme(Background), nothing
 	for _, b := range boxes {
-		if b.Shape == diagram.Circle && !inCircle(b.Rect, r) || b.Shape != diagram.Circle && !holds(b.Rect, r) {
-			continue
+		switch fill := boxFill(b); {
+		case b.Shape == diagram.Circle && !inCircle(b.Rect, r), b.Shape != diagram.Circle && !holds(b.Rect, r):
+		case fill.Transparency == 0:
+			solid, sheer = fill, nothing
+		default:
+			sheer = c.over(sheer, fill)
 		}
-		if b.Transparency == 0 {
-			paints = paints[:0]
-		}
-		paints = append(paints, boxFill(b))
 	}
-	return paints
+	if sheer.Transparency == 100 {
+		return []Paint{solid}
+	}
+	return []Paint{solid, sheer}
+}
+
+// cover hides what the text of a line is above. A text at the border of a container has one ground, because it has one
+// colour.
+func cover(ground []Paint, r diagram.Rect) []Mark {
+	r.X, r.Width = r.X-3, r.Width+6
+	marks := make([]Mark, len(ground))
+	for i, paint := range ground {
+		marks[i] = Mark{Path: roundedRect(r, 3), Fill: paint}
+	}
+	return marks
 }
 
 func holds(around, r diagram.Rect) bool {
@@ -643,14 +657,21 @@ func lineMarks(l diagram.Line, boxes placedBoxes) []Mark {
 		return d.times(1 / d.length())
 	}
 	atTail, atHead := unit(points[1], points[0]), unit(points[last-1], points[last])
-	if i, ok := boxes.last[l.From]; ok && l.ID != "" {
+	touched := func(id string, p diagram.Point) int {
+		if l.ID == "" {
+			return -1
+		}
+		return boxes.around(id, Place(diagram.Rect{X: p.X, Y: p.Y}))
+	}
+	if i := touched(l.From, l.Points[0]); i >= 0 {
 		points[0] = points[0].along(atTail, reach(boxes.placed[i], points[0]))
 	}
-	if i, ok := boxes.last[l.To]; ok && l.ID != "" {
+	if i := touched(l.To, l.Points[last]); i >= 0 {
 		points[last] = points[last].along(atHead, reach(boxes.placed[i], points[last]))
 	}
-	tail, cutTail := markerMarks(l.Tail, points[0], atTail, stroke)
-	head, cutHead := markerMarks(l.Head, points[last], atHead, stroke)
+	sign := strokeOf(LineColor, l.Style)
+	tail, cutTail := markerMarks(l.Tail, points[0], atTail, sign)
+	head, cutHead := markerMarks(l.Head, points[last], atHead, sign)
 	points[0] = points[0].along(atTail, -cutTail)
 	points[last] = points[last].along(atHead, -cutHead)
 
@@ -693,6 +714,7 @@ var markerSizes = map[diagram.Marker]diagram.Size{
 	diagram.ZeroOrOneMarker:     {Width: 14, Height: 19},
 	diagram.OneOrMoreMarker:     {Width: 14, Height: 14},
 	diagram.ZeroOrMoreMarker:    {Width: 14, Height: 19},
+	diagram.OpenArrowMarker:     {Width: 12, Height: 10},
 }
 
 // markerMarks also returns the length to cut from the line, so that it does not show through the marker.
@@ -726,6 +748,8 @@ func markerMarks(m diagram.Marker, tip, d Point, stroke Paint) ([]Mark, float64)
 		return append(foot, bar(13)), 0
 	case diagram.ZeroOrMoreMarker:
 		return append(foot, hollow(ellipse(at(14, 0), 4, 4))), 0
+	case diagram.OpenArrowMarker:
+		return []Mark{open(polyline(at(9, 5), at(1, 0), at(9, -5)))}, 1
 	}
 	return nil, 0
 }

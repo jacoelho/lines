@@ -83,7 +83,7 @@ lines/
 | `render/svg`, `png` | Encoding, and in `png` the colours that a caller sets | `diagram`, `internal/outline`, `internal/typeface`, `golang.org/x/image`; `png` also `internal/limit` |
 | `render/terminal` | Cell width of text, box-drawing characters, colour codes | `diagram`, `internal/limit`, `golang.org/x/text/width` |
 | `cmd/lines` | Flags, files, exit status and messages of the command | `diagram`, `mermaid`, `render/svg`, `render/png` |
-| `internal/figure` | What the four graph kinds share: known edge ends, box contents, fitting a width, scene building | `diagram`, `internal/layout` and its `graph`, `internal/lettering`, `internal/limit`, `internal/validate` |
+| `internal/figure` | What the four graph kinds share: known edge ends, box contents, notes beside a box, fitting a width, scene building | `diagram`, `internal/layout` and its `graph`, `internal/lettering`, `internal/limit`, `internal/validate` |
 | `internal/columns` | The boxes of sections and of their items, side by side in columns of one width | `diagram`, `internal/lettering` |
 | `internal/limit` | The check of an amount or an area against its limit, and the default limits of edges and elements | `diagram` |
 | `internal/validate` | What all kinds check, and the IDs of edges and tasks without one | `diagram` |

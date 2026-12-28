@@ -72,8 +72,8 @@ type Accessible struct{ Title, Description string }
 // two boxes with one ID, and the first is the upper one. A slice of a pie has the rectangle of its square or bar in the
 // table, and none when its value is 0. The rows of the flows of a Sankey diagram in a terminal are not among them.
 // A leaf of a treemap has the rectangle of its tile or bar, and none when it is too small for a tile; a section has none in a terminal.
-// An overlap of a Venn diagram has one in a terminal with bars, or that of its text when it has a fill. The frames, their tabs, the notes and the bars of a sequence
-// diagram have IDs that the arrangement makes, such as "note 1".
+// An overlap of a Venn diagram has one in a terminal with bars, or that of its text when it has a fill. The frames, their tabs, the notes, the bars, the groups and the
+// regions of a sequence diagram have IDs that the arrangement makes, such as "note 1".
 func (s Scene) Nodes() map[string]Rect {
 	found := make(map[string]Rect, len(s.Boxes))
 	for _, b := range s.Boxes {
@@ -156,7 +156,7 @@ const (
 // Line is a routed edge, or a line that joins no boxes.
 type Line struct {
 	ID       string
-	From, To string // empty for an end that is at no box
+	From, To string // empty for an end that is at no box, which can have a marker as well
 	Layer    int
 	Points   []Point // from the border of From to the border of To
 	Stroke   Stroke
@@ -412,6 +412,10 @@ const (
 	Hourglass // symbol without a text, like the ones after it
 	Bolt
 	CrossedCircle
+	Person   // stick figure, a symbol
+	Boundary // symbol of a circle joined to a wall
+	Control  // symbol of a circle with an arrow head
+	Entity   // symbol of a circle on a line
 )
 
 // LineRole says what a line is for, which sets its width and colour.
@@ -451,6 +455,7 @@ const (
 	ZeroOrOneMarker
 	OneOrMoreMarker
 	ZeroOrMoreMarker
+	OpenArrowMarker // two strokes that meet at the tip
 )
 
 // TextRole says what a text is for, which sets its size and weight.

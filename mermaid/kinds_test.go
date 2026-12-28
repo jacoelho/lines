@@ -51,6 +51,19 @@ func TestParseBuildsTheDiagramThatTheTextDescribes(t *testing.T) {
 				{ID: "A~B~", Label: "A<B>"},
 			}},
 		},
+		"class notes": {
+			"classDiagram\n  note \"free<br>text\"\n  note for A \"one\\ntwo\"\n  namespace n {\n    class A\n    note \"inside\"\n  }\n",
+			class.Diagram{
+				Namespaces: []class.Namespace{{ID: "n", Classes: []class.Class{{ID: "A"}}, Notes: []class.Note{{Text: "inside"}}}},
+				Notes:      []class.Note{{Text: "free\ntext"}, {Class: "A", Text: "one\ntwo"}},
+			},
+		},
+		"class annotation on the line of the class": {
+			"classDiagram\n  class A <<interface>>\n  class B[\"The B\"] << service >> {\n    run()\n  }\n",
+			class.Diagram{Classes: []class.Class{
+				{ID: "A", Annotation: "interface"}, {ID: "B", Label: "The B", Annotation: "service", Methods: []string{"run()"}},
+			}},
+		},
 		"class annotation on its own line": {
 			"classDiagram\n  <<service>> A\n",
 			class.Diagram{Classes: []class.Class{{ID: "A", Annotation: "service"}}},
@@ -126,7 +139,7 @@ func TestParseBuildsTheDiagramThatTheTextDescribes(t *testing.T) {
 				Classes: []class.Class{{ID: "Shop"}},
 				Namespaces: []class.Namespace{
 					{ID: "Shop.Orders", Classes: []class.Class{{ID: "Order"}}},
-					{ID: "Shop.Orders.Web", Classes: []class.Class{{ID: "Page"}}},
+					{ID: "Shop.Orders.Web", Label: "Pages", Classes: []class.Class{{ID: "Page"}}},
 				},
 				Relations: []class.Relation{{From: "Shop", To: "Order", ToEnd: class.UsedEnd}},
 			},
@@ -136,6 +149,20 @@ func TestParseBuildsTheDiagramThatTheTextDescribes(t *testing.T) {
 			class.Diagram{Classes: []class.Class{
 				{ID: "A", Style: diagram.Style{Fill: diagram.RGB(255, 0, 0)}}, {ID: "B", Style: diagram.Style{Fill: diagram.RGB(255, 0, 0)}},
 			}},
+		},
+		"entity subgraphs": {
+			"erDiagram\n  direction LR\n  D ||--o{ s : uses\n  subgraph s [Sales team]\n    direction TB\n    A {\n      int id\n    }\n" +
+				"    subgraph \"In stock\"\n      B\n    end\n  end\n  A ||--|| B\n  style s fill:#fff\n",
+			entity.Diagram{
+				Direction: diagram.Right,
+				Entities:  []entity.Entity{{ID: "D"}},
+				Containers: []entity.Container{{
+					ID: "s", Label: "Sales team", Direction: diagram.Down, Style: diagram.Style{Fill: diagram.RGB(255, 255, 255)},
+					Entities:   []entity.Entity{{ID: "A", Attributes: []entity.Attribute{{Type: "int", Name: "id"}}}},
+					Containers: []entity.Container{{ID: "In stock", Entities: []entity.Entity{{ID: "B"}}}},
+				}},
+				Relations: []entity.Relation{{From: "D", To: "s", ToCardinality: entity.ZeroOrMore, Label: "uses"}, {From: "A", To: "B"}},
+			},
 		},
 		"entity with an alias, keys and a comment": {
 			"erDiagram\n  direction LR\n  p[\"Person\"] {\n    int id PK, UK \"the number\"\n  }\n  \"Line item\" }|..|| p : \"belongs to\"\n",
@@ -190,6 +217,59 @@ func TestParseBuildsTheDiagramThatTheTextDescribes(t *testing.T) {
 				}}},
 			},
 		},
+		"sequence kinds of participant and groups": {
+			"sequenceDiagram\n  box Aqua The shop\n    actor A as Ann\n    participant W@{ \"type\": \"boundary\", \"alias\": \"Web\" }\n  end\n  box rgba(255, 0, 0, 0.25)\n    participant D@{ \"type\" : \"database\" } as Store\n  end\n  box transparent Rest\n    participant Q@{ 'type': 'queue' }\n  end\n",
+			sequence.Diagram{
+				Rows: sequence.TopAndBottom,
+				Participants: []sequence.Participant{
+					{ID: "A", Label: "Ann", Kind: sequence.Actor}, {ID: "W", Label: "Web", Kind: sequence.Boundary},
+					{ID: "D", Label: "Store", Kind: sequence.Database}, {ID: "Q", Kind: sequence.Queue},
+				},
+				Groups: []sequence.Group{
+					{Label: "The shop", Participants: []string{"A", "W"}, Fill: diagram.RGB(0, 255, 255)},
+					{Participants: []string{"D"}, Fill: diagram.RGB(255, 0, 0), Transparency: 75},
+					{Label: "Rest", Participants: []string{"Q"}, Transparency: 100},
+				},
+			},
+		},
+		"sequence regions and heads": {
+			"sequenceDiagram\n  rect rgb(0, 0, 255)\n    a-)b: wrap: open\n    rect\n      a--)b: nowrap:dotted\n    end\n  end\n  a<<->>b: both\n  a<<-->>b: wrapped: text\n",
+			sequence.Diagram{Rows: sequence.TopAndBottom, Steps: []sequence.Step{
+				sequence.Region{Fill: diagram.RGB(0, 0, 255), Steps: []sequence.Step{
+					sequence.Message{From: "a", To: "b", Text: "open", Head: sequence.HeadOpen},
+					sequence.Region{Steps: []sequence.Step{
+						sequence.Message{From: "a", To: "b", Text: "dotted", Line: sequence.Dotted, Head: sequence.HeadOpen},
+					}},
+				}},
+				sequence.Message{From: "a", To: "b", Text: "both", Tail: sequence.TailArrow},
+				sequence.Message{From: "a", To: "b", Text: "wrapped: text", Line: sequence.Dotted, Tail: sequence.TailArrow},
+			}},
+		},
+		"sequence participants that appear and end": {
+			"sequenceDiagram\n  a->>b: x\n  create actor c as Carl\n  b->>c: hi\n  destroy b\n  a->>b: stop\n  destroy c\n  c->>a: bye\n",
+			sequence.Diagram{
+				Rows:         sequence.TopAndBottom,
+				Participants: []sequence.Participant{{ID: "a"}, {ID: "b"}, {ID: "c", Label: "Carl", Kind: sequence.Actor}},
+				Steps: []sequence.Step{
+					sequence.Message{From: "a", To: "b", Text: "x"},
+					sequence.Message{From: "b", To: "c", Text: "hi", Creates: true},
+					sequence.Message{From: "a", To: "b", Text: "stop", Destroys: sequence.Receiver},
+					sequence.Message{From: "c", To: "a", Text: "bye", Destroys: sequence.Sender},
+				},
+			},
+		},
+		"sequence numbers that start, step, stop and go on": {
+			"%%{init: {'sequence': {'showSequenceNumbers': true}}}%%\nsequenceDiagram\n  a->>b: 1\n  autonumber 10 5\n  a->>b: 10\n  autonumber off\n  a->>b: hidden\n  autonumber\n  a->>b: 20\n",
+			sequence.Diagram{Rows: sequence.TopAndBottom, Numbering: sequence.Numbered, Steps: []sequence.Step{
+				sequence.Message{From: "a", To: "b", Text: "1"},
+				sequence.Number{Start: 10, Step: 5},
+				sequence.Message{From: "a", To: "b", Text: "10"},
+				sequence.Number{},
+				sequence.Message{From: "a", To: "b", Text: "hidden"},
+				sequence.Number{Start: 20, Step: 5},
+				sequence.Message{From: "a", To: "b", Text: "20"},
+			}},
+		},
 		"sequence participant declared after its first use": {
 			"sequenceDiagram\n  A->>B: x\n  participant B\n",
 			sequence.Diagram{
@@ -219,6 +299,26 @@ func TestParseBuildsTheDiagramThatTheTextDescribes(t *testing.T) {
 			"flowchart\n  a[\"#section; #35;b #lt;\"]\n",
 			flowchart.Diagram{Nodes: []flowchart.Node{{ID: "a", Label: "#section; #b <"}}},
 		},
+		"state directions and comments": {
+			"stateDiagram-v2\n  direction LR %% all\n  A --> B %% next\n  state B { %% inner\n    direction TB\n    C --> D : 5%% off\n" +
+				"    --\n    direction RL\n    E\n  } %% end\n  note right of A\n    x %% y\n  end note\n  state \"a %% b\" as F %% z\n",
+			state.Diagram{
+				Direction: diagram.Right,
+				States: []state.State{
+					{ID: "A"},
+					{ID: "B", Regions: []state.Region{
+						{
+							Direction: diagram.Down, States: []state.State{{ID: "C"}, {ID: "D"}},
+							Transitions: []state.Transition{{From: "C", To: "D", Label: "5%% off"}},
+						},
+						{Direction: diagram.Left, States: []state.State{{ID: "E"}}},
+					}},
+					{ID: "F", Label: "a %% b"},
+				},
+				Transitions: []state.Transition{{From: "A", To: "B"}},
+				Notes:       []state.Note{{State: "A", Text: "x %% y"}},
+			},
+		},
 		"state kinds": {
 			"stateDiagram\n  state f <<fork>>\n  state j [[join]]\n  state c <<choice>>\n",
 			state.Diagram{States: []state.State{
@@ -244,34 +344,60 @@ func TestParseRefusesWhatItCannotDraw(t *testing.T) {
 		reason mermaid.Reason
 		line   int
 	}{
-		"class lollipop":                {"classDiagram\n  A ()-- B\n", mermaid.Unsupported, 2},
-		"class note":                    {"classDiagram\n  note \"text\"\n", mermaid.Unsupported, 2},
-		"class block without an end":    {"classDiagram\n  A --> B\n  class A {\n", mermaid.Syntax, 3},
-		"namespace with an empty part":  {"classDiagram\n  namespace A..B {\n  }\n", mermaid.Syntax, 2},
-		"namespace setting":             {"---\nconfig:\n  class:\n    hierarchicalNamespaces: no\n---\nclassDiagram\n  class A\n", mermaid.Unsupported, 4},
-		"class namespace direction":     {"classDiagram\n  namespace N {\n    direction LR\n  }\n", mermaid.Unsupported, 3},
-		"class text after a relation":   {"classDiagram\n  A --> B C\n", mermaid.Syntax, 2},
-		"entity unknown key":            {"erDiagram\n  A {\n    int id XK\n  }\n", mermaid.Syntax, 3},
-		"entity unknown sign":           {"erDiagram\n  A |x--|| B : has\n", mermaid.Syntax, 2},
-		"sequence async arrow":          {"sequenceDiagram\n  a-)b: x\n", mermaid.Unsupported, 2},
-		"sequence two-way arrow":        {"sequenceDiagram\n  a<<->>b: x\n", mermaid.Unsupported, 2},
-		"sequence box":                  {"sequenceDiagram\n  box Team\n  end\n", mermaid.Unsupported, 2},
-		"sequence actor":                {"sequenceDiagram\n  actor A\n", mermaid.Unsupported, 2},
-		"sequence frame left open":      {"sequenceDiagram\n  loop x\n  a->>b: x\n", mermaid.Syntax, 2},
-		"sequence end without frame":    {"sequenceDiagram\n  a->>b: x\n  end\n", mermaid.Syntax, 3},
-		"sequence else in a loop":       {"sequenceDiagram\n  loop x\n  else y\n  end\n", mermaid.Syntax, 3},
-		"sequence end of no bar":        {"sequenceDiagram\n  a->>b: x\n  deactivate b\n", mermaid.Syntax, 3},
-		"sequence note over nobody":     {"sequenceDiagram\n  a->>b: x\n  Note over a,: y\n", mermaid.Syntax, 3},
-		"sequence message to nobody":    {"sequenceDiagram\n  a->>: x\n", mermaid.Syntax, 2},
-		"title that is a text of lines": {"---\ntitle: |\n  First\n  Second\n---\nerDiagram\n  A\n", mermaid.Unsupported, 2},
-		"title that is a list of lines": {"---\ntitle:\n  - a\n  - b\n---\nerDiagram\n  A\n", mermaid.Unsupported, 2},
-		"title that is a list":          {"---\ntitle: [a, b]\n---\nerDiagram\n  A\n", mermaid.Unsupported, 2},
-		"section that is a list":        {"---\nconfig:\n  er: [a]\n---\nerDiagram\n  A\n", mermaid.Unsupported, 3},
-		"unknown section":               {"---\nconfig:\n  gant:\n    a: b\n---\nerDiagram\n  A\n", mermaid.Unsupported, 4},
-		"state history":                 {"stateDiagram-v2\n  A --> [H]\n", mermaid.Unsupported, 2},
-		"state note without an end":     {"stateDiagram-v2\n  A --> B\n  note right of A\n    text\n", mermaid.Syntax, 3},
-		"state end without a start":     {"stateDiagram-v2\n  A --> B\n  }\n", mermaid.Syntax, 3},
-		"state region outside":          {"stateDiagram-v2\n  A --> B\n  --\n", mermaid.Syntax, 3},
+		"class lollipop":                    {"classDiagram\n  A ()-- B\n", mermaid.Unsupported, 2},
+		"class note without quotes":         {"classDiagram\n  note text\n", mermaid.Syntax, 2},
+		"class note for no class":           {"classDiagram\n  note for \"text\"\n", mermaid.Syntax, 2},
+		"class note without a text":         {"classDiagram\n  class A\n  note for A\n", mermaid.Syntax, 3},
+		"class annotation left open":        {"classDiagram\n  class A <<interface\n", mermaid.Syntax, 2},
+		"class link":                        {"classDiagram\n  class A\n  link A \"https://example.com\"\n", mermaid.Unsupported, 3},
+		"class block without an end":        {"classDiagram\n  A --> B\n  class A {\n", mermaid.Syntax, 3},
+		"namespace with an empty part":      {"classDiagram\n  namespace A..B {\n  }\n", mermaid.Syntax, 2},
+		"namespace setting":                 {"---\nconfig:\n  class:\n    hierarchicalNamespaces: no\n---\nclassDiagram\n  class A\n", mermaid.Unsupported, 4},
+		"class namespace direction":         {"classDiagram\n  namespace N {\n    direction LR\n  }\n", mermaid.Unsupported, 3},
+		"class text after a relation":       {"classDiagram\n  A --> B C\n", mermaid.Syntax, 2},
+		"entity subgraph without an end":    {"erDiagram\n  subgraph a\n  A\n", mermaid.Syntax, 2},
+		"entity subgraph opened twice":      {"erDiagram\n  subgraph a\n  end\n  subgraph a\n  end\n", mermaid.Syntax, 4},
+		"entity subgraph of several words":  {"erDiagram\n  subgraph Customer Domain\n  end\n", mermaid.Syntax, 2},
+		"entity subgraph with rows":         {"erDiagram\n  subgraph a\n  end\n  a {\n    int id\n  }\n", mermaid.Syntax, 4},
+		"entity with rows as a subgraph":    {"erDiagram\n  a {\n    int id\n  }\n  subgraph a\n  end\n", mermaid.Syntax, 5},
+		"entity unknown word":               {"erDiagram\n  A one to some B : has\n", mermaid.Syntax, 2},
+		"entity unknown key":                {"erDiagram\n  A {\n    int id XK\n  }\n", mermaid.Syntax, 3},
+		"entity unknown sign":               {"erDiagram\n  A |x--|| B : has\n", mermaid.Syntax, 2},
+		"sequence half arrow":               {"sequenceDiagram\n  a-|\\b: x\n", mermaid.Unsupported, 2},
+		"sequence link":                     {"sequenceDiagram\n  participant a\n  link a: Home @ https://example.com\n", mermaid.Unsupported, 3},
+		"sequence menu":                     {"sequenceDiagram\n  participant a\n  links a: {\"Home\": \"https://example.com\"}\n", mermaid.Unsupported, 3},
+		"sequence unknown type":             {"sequenceDiagram\n  participant a@{ \"type\": \"robot\" }\n", mermaid.Unsupported, 2},
+		"sequence box of nobody":            {"sequenceDiagram\n  box Team\n  end\n", mermaid.Unsupported, 2},
+		"sequence box left open":            {"sequenceDiagram\n  box Team\n  participant a\n", mermaid.Syntax, 2},
+		"sequence box around a message":     {"sequenceDiagram\n  box Team\n  a->>b: x\n  end\n", mermaid.Syntax, 3},
+		"sequence participant in two boxes": {"sequenceDiagram\n  box\n  actor a\n  end\n  box\n  actor a\n  end\n", mermaid.Syntax, 6},
+		"sequence box of distant columns":   {"sequenceDiagram\n  a->>b: x\n  b->>c: x\n  box\n  actor a\n  actor c\n  end\n", mermaid.Unsupported, 4},
+		"sequence region left open":         {"sequenceDiagram\n  rect red\n  a->>b: x\n", mermaid.Syntax, 2},
+		"sequence region of no colour":      {"sequenceDiagram\n  rect nocolour\n  end\n", mermaid.Unsupported, 2},
+		"sequence created and never used":   {"sequenceDiagram\n  a->>b: x\n  create actor c\n", mermaid.Syntax, 3},
+		"sequence created twice":            {"sequenceDiagram\n  a->>b: x\n  create actor b\n  a->>b: y\n", mermaid.Syntax, 3},
+		"sequence other message creates":    {"sequenceDiagram\n  create actor c\n  a->>b: x\n", mermaid.Syntax, 3},
+		"sequence destroyed and used":       {"sequenceDiagram\n  destroy b\n  a->>b: x\n", mermaid.Syntax, 2},
+		"sequence message after the end":    {"sequenceDiagram\n  a->>b: x\n  destroy b\n  a->>b: y\n  a->>b: z\n", mermaid.Syntax, 5},
+		"sequence numbers by nothing":       {"sequenceDiagram\n  autonumber 1 0\n  a->>b: x\n", mermaid.Unsupported, 2},
+		"sequence numbers setting":          {"---\nconfig:\n  sequence:\n    showSequenceNumbers: maybe\n---\nsequenceDiagram\n  a->>b: x\n", mermaid.Unsupported, 4},
+		"sequence frame left open":          {"sequenceDiagram\n  loop x\n  a->>b: x\n", mermaid.Syntax, 2},
+		"sequence end without frame":        {"sequenceDiagram\n  a->>b: x\n  end\n", mermaid.Syntax, 3},
+		"sequence else in a loop":           {"sequenceDiagram\n  loop x\n  else y\n  end\n", mermaid.Syntax, 3},
+		"sequence end of no bar":            {"sequenceDiagram\n  a->>b: x\n  deactivate b\n", mermaid.Syntax, 3},
+		"sequence note over nobody":         {"sequenceDiagram\n  a->>b: x\n  Note over a,: y\n", mermaid.Syntax, 3},
+		"sequence message to nobody":        {"sequenceDiagram\n  a->>: x\n", mermaid.Syntax, 2},
+		"title that is a text of lines":     {"---\ntitle: |\n  First\n  Second\n---\nerDiagram\n  A\n", mermaid.Unsupported, 2},
+		"title that is a list of lines":     {"---\ntitle:\n  - a\n  - b\n---\nerDiagram\n  A\n", mermaid.Unsupported, 2},
+		"title that is a list":              {"---\ntitle: [a, b]\n---\nerDiagram\n  A\n", mermaid.Unsupported, 2},
+		"section that is a list":            {"---\nconfig:\n  er: [a]\n---\nerDiagram\n  A\n", mermaid.Unsupported, 3},
+		"unknown section":                   {"---\nconfig:\n  gant:\n    a: b\n---\nerDiagram\n  A\n", mermaid.Unsupported, 4},
+		"state history":                     {"stateDiagram-v2\n  A --> [H]\n", mermaid.Unsupported, 2},
+		"state note without an end":         {"stateDiagram-v2\n  A --> B\n  note right of A\n    text\n", mermaid.Syntax, 3},
+		"state directive after a statement": {"stateDiagram-v2\n  A --> B %%{init: {}}%%\n", mermaid.Unsupported, 2},
+		"state unknown direction":           {"stateDiagram-v2\n  state A {\n    direction XY\n  }\n", mermaid.Syntax, 3},
+		"state end without a start":         {"stateDiagram-v2\n  A --> B\n  }\n", mermaid.Syntax, 3},
+		"state region outside":              {"stateDiagram-v2\n  A --> B\n  --\n", mermaid.Syntax, 3},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := mermaid.Parse(c.text, mermaid.Options{})
@@ -283,6 +409,36 @@ func TestParseRefusesWhatItCannotDraw(t *testing.T) {
 				t.Errorf("got reason %v in line %d, want %v in line %d: %v", refused.Reason, refused.Line, c.reason, c.line, err)
 			}
 		})
+	}
+}
+
+func TestCardinalitiesOfAnEntityRelationInWords(t *testing.T) {
+	type ends struct {
+		from, to entity.Cardinality
+		kind     entity.Kind
+	}
+	for written, want := range map[string]ends{
+		"one or zero to zero or one":    {entity.ZeroOrOne, entity.ZeroOrOne, entity.Identifying},
+		"one or more to one or many":    {entity.OneOrMore, entity.OneOrMore, entity.Identifying},
+		"zero or more to zero or many":  {entity.ZeroOrMore, entity.ZeroOrMore, entity.Identifying},
+		"only one to many":              {entity.ExactlyOne, entity.ZeroOrMore, entity.Identifying},
+		"one optionally to many(1)":     {entity.ExactlyOne, entity.OneOrMore, entity.NonIdentifying},
+		"many(0) optionally to 1":       {entity.ZeroOrMore, entity.ExactlyOne, entity.NonIdentifying},
+		"1+--0+":                        {entity.OneOrMore, entity.ZeroOrMore, entity.Identifying},
+		"||..one or more":               {entity.ExactlyOne, entity.OneOrMore, entity.NonIdentifying},
+		"Zero Or More to Only One":      {entity.ZeroOrMore, entity.ExactlyOne, entity.Identifying},
+		"o{--}|":                        {entity.ZeroOrMore, entity.OneOrMore, entity.Identifying},
+		"one or more optionally to one": {entity.OneOrMore, entity.ExactlyOne, entity.NonIdentifying},
+	} {
+		got, err := mermaid.Parse("erDiagram\n  A "+written+" B : has\n", mermaid.Options{})
+		if err != nil {
+			t.Errorf("%s: %v", written, err)
+			continue
+		}
+		relation := entity.Relation{From: "A", To: "B", FromCardinality: want.from, ToCardinality: want.to, Kind: want.kind, Label: "has"}
+		if d, ok := got.Diagram.(entity.Diagram); !ok || !reflect.DeepEqual(d.Relations, []entity.Relation{relation}) {
+			t.Errorf("%s: got %+v, want %+v", written, got.Diagram, relation)
+		}
 	}
 }
 

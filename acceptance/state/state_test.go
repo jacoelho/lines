@@ -201,3 +201,47 @@ func sameStates(t *testing.T, got, want drawing.Drawing, noteID string) {
 	same(t, "edge", gotEdges, wantEdges)
 	same(t, "word", words(got.Texts), words(want.Texts))
 }
+
+func TestRegionsFlowInTheirOwnDirection(t *testing.T) {
+	for written, along := range map[string]diagram.Point{"TB": {Y: 1}, "BT": {Y: -1}, "LR": {X: 1}, "RL": {X: -1}} {
+		for _, outer := range []string{"TB", "LR"} {
+			t.Run(written+" in "+outer, func(t *testing.T) {
+				d := parse(t, "stateDiagram-v2\n  direction "+outer+"\n  state One {\n    direction "+written+"\n    A --> B\n    state Inner {\n      C --> D\n    }\n  }\n"+
+					"  state Two {\n    direction "+written+"\n    E --> F\n    --\n    G --> H\n  }\n  One --> Two\n")
+				s := arrange(t, d)
+				around := diagram.Point{Y: 1}
+				if outer == "LR" {
+					around = diagram.Point{X: 1}
+				}
+				for ends, want := range map[[2]string]diagram.Point{
+					{"A", "B"}: along, {"C", "D"}: along, {"E", "F"}: along, {"G", "H"}: around, {"One", "Two"}: around,
+				} {
+					from, to := box(t, s, ends[0]).Rect, box(t, s, ends[1]).Rect
+					right, below := to.X >= from.X+from.Width, to.Y >= from.Y+from.Height
+					left, above := to.X+to.Width <= from.X, to.Y+to.Height <= from.Y
+					follows := map[diagram.Point]bool{{X: 1}: right, {X: -1}: left, {Y: 1}: below, {Y: -1}: above}
+					if !follows[want] {
+						t.Errorf("%s is at %+v and %s at %+v, want the second one after the first along %+v", ends[0], from, ends[1], to, want)
+					}
+				}
+				picture := strings.Join(renderAll(t, d).terminal.Lines, "\n")
+				for _, name := range []string{"One", "Inner", "Two", "A", "B", "C", "D", "E", "F", "G", "H"} {
+					if !strings.Contains(picture, name) {
+						t.Errorf("%q is missing in the terminal:\n%s", name, picture)
+					}
+				}
+			})
+		}
+	}
+}
+
+func TestStateWithANoteFollowsTheDirectionAroundIt(t *testing.T) {
+	d := parse(t, "stateDiagram-v2\n  direction TB\n  state S {\n    a --> b\n    b --> c\n  }\n  note right of S : remark\n")
+	out, err := terminal.Render(t.Context(), d, terminal.Options{Width: 120})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out.Nodes["a"].Y >= out.Nodes["b"].Y {
+		t.Errorf("b is not below a:\n%s", strings.Join(out.Lines, "\n"))
+	}
+}

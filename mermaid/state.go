@@ -13,15 +13,15 @@ type stateContent struct {
 	descriptions []string
 	kind         state.Kind
 	regions      []boxIndex
+	direction    diagram.Direction
 	notes        []state.Note
 	transitions  []state.Transition
 }
 
 type stateReader struct {
-	doc       document
-	direction diagram.Direction
-	nest      nest[stateContent]
-	note      *openNote
+	doc  document
+	nest nest[stateContent]
+	note *openNote
 }
 
 // openNote is a note whose text goes on until "end note".
@@ -57,7 +57,7 @@ func readStates(doc document) (diagram.Diagram, error) {
 		return nil, err
 	}
 	r.nest.leave()
-	return state.Diagram{Title: doc.title, Accessible: r.doc.accessible, Direction: r.direction, Region: r.region(r.nest.inside(), root)}, nil
+	return state.Diagram{Title: doc.title, Accessible: r.doc.accessible, Region: r.region(r.nest.inside(), root)}, nil
 }
 
 func takeStateID(c *cursor) string {
@@ -65,6 +65,8 @@ func takeStateID(c *cursor) string {
 }
 
 var (
+	// stateText is the literal of dropComment: a description or label reaches from its colon to the end of the line.
+	stateText             = regexp.MustCompile(`^(?:(?:classDef|style)\s(?:[^%]|%[^%])*|(?:"[^"]*"|:::|:.*|[^":%]|%[^%])*)`)
 	refusedStateStatement = regexp.MustCompile(`^(click|scale|hide)\s|^[^:"]*\[H\*?\]`)
 	noteStart             = regexp.MustCompile(`^note\s+(right|left)\s+of\s+`)
 	stateKind             = regexp.MustCompile(`^(?:<<(choice|fork|join)>>|\[\[(choice|fork|join)\]\])`)
@@ -82,10 +84,10 @@ func (r *stateReader) statement(c *cursor) error {
 		r.note = nil
 		return nil
 	}
-	if c.done() {
-		return nil
-	}
 	if found, err := r.doc.readAccessible(c); found {
+		return err
+	}
+	if _, err := c.dropComment(stateText); err != nil || c.done() {
 		return err
 	}
 	switch {
@@ -101,11 +103,8 @@ func (r *stateReader) statement(c *cursor) error {
 		r.nest.enter(r.addRegion(self), opened)
 		return nil
 	case c.takeWord("direction"):
-		if len(r.nest.open) > 1 {
-			return c.refuse()
-		}
 		direction, err := readDirection(c)
-		r.direction = direction
+		r.nest.content(r.nest.current()).direction = direction
 		return err
 	case c.takeWord("state"):
 		return r.declare(c)
@@ -254,7 +253,7 @@ func (r *stateReader) end(c *cursor) (string, error) {
 }
 
 func (r *stateReader) region(inside map[boxIndex][]boxIndex, self boxIndex) state.Region {
-	region := state.Region{Transitions: r.nest.content(self).transitions}
+	region := state.Region{Direction: r.nest.content(self).direction, Transitions: r.nest.content(self).transitions}
 	for _, i := range inside[self] {
 		content := r.nest.content(i)
 		s := state.State{

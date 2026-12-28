@@ -124,10 +124,10 @@ func (c *canvas) scene(s diagram.Scene) {
 	for _, l := range s.Lines {
 		l = drawn(l)
 		cells := c.path(l.Points)
-		if b, ok := boxes[l.From]; ok {
+		if b, ok := boxes[l.From]; ok || l.Tail != diagram.NoMarker {
 			c.end(cells, b, l.Tail, l)
 		}
-		if b, ok := boxes[l.To]; ok {
+		if b, ok := boxes[l.To]; ok || l.Head != diagram.NoMarker {
 			slices.Reverse(cells)
 			c.end(cells, b, l.Head, l)
 		}

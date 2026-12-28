@@ -16,21 +16,22 @@ var (
 // written is a text colour on a fill. A picture has few of them and many texts.
 type written struct {
 	color, under Paint
-	seen         diagram.Color // of the fill with the transparent ones over it
+	seen         diagram.Color // of the fill with the transparent paint over it
 }
 
-// blend returns the colour that paints over each other make.
-func (c Colors) blend(paints []Paint) diagram.Color {
-	seen := paints[0].Color(c)
-	for _, p := range paints[1:] {
-		r0, g0, b0, _ := seen.RGB()
-		r1, g1, b1, _ := p.Color(c).RGB()
-		mix := func(below, over uint8) uint8 {
-			return uint8((int(below)*p.Transparency + int(over)*(100-p.Transparency)) / 100)
-		}
-		seen = diagram.RGB(mix(r0, r1), mix(g0, g1), mix(b0, b1))
+// over returns one paint that looks like a paint on another.
+func (c Colors) over(below, above Paint) Paint {
+	through := below.Transparency * above.Transparency
+	opaque := 100*100 - through
+	if above.Transparency == 0 || opaque == 0 {
+		return above
 	}
-	return seen
+	r0, g0, b0, _ := below.Color(c).RGB()
+	r1, g1, b1, _ := above.Color(c).RGB()
+	mix := func(from, to uint8) uint8 {
+		return uint8((int(from)*above.Transparency*(100-below.Transparency) + int(to)*100*(100-above.Transparency)) / opaque)
+	}
+	return Paint{Fixed: diagram.RGB(mix(r0, r1), mix(g0, g1), mix(b0, b1)), Transparency: through / 100}
 }
 
 // readable is the least contrast that WCAG 2 (success criterion 1.4.3) allows, which is that of large text. Small text
