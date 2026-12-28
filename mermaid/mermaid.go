@@ -124,6 +124,21 @@ var grammars = map[string]grammar{
 	"agentflow":          agentflowGrammar,
 	"agentflow-beta":     agentflowGrammar,
 
+	"block":      blockGrammar,
+	"block-beta": blockGrammar,
+
+	"C4Context":    c4Grammar(false),
+	"C4Container":  c4Grammar(false),
+	"C4Component":  c4Grammar(false),
+	"C4Dynamic":    c4Grammar(true),
+	"C4Deployment": c4Grammar(false),
+
+	"swimlane":      swimlaneGrammar,
+	"swimlane-beta": swimlaneGrammar,
+
+	"architecture":      architectureGrammar,
+	"architecture-beta": architectureGrammar,
+
 	"railroad":           railroadGrammar(railroadCalls),
 	"railroad-beta":      railroadGrammar(railroadCalls),
 	"railroad-ebnf":      railroadGrammar(railroadEBNF),

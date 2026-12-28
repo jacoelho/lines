@@ -774,6 +774,15 @@ var sides = map[diagram.Direction]heading{diagram.Right: right, diagram.Down: do
 // The doors belong to the router until the next call with the same role.
 func (r *router) doors(l graph.LinkIndex, end, other graph.ItemIndex, role endRole) []door {
 	b := r.rects[end]
+	dock := r.p.Links[l].FromDock
+	if role == arriving {
+		dock = r.p.Links[l].ToDock
+	}
+	asked, only := sides[dock.Side]
+	middle := b
+	if dock.Beside != 0 {
+		middle = r.rects[dock.Beside]
+	}
 	inward := r.p.Ancestor(end, other)
 	want, flows := sides[r.flows[l]]
 	a, z := r.rects[r.p.Links[l].From], r.rects[r.p.Links[l].To]
@@ -805,8 +814,8 @@ func (r *router) doors(l graph.LinkIndex, end, other graph.ItemIndex, role endRo
 	}
 	x0, x1 := r.column(b.X), r.column(b.Right())
 	y0, y1 := r.row(b.Y), r.row(b.Bottom())
-	midX := x0 + graph.Port(b.Width, r.grid.X)/r.grid.X
-	midY := y0 + graph.Port(b.Height, r.grid.Y)/r.grid.Y
+	midX := r.column(middle.X) + graph.Port(middle.Width, r.grid.X)/r.grid.X
+	midY := r.row(middle.Y) + graph.Port(middle.Height, r.grid.Y)/r.grid.Y
 	lastX, lastY := x1-1, y1-1
 	if r.grid.X == 1 {
 		lastX--
@@ -818,6 +827,9 @@ func (r *router) doors(l graph.LinkIndex, end, other graph.ItemIndex, role endRo
 	fromY, toY := min(y0+1, midY), max(lastY, midY)
 	found := slices.Grow(r.doorBuffer[role][:0], 2*(toX-fromX+1)+2*(toY-fromY+1))
 	add := func(side heading, x, y, off int) {
+		if only && side != asked {
+			return
+		}
 		c, step, once := r.at(x, y), offCentre, cost(0)
 		switch {
 		case off != 0 && slants(c):
@@ -967,7 +979,7 @@ func (r *router) signWidth(l graph.LinkIndex, c cell) int {
 func (r *router) passable(l graph.LinkIndex, c cell) bool {
 	o := r.cells[c].owner
 	return o == graph.NoItem || r.p.Items[o].Kind == graph.Container &&
-		(r.p.Ancestor(o, r.p.Links[l].From) || r.p.Ancestor(o, r.p.Links[l].To))
+		(r.p.Items[o].Open || r.p.Ancestor(o, r.p.Links[l].From) || r.p.Ancestor(o, r.p.Links[l].To))
 }
 
 // draw finds the cheapest path of a link with the A* algorithm, and records it.
@@ -992,7 +1004,7 @@ func (r *router) draw(l graph.LinkIndex) error {
 	defer r.clearGoals(goals)
 	for i := range r.open {
 		it := graph.ItemIndex(i)
-		r.open[i] = r.p.Items[i].Kind == graph.Container && (r.p.Ancestor(it, link.From) || r.p.Ancestor(it, link.To))
+		r.open[i] = r.p.Items[i].Kind == graph.Container && (r.p.Items[i].Open || r.p.Ancestor(it, link.From) || r.p.Ancestor(it, link.To))
 	}
 	target := r.rects[link.To]
 	x0, x1 := r.column(target.X), r.column(target.Right())
@@ -1172,7 +1184,22 @@ func (r *router) draw(l graph.LinkIndex) error {
 			}
 		}
 	}
-	panic("route: boxes stand closer than the grid allows")
+	r.record(l, r.direct(starts, goals))
+	return nil
+}
+
+// direct joins two boxes over everything between them, for a link that other boxes shut in.
+func (r *router) direct(starts, goals []door) []step {
+	cheapest := func(doors []door) door {
+		return slices.MinFunc(doors, func(a, b door) int { return cmp.Compare(a.extra, b.extra) })
+	}
+	from, to := cheapest(starts), cheapest(goals)
+	a, z := r.point(from.at), r.point(to.at)
+	corner := graph.Point{X: a.X, Y: z.Y}
+	if from.out.flat() {
+		corner = graph.Point{X: z.X, Y: a.Y}
+	}
+	return r.steps([]graph.Point{a, corner, z})
 }
 
 // improve records a way to a state, and reports whether it is cheaper than the known one.
@@ -1209,7 +1236,7 @@ func (r *router) trace(s state, reuse []step) []step {
 }
 
 // loop draws a link from a box to itself on the side where it disturbs least. It prefers a side that the flow
-// does not use.
+// does not use, and crosses another box only when every side is blocked.
 func (r *router) loop(l graph.LinkIndex) []step {
 	item := r.p.Links[l].From
 	b := r.rects[item]
@@ -1218,7 +1245,7 @@ func (r *router) loop(l graph.LinkIndex) []step {
 	midX, midY := x0+graph.Port(b.Width, r.grid.X)/r.grid.X, y0+graph.Port(b.Height, r.grid.Y)/r.grid.Y
 	const depth = 3
 	var best []step
-	least := unreached
+	least := 2 * unreached
 	try := func(side heading, start cell, back heading, span int, extra cost) {
 		c := start
 		path := []step{{c, arm(side)}}
@@ -1249,7 +1276,10 @@ func (r *router) loop(l graph.LinkIndex) []step {
 		for _, s := range path {
 			total += r.meet(l, s.at, s.arms)
 		}
-		if unblocked && total < least {
+		if !unblocked {
+			total += unreached
+		}
+		if total < least {
 			best, least = path, total
 		}
 	}
@@ -1272,7 +1302,7 @@ func (r *router) loop(l graph.LinkIndex) []step {
 		}
 	}
 	if best == nil {
-		panic("route: no side of a box is free for a loop")
+		panic("route: a box is too small for a loop")
 	}
 	return best
 }

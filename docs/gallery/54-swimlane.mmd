@@ -1,0 +1,27 @@
+swimlane LR
+%% title: Swimlanes: steps, handovers and a box in a lane
+%% check: Four lanes stand below each other and are equally long, every step is right of the one before it, the answer Yes and the answer No leave the same decision, the edge to the new draft leads back, and the box Tests lies inside the lane Build.
+  subgraph author [Author]
+    draft([Write draft])
+    change[Change draft]
+  end
+  subgraph review [Review]
+    check{Ready?}
+  end
+  subgraph build [Build]
+    pack[Build package]
+    subgraph tests [Tests]
+      unit[Unit tests]
+      load[Load tests]
+    end
+  end
+  subgraph shop [Shop]
+    sell((Sold))
+  end
+  draft --> check
+  check -->|No| change
+  change -.-> draft
+  check ==>|Yes| pack
+  pack --> unit & load
+  unit --> sell
+  load --> sell

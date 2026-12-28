@@ -84,7 +84,7 @@ func Place(ctx context.Context, p *graph.Problem, attempt Attempt) (Placement, e
 			} else {
 				size.Height = max(size.Height, room.Height)
 			}
-			pl.size[i] = pl.leafSize(size, looped[i])
+			pl.size[i] = LeafSize(size, pl.grid, looped[i])
 		}
 	}
 	pl.sortLinks()
@@ -141,11 +141,12 @@ func bundleRoom(links []graph.Link, grid graph.Pitch) map[int]graph.Size {
 	return room
 }
 
-func (pl *placer) leafSize(s graph.Size, looped bool) graph.Size {
+// LeafSize returns the size of a leaf on the grid, with room for a link to itself when it is looped.
+func LeafSize(s graph.Size, grid graph.Pitch, looped bool) graph.Size {
 	if looped {
-		s.Width, s.Height = max(s.Width, 5*pl.grid.X), max(s.Height, 5*pl.grid.Y)
+		s.Width, s.Height = max(s.Width, 5*grid.X), max(s.Height, 5*grid.Y)
 	}
-	return graph.Size{Width: graph.EvenSteps(s.Width, pl.grid.X), Height: graph.EvenSteps(s.Height, pl.grid.Y)}
+	return graph.Size{Width: graph.EvenSteps(s.Width, grid.X), Height: graph.EvenSteps(s.Height, grid.Y)}
 }
 
 func (pl *placer) sortLinks() {
@@ -203,25 +204,16 @@ func (pl *placer) arrange(group groupIndex, towards pull) error {
 		pl.size[group] = size
 		return nil
 	}
-	pad := pl.padding()
-	heading := graph.RoundUp(it.Heading.Height, pl.grid.Y)
+	room := pl.p.Frame(graph.ItemIndex(group))
 	for _, k := range kids {
-		pl.rel[k].X += pad.Width
-		pl.rel[k].Y += pad.Height + heading
+		pl.rel[k].X += room.Side
+		pl.rel[k].Y += room.Top
 	}
 	pl.size[group] = graph.Size{
-		Width:  graph.RoundUp(max(size.Width, it.Heading.Width)+2*pad.Width, pl.grid.X),
-		Height: graph.RoundUp(size.Height+2*pad.Height+heading, pl.grid.Y),
+		Width:  graph.RoundUp(max(size.Width, it.Heading.Width)+2*room.Side, pl.grid.X),
+		Height: graph.RoundUp(room.Top+size.Height+room.Bottom, pl.grid.Y),
 	}
 	return nil
-}
-
-// padding is the space between the border of a container and its content.
-func (pl *placer) padding() graph.Size {
-	return graph.Size{
-		Width:  max(pl.p.Gap.Width-pl.grid.X, pl.grid.X),
-		Height: max(pl.p.Gap.Height-pl.grid.Y, pl.grid.Y),
-	}
 }
 
 // widthWithin returns the width that the containers around the content of a group leave of the limit, 0 for no limit.
@@ -232,7 +224,7 @@ func (pl *placer) widthWithin(group groupIndex) int {
 	width := pl.attempt.Width
 	for g := group; g != pl.top; g = pl.group(pl.p.Items[g].Parent) {
 		if pl.p.Items[g].Kind == graph.Container {
-			width -= 2 * pl.padding().Width
+			width -= 2 * pl.p.Frame(graph.ItemIndex(g)).Side
 		}
 	}
 	return max(1, width)

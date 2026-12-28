@@ -30,6 +30,7 @@ type Item struct {
 	Heading   Size                   // text at the top of a container
 	Direction diagram.Direction      // of a container, Free takes that of the parent
 	Parts     PartOrder              // of a container
+	Open      bool                   // links of other items may cross a container, and two such containers may share a border
 	Rules     []int                  // heights inside a leaf of its Size at which a line runs across it
 	LongSides bool                   // lines should meet one of the two long sides of a leaf, and only those may grow
 	Rigid     bool                   // a leaf must not grow to meet a line, because that would distort its outline or contents
@@ -64,6 +65,17 @@ type Link struct {
 	Labels   []Tag
 	TailSize Size // of the sign at From, across the link and along it
 	HeadSize Size // of the sign at To
+	FromDock Dock
+	ToDock   Dock
+}
+
+// Dock asks for the place where a link meets its item. The zero value leaves the place to the router. A link from an
+// item to itself has no use for it.
+type Dock struct {
+	Side diagram.Direction // Free for any side
+	// Beside is an item inside this container whose middle the link should meet, 0 for that of the container. The
+	// first item of a Problem is inside no other.
+	Beside ItemIndex
 }
 
 // Tag is a text on a link.
@@ -103,6 +115,7 @@ type (
 type Box struct {
 	ID, Parent string // Parent is the container, empty at the top level
 	Rect       Rect
+	Open       bool
 }
 
 // Edge is a routed link.
@@ -187,6 +200,16 @@ func (p *Problem) Ancestor(a, b ItemIndex) bool {
 		}
 	}
 	return false
+}
+
+// Frame is the room between the border of a container and what it holds.
+type Frame struct{ Side, Top, Bottom int }
+
+// Frame returns the room that a container needs, with its heading above what it holds.
+func (p *Problem) Frame(container ItemIndex) Frame {
+	grid := Grid(p.Gap)
+	side, end := max(p.Gap.Width-grid.X, grid.X), max(p.Gap.Height-grid.Y, grid.Y)
+	return Frame{Side: side, Top: end + RoundUp(p.Items[container].Heading.Height, grid.Y), Bottom: end}
 }
 
 // HolderID returns the ID of the nearest container around an item, or "" at the top level.

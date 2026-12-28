@@ -44,20 +44,10 @@ type boxText struct {
 // closer together, then labels are wrapped, then the flow is turned. A figure that still does not fit keeps its
 // natural size.
 func (f *Figure) Arrange(ctx context.Context, m diagram.Medium, o diagram.Options) (diagram.Scene, error) {
-	if err := ctx.Err(); err != nil {
-		return diagram.Scene{}, err
-	}
-	if err := validate.Medium(m); err != nil {
-		return diagram.Scene{}, err
-	}
-	if m.Gap.Width < 2 || m.Gap.Height < 2 {
-		return diagram.Scene{}, &diagram.InvalidError{Reason: fmt.Sprintf("a medium with a gap of %d by %d leaves no room for lines between boxes", m.Gap.Width, m.Gap.Height)}
-	}
-	index, edges, err := f.check(o)
+	a, err := f.arranger(ctx, m, o)
 	if err != nil {
 		return diagram.Scene{}, err
 	}
-	a := arranger{f: f, m: m, index: index, edges: edges}
 	p, texts := a.problem()
 	d, naturalErr := layout.Arrange(ctx, p, o.Seeds)
 	var natural diagram.Scene
@@ -85,6 +75,24 @@ func (f *Figure) Arrange(ctx context.Context, m diagram.Medium, o diagram.Option
 		}
 	}
 	return natural, naturalErr
+}
+
+// arranger checks the figure and the medium.
+func (f *Figure) arranger(ctx context.Context, m diagram.Medium, o diagram.Options) (*arranger, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if err := validate.Medium(m); err != nil {
+		return nil, err
+	}
+	if m.Gap.Width < 2 || m.Gap.Height < 2 {
+		return nil, &diagram.InvalidError{Reason: fmt.Sprintf("a medium with a gap of %d by %d leaves no room for lines between boxes", m.Gap.Width, m.Gap.Height)}
+	}
+	index, edges, err := f.check(o)
+	if err != nil {
+		return nil, err
+	}
+	return &arranger{f: f, m: m, index: index, edges: edges}, nil
 }
 
 // runsDownward reports whether turning the figure down would change nothing.
@@ -144,7 +152,7 @@ func (a *arranger) problem() (*graph.Problem, [][]diagram.Text) {
 	a.boxes = make([]boxText, len(a.f.Boxes))
 	for i, b := range a.f.Boxes {
 		a.boxes[i] = a.content(b)
-		it := graph.Item{ID: b.ID, Parent: b.Parent, Kind: b.Kind, Parts: b.Parts}
+		it := graph.Item{ID: b.ID, Parent: b.Parent, Kind: b.Kind, Parts: b.Parts, Open: b.Open}
 		if b.Kind == graph.Leaf {
 			it.Size = a.boxes[i].size
 			it.LongSides = b.Shape == diagram.Bar
@@ -169,6 +177,8 @@ func (a *arranger) problem() (*graph.Problem, [][]diagram.Text) {
 	texts := make([][]diagram.Text, len(a.edges))
 	for i, e := range a.edges {
 		l := graph.Link{ID: e.ID, From: a.index[e.From], To: a.index[e.To], Hidden: e.Hidden}
+		l.FromDock = graph.Dock{Side: e.FromDock.Side, Beside: a.index[e.FromDock.Beside]}
+		l.ToDock = graph.Dock{Side: e.ToDock.Side, Beside: a.index[e.ToDock.Beside]}
 		if a.m.MarkerSize != nil && !e.Hidden {
 			l.TailSize, l.HeadSize = graph.Size(a.m.MarkerSize(e.Tail)), graph.Size(a.m.MarkerSize(e.Head))
 		}
@@ -498,6 +508,10 @@ func (a *arranger) symbolSize(b Box) graph.Size {
 		return graph.Size{}
 	}
 	line := a.m.Measure("x", diagram.LabelText)
+	if b.Look == Small {
+		grid := graph.Grid(graph.Size(a.m.Gap))
+		return graph.Size{Width: min(line.Height, 2*grid.X), Height: min(line.Height, 2*grid.Y)}
+	}
 	switch b.Shape {
 	case diagram.StartDot, diagram.EndDot:
 		return graph.Size{Width: line.Height, Height: line.Height}

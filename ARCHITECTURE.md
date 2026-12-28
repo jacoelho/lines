@@ -54,7 +54,11 @@ lines/
 │   ├── wardley/            value, validation, arrangement of its own
 │   ├── railroad/           value, validation, arrangement of its own
 │   ├── requirement/        value, validation, arrangement
-│   └── usecase/            value, validation, arrangement
+│   ├── usecase/            value, validation, arrangement
+│   ├── architecture/       value, validation, places from the sides of its edges
+│   ├── swimlane/           value, validation, places in lanes
+│   ├── block/              value, validation, places in a table
+│   └── c4/                 value, validation, places in rows
 ├── mermaid/                text to diagram value, one file per kind
 ├── render/
 │   ├── svg/                scene to SVG
@@ -66,6 +70,7 @@ lines/
     ├── lettering/          line breaks for a width limit, size of text, title
     ├── columns/            the row of boxes at the top of a timeline and of a user journey
     ├── figure/             boxes and edges of a graph kind to a scene, box contents
+    ├── tracks/             columns and rows for boxes whose places the text decides
     ├── layout/             graph in, placed graph out: seeds, selection
     │   ├── graph/          sized nodes, containers, edges, and their positions
     │   ├── place/          structure discovery and node placement
@@ -79,6 +84,7 @@ lines/
 | --- | --- | --- |
 | `diagram` | The contract between kinds and outputs | Standard library |
 | `diagram/flowchart`, `class`, `state`, `entity`, `requirement`, `usecase` | What the diagram means, and how a node of that kind looks | `diagram`, `internal/figure`, `internal/layout/graph`, `internal/validate` |
+| `diagram/architecture`, `swimlane`, `block`, `c4` | The same, with the places of the boxes, which the text decides | `diagram`, `internal/figure`, `internal/layout/graph`, `internal/tracks`, `internal/lettering`, `internal/limit`, `internal/validate`; `swimlane` and `block` also `diagram/flowchart` |
 | `diagram/sequence` | The same, with positions from order alone, without seeds or a score | `diagram`, `internal/lettering`, `internal/limit`, `internal/validate` |
 | Every other kind below `diagram` | The same, with positions from the values alone | `diagram`, `internal/lettering`, `internal/limit`, `internal/validate`; `timeline` and `journey` also `internal/columns` |
 | `mermaid` | Grammar and notation of text, positions in errors, the supported subset | The kinds, `diagram`, `internal/limit`, `golang.org/x/image/colornames` |
@@ -90,6 +96,7 @@ lines/
 | `internal/limit` | The check of an amount or an area against its limit, and the default limits of edges and elements | `diagram` |
 | `internal/validate` | What all kinds check, and the IDs of edges and tasks without one | `diagram` |
 | `internal/lettering` | Line breaks, size of text in a medium, whether a medium is a terminal, the title of a scene, moving a scene, a text in the middle of a box, the width of texts in columns and of the bars in a terminal | `diagram` |
+| `internal/tracks` | Columns and rows of boxes, and tables inside tables, with room for the lines between them | `internal/layout/graph` |
 | `internal/layout` | Seeds, parallel attempts, choice of the winner, its improvement | `diagram`, its subpackages |
 | `internal/layout/graph` | The graph to lay out, and its geometry | `diagram` |
 | `internal/layout/place`, `route`, `score` | One step of the layout each | `diagram`, `internal/layout/graph`; `place` and `route` also `internal/limit` |
@@ -174,6 +181,12 @@ The diagram is first drawn at its natural size, and that drawing is kept when it
 A drawing within the limit is taken even when it has a defect.
 
 Free placement adds a cost for the estimated width beyond the limit, except in a connected part of more than 150 boxes. Separate parts fill rows within the limit. Inside a container, the limit is what the padding of the containers around it leaves.
+
+### Boxes with given places
+
+In architecture, swimlane, block and C4 diagrams the text decides where the boxes stand. The kind computes their rectangles with `internal/tracks`, and `layout.Route` adds the lines and their labels. This path has no seeds and moves no box, so a line has more bends when the text puts its two boxes far apart.
+
+An edge can name the side of a box where it ends. A line that other boxes shut in is drawn over them and reported as a defect.
 
 ### Algorithms
 

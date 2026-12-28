@@ -188,6 +188,32 @@ The role of a node chooses its shape, and a flow is a container. A flow with `vi
 
 The diagram runs from left to right unless `direction` says otherwise. Every actor is the same stick figure, so the actor types `hollow` and `awesome` and the icons are ignored with a warning. A terminal shows an actor as a box with the sign ☺ before its name.
 
+## Architecture
+
+![The services of a web shop, with a queue that feeds three workers](images/architecture.png)
+
+The sides in the edges decide where services stand: `a:R -- L:b` puts `b` to the right of `a`. `align row` and `align column` keep services on one line. An icon is shown as a small word under the label. Services that lines join keep their places, so a drawing can stay wider than the width limit.
+
+## Swimlane
+
+![The steps of a process in parallel lanes, with arrows from lane to lane](images/swimlane.png)
+
+The syntax is that of a flowchart, and each subgraph at the top level is a lane. All lanes are equally long, and a node in no lane stands behind the last one. An edge that ends at a lane is refused.
+
+## Block
+
+![The services and the storage of a shop as a table of blocks](images/block.png)
+
+The text chooses the columns, so a wide table can stay wider than the width limit. A terminal shows a block arrow as a thick line with its text.
+
+## C4
+
+![The containers of a shop, with a customer and a payment service outside it](images/c4.png)
+
+Elements stand in rows of four, with boundaries below them, two in a row. `UpdateLayoutConfig` changes both numbers. Only `C4Dynamic` numbers its relations. A narrow output gets shorter rows. A terminal marks a database with ⌭ and a queue with ⊃.
+
+Settings: `c4.c4ShapeInRow` and `c4.c4BoundaryInRow`.
+
 ## Info
 
 Draws one box with the version of the Mermaid syntax that this library follows.

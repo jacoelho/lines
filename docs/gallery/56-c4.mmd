@@ -1,0 +1,20 @@
+C4Dynamic
+%% title: C4: numbered relations between a person, systems and containers
+%% check: Customer and Payment service stand in the first row, and the boundary Shop below them holds four containers in two rows, with Orders data as a cylinder and Order events as a lying cylinder. The relations have the numbers 1 to 6, number 4 has an arrow at both ends, the arrow of number 6 is at the web shop, and number 3 is orange.
+  Person(customer, "Customer", "Buys books and reads news about orders")
+  System_Ext(payment, "Payment service", "Takes the money")
+  System_Boundary(shop, "Shop") {
+    Container(web, "Web shop", "TypeScript", "Shows books and takes orders")
+    Container(orders, "Order service", "Go", "Checks and keeps orders")
+    ContainerQueue(events, "Order events", "NATS")
+    ContainerDb(data, "Orders data", "PostgreSQL", "Orders and their states")
+  }
+  Rel(customer, web, "Places an order", "HTTPS")
+  Rel(web, orders, "Sends the order", "JSON")
+  Rel(orders, data, "Writes the order", "SQL")
+  BiRel(orders, payment, "Asks for the money", "HTTPS")
+  Rel(orders, events, "Says that it is paid")
+  Rel_Back(web, events, "Shows the new state")
+  UpdateElementStyle(payment, $bgColor="#eeeeee", $borderColor="#888888")
+  UpdateRelStyle(orders, data, $textColor="#b35900", $lineColor="#b35900")
+  UpdateLayoutConfig($c4ShapeInRow="2")
