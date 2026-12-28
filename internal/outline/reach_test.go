@@ -46,6 +46,8 @@ func TestLinesEndOnTheOutlineOfTheirShape(t *testing.T) {
 		"stored data":         diagram.StoredData,
 		"display":             diagram.Display,
 		"loop limit":          diagram.LoopLimit,
+		"cloud":               diagram.Cloud,
+		"bang":                diagram.Bang,
 	}
 	for name, shape := range shapes {
 		sizes := map[string]diagram.Size{"wide": {Width: 120, Height: 48}, "tall": {Width: 60, Height: 144}}

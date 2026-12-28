@@ -152,7 +152,7 @@ func TestRefusedFlowcharts(t *testing.T) {
 		"graph\na[one (two)]":                   {Reason: mermaid.Syntax, Line: 2, Column: 7, Text: "(two)]"},
 		"graph\na -->":                          {Reason: mermaid.Syntax, Line: 2, Column: 6},
 		"graph\nb ~~~|x| c":                     {Reason: mermaid.Unsupported, Line: 2, Column: 6, Text: "|x| c"},
-		"graph\na@{ shape: cloud }":             {Reason: mermaid.Unsupported, Line: 2, Column: 5, Text: "shape: cloud"},
+		"graph\na@{ shape: star }":              {Reason: mermaid.Unsupported, Line: 2, Column: 5, Text: "shape: star"},
 		"graph\na@{ icon: x }":                  {Reason: mermaid.Unsupported, Line: 2, Column: 5, Text: "icon"},
 		"graph\na@{ shape: doc":                 {Reason: mermaid.Syntax, Line: 2, Column: 15},
 		"graph\na e@--> b e@--> c":              {Reason: mermaid.Syntax, Line: 2, Column: 11, Text: "e@--> c"},

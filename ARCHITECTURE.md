@@ -44,7 +44,10 @@ lines/
 │   ├── quadrant/           value, validation, arrangement of its own
 │   ├── radar/              value, validation, arrangement of its own
 │   ├── treemap/            value, validation, arrangement of its own
-│   └── venn/               value, validation, arrangement of its own
+│   ├── venn/               value, validation, arrangement of its own
+│   ├── mindmap/            value, validation, arrangement of its own
+│   ├── ishikawa/           value, validation, arrangement of its own
+│   └── cynefin/            value, validation, arrangement of its own
 ├── mermaid/                text to diagram value, one file per kind
 ├── render/
 │   ├── svg/                scene to SVG

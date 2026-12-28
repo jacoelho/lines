@@ -131,3 +131,35 @@ func edges(r diagram.Rect) (x0, y0, x1, y1 float64) {
 func centre(r diagram.Rect) Point {
 	return Point{float64(r.X) + float64(r.Width)/2, float64(r.Y) + float64(r.Height)/2}
 }
+
+// frill is how far the edge of a cloud or a bang goes in and out.
+const frill = 8.0
+
+// frilled returns an outline whose edge goes out to the rectangle and back to the line of the frill inside it, in parts
+// about as long as the given length. The number of parts is odd on every side, so that the middle of the side touches the
+// rectangle.
+func frilled(r diagram.Rect, length float64, part func(from, to, out Point) []Segment) Path {
+	x0, y0, x1, y1 := edges(r)
+	deep := min(frill, (x1-x0)/4, (y1-y0)/4)
+	x0, y0, x1, y1 = x0+deep, y0+deep, x1-deep, y1-deep
+	corners := []Point{{x0, y0}, {x1, y0}, {x1, y1}, {x0, y1}, {x0, y0}}
+	path := Path{{MoveTo, corners[:1]}}
+	for i, from := range corners[:4] {
+		side := corners[i+1].minus(from)
+		along := side.times(1 / side.length())
+		out := Point{along.Y, -along.X}.times(deep)
+		parts := 2*math.Floor(side.length()/length/2) + 1
+		for k := range int(parts) {
+			path = append(path, part(from.add(side.times(float64(k)/parts)), from.add(side.times(float64(k+1)/parts)), out)...)
+		}
+	}
+	return append(path, Segment{Verb: Close})
+}
+
+func bump(from, to, out Point) []Segment {
+	return []Segment{{CurveTo, []Point{from.along(out, 4.0/3), to.along(out, 4.0/3), to}}}
+}
+
+func point(from, to, out Point) []Segment {
+	return []Segment{{LineTo, []Point{from.add(to).times(0.5).add(out)}}, {LineTo, []Point{to}}}
+}

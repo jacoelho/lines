@@ -415,6 +415,8 @@ func RoomFor(shape diagram.Shape, text, pad graph.Size) (graph.Size, graph.Point
 		s.Height += pad.Height * 3 / 2
 	case diagram.Subroutine:
 		s.Width += pad.Width
+	case diagram.Cloud, diagram.Bang:
+		s.Width, s.Height = s.Width+pad.Width, s.Height+pad.Width
 	case diagram.PlainText: // less room where no outline is between the text and the end of a line
 		s.Width -= pad.Width / 2 * 2
 	case diagram.LeftBrace, diagram.RightBrace:

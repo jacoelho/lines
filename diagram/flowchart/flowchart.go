@@ -114,6 +114,8 @@ var shapes = map[Shape]diagram.Shape{
 	LeftBrace:          diagram.LeftBrace,
 	RightBrace:         diagram.RightBrace,
 	Braces:             diagram.Braces,
+	Cloud:              diagram.Cloud,
+	Bang:               diagram.Bang,
 	Hourglass:          diagram.Hourglass,
 	Bolt:               diagram.Bolt,
 	CrossedCircle:      diagram.CrossedCircle,
@@ -213,6 +215,8 @@ const (
 	LeftBrace
 	RightBrace
 	Braces
+	Cloud
+	Bang      // star with many short points
 	Hourglass // symbol without a text, like the ones after it
 	Bolt
 	CrossedCircle

@@ -61,10 +61,7 @@ func figureOf(s diagram.Shape, r diagram.Rect) (figure, bool) {
 		return body(append(Path{{MoveTo, []Point{{x0, y0}}}, {LineTo, []Point{{x1 - min(h, w)/2, y0}}}}.
 			bulge(min(h, w)/2, y0, y1), Segment{LineTo, []Point{{x0, y1}}}, Segment{Verb: Close}))
 	case diagram.HorizontalCylinder:
-		depth := capHeight(w)
-		around := Path{{MoveTo, []Point{{x0 + depth, y0}}}, {LineTo, []Point{{x1 - depth, y0}}}}.bulge(depth, y0, y1)
-		around = append(append(around, Segment{LineTo, []Point{{x0 + depth, y1}}}).bulge(-depth, y1, y0), Segment{Verb: Close})
-		return body(around, Path{{MoveTo, []Point{{x1 - depth, y0}}}}.bulge(-depth, y0, y1))
+		return body(horizontalCylinder(r))
 	case diagram.LinedCylinder:
 		marks := cylinder(r, Paint{}, Paint{})
 		lower := diagram.Rect{X: r.X, Y: r.Y + int(inset), Width: r.Width, Height: r.Height}
@@ -81,6 +78,10 @@ func figureOf(s diagram.Shape, r diagram.Rect) (figure, bool) {
 		return open(brace(x1, y0, y1, -1))
 	case diagram.Braces:
 		return open(brace(x0, y0, y1, 1), brace(x1, y0, y1, -1))
+	case diagram.Cloud:
+		return body(frilled(r, 26, bump))
+	case diagram.Bang:
+		return body(frilled(r, 13, point))
 	case diagram.LinedRectangle:
 		return body(whole(), column())
 	case diagram.DividedRectangle:
@@ -142,6 +143,15 @@ func cornered(s diagram.Shape, r diagram.Rect) Path {
 		return polygon(at(0.55, 0), at(0.15, 0.58), at(0.45, 0.58), at(0.35, 1), at(0.85, 0.4), at(0.55, 0.4), at(0.75, 0))
 	}
 	return nil
+}
+
+// horizontalCylinder returns the outline and the near end.
+func horizontalCylinder(r diagram.Rect) (around, end Path) {
+	x0, y0, x1, y1 := edges(r)
+	depth := capHeight(x1 - x0)
+	around = Path{{MoveTo, []Point{{x0 + depth, y0}}}, {LineTo, []Point{{x1 - depth, y0}}}}.bulge(depth, y0, y1)
+	around = append(append(around, Segment{LineTo, []Point{{x0 + depth, y1}}}).bulge(-depth, y1, y0), Segment{Verb: Close})
+	return around, Path{{MoveTo, []Point{{x1 - depth, y0}}}}.bulge(-depth, y0, y1)
 }
 
 // stack returns three sheets, the last one in front.

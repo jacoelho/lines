@@ -407,6 +407,8 @@ const (
 	LeftBrace
 	RightBrace
 	Braces
+	Cloud
+	Bang      // star with many short points
 	Hourglass // symbol without a text, like the ones after it
 	Bolt
 	CrossedCircle
