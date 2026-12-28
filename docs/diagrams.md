@@ -170,6 +170,24 @@ A note or a number moves to the nearest free place when its own is taken. Positi
 
 The four keywords are four notations of the same diagram, and each can end in `-beta`. Read a track from left to right. A line above a part passes it, and a line below leads back. A terminal breaks a long rule into rows.
 
+## Requirement
+
+![The requirements of a payment terminal, with labelled relations between them](images/requirement.png)
+
+A box shows the kind and the name of a requirement or an element, and only the fields that the text gives. Each relation has its kind as a label, and only `contains` has a solid line, with a diamond at the box that contains the other.
+
+## Agent flow
+
+![Two flows of an agent that answers mail, with a shape for each role](images/agentflow.png)
+
+The role of a node chooses its shape, and a flow is a container. A flow with `view: collapsed` is one box with the number of its steps. Metadata that describes how an agent runs, such as `model`, `instruction` or `connectorRef`, is read and not drawn. A terminal shows a sign before the text where cells cannot draw the shape.
+
+## Use case
+
+![The readers and the librarian of a library, with what each of them does](images/usecase.png)
+
+The diagram runs from left to right unless `direction` says otherwise. Every actor is the same stick figure, so the actor types `hollow` and `awesome` and the icons are ignored with a warning. A terminal shows an actor as a box with the sign ☺ before its name.
+
 ## Info
 
 Draws one box with the version of the Mermaid syntax that this library follows.

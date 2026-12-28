@@ -133,7 +133,7 @@ func readKanbanData(c *cursor, card *kanban.Card) error {
 	seen := map[string]bool{}
 	for strings.HasPrefix(c.rest(), "@{") {
 		c.take("@")
-		fields, err := readFields(c)
+		fields, err := readFields(c, onlyScalars)
 		if err != nil {
 			return err
 		}

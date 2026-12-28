@@ -500,9 +500,17 @@ var (
 	blankToEnd    = regexp.MustCompile(`^[ \t\r]*\n`)
 )
 
+// fieldValues says which values an object can have.
+type fieldValues int
+
+const (
+	onlyScalars fieldValues = iota
+	allValues               // also lists and what takes the lines below a key, which are marked as unread
+)
+
 // readFields reads the object that follows a node, an edge or a card. Commas are between its fields, or line ends
 // when it has more than one line.
-func readFields(c *cursor) ([]setting, error) {
+func readFields(c *cursor, values fieldValues) ([]setting, error) {
 	if !c.take("{") {
 		return nil, c.unexpected()
 	}
@@ -529,7 +537,18 @@ func readFields(c *cursor) ([]setting, error) {
 		if err != nil {
 			return nil, err
 		}
-		if f.path = []string{key}; blankToEnd.MatchString(c.rest()) {
+		f.path = []string{key}
+		if values == allValues {
+			skipped, err := f.skipNested(c)
+			if err != nil {
+				return nil, err
+			}
+			if skipped {
+				fields = append(fields, f)
+				continue
+			}
+		}
+		if blankToEnd.MatchString(c.rest()) {
 			fields = append(fields, f)
 			continue
 		}
@@ -540,13 +559,43 @@ func readFields(c *cursor) ([]setting, error) {
 		} else if f.value, err = takeString(c); err != nil {
 			return nil, err
 		}
-		if strings.HasPrefix(f.value, "`") {
+		if strings.HasPrefix(f.value, "`") && values == onlyScalars {
 			return nil, c.src.fail(Unsupported, f.valueAt, f.value)
 		}
 		fields = append(fields, f)
 		c.skipSpace()
 		c.take(",")
 	}
+}
+
+// skipNested skips a list between brackets, or what takes the lines below the key of a field, when there is one.
+func (s *setting) skipNested(c *cursor) (skipped bool, err error) {
+	first, below, more := strings.Cut(c.rest(), "\n")
+	switch text := strings.TrimSpace(first); {
+	case strings.HasPrefix(text, "["):
+		c.skipSpace()
+		err = skipList(c)
+	case more && (text == "" || blockText.MatchString(text)):
+		at := c.at + offset(len(first)+1)
+		for line := range strings.Lines(below) {
+			written := newCursor(c.src, at, at+offset(len(line)))
+			column := c.src.column(written.at) - c.src.column(s.at)
+			item := strings.HasPrefix(written.rest(), "- ")
+			if !written.done() && (written.rest()[0] == '}' || column < 0 || column == 0 && !item) {
+				break
+			}
+			s.unread = s.unread || !written.done()
+			at += offset(len(line))
+		}
+		c.at = min(at, c.end)
+		return s.unread, nil
+	default:
+		return false, nil
+	}
+	s.unread = true
+	c.skipSpace()
+	c.take(",")
+	return true, err
 }
 
 // read returns the setting with its value, or the settings of an object.

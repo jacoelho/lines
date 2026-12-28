@@ -157,11 +157,16 @@ func (d *document) readTopicText(c *cursor, open cursor) (string, error) {
 	}
 	text = strings.Join(lines, "\n")
 	if closing == "`\"" {
-		for _, signs := range emphasis {
-			text = signs.ReplaceAllString(text, "$1")
-		}
+		text = withoutEmphasis(text)
 	}
 	return label(text), nil
+}
+
+func withoutEmphasis(text string) string {
+	for _, signs := range emphasis {
+		text = signs.ReplaceAllString(text, "$1")
+	}
+	return text
 }
 
 func expectOnlyComment(c *cursor) error {

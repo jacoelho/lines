@@ -16,7 +16,7 @@ Go code ──────────────────┘   (one kind)  
 3. **Arrange.** The kind places its content for one *medium*, which says how large text is, how much space to leave, and how wide the drawing may be. The result is a scene.
 4. **Render.** An output turns the scene into bytes, pixels or terminal lines. It makes no layout decision.
 
-Notation and kind are separate. The four notations of a railroad diagram give the same Go value for the same rule, and `info` is read into a flowchart with one node.
+Notation and kind are separate. The four notations of a railroad diagram give the same Go value for the same rule, and `info` and `agentflow` are read into flowcharts.
 
 Containers hold their nodes by value, so a cycle of containers cannot be written.
 
@@ -52,7 +52,9 @@ lines/
 │   ├── cynefin/            value, validation, arrangement of its own
 │   ├── gitgraph/           value, validation, arrangement of its own
 │   ├── wardley/            value, validation, arrangement of its own
-│   └── railroad/           value, validation, arrangement of its own
+│   ├── railroad/           value, validation, arrangement of its own
+│   ├── requirement/        value, validation, arrangement
+│   └── usecase/            value, validation, arrangement
 ├── mermaid/                text to diagram value, one file per kind
 ├── render/
 │   ├── svg/                scene to SVG
@@ -76,14 +78,14 @@ lines/
 | Package | Owns | May import |
 | --- | --- | --- |
 | `diagram` | The contract between kinds and outputs | Standard library |
-| `diagram/flowchart`, `class`, `state`, `entity` | What the diagram means, and how a node of that kind looks | `diagram`, `internal/figure`, `internal/layout/graph`, `internal/validate` |
+| `diagram/flowchart`, `class`, `state`, `entity`, `requirement`, `usecase` | What the diagram means, and how a node of that kind looks | `diagram`, `internal/figure`, `internal/layout/graph`, `internal/validate` |
 | `diagram/sequence` | The same, with positions from order alone, without seeds or a score | `diagram`, `internal/lettering`, `internal/limit`, `internal/validate` |
 | Every other kind below `diagram` | The same, with positions from the values alone | `diagram`, `internal/lettering`, `internal/limit`, `internal/validate`; `timeline` and `journey` also `internal/columns` |
 | `mermaid` | Grammar and notation of text, positions in errors, the supported subset | The kinds, `diagram`, `internal/limit`, `golang.org/x/image/colornames` |
 | `render/svg`, `png` | Encoding, and in `png` the colours that a caller sets | `diagram`, `internal/outline`, `internal/typeface`, `golang.org/x/image`; `png` also `internal/limit` |
 | `render/terminal` | Cell width of text, box-drawing characters, colour codes | `diagram`, `internal/limit`, `golang.org/x/text/width` |
 | `cmd/lines` | Flags, files, exit status and messages of the command | `diagram`, `mermaid`, `render/svg`, `render/png` |
-| `internal/figure` | What the four graph kinds share: known edge ends, box contents, notes beside a box, fitting a width, scene building | `diagram`, `internal/layout` and its `graph`, `internal/lettering`, `internal/limit`, `internal/validate` |
+| `internal/figure` | What the kinds with lines between boxes share: known edge ends, box contents, notes beside a box, fitting a width, scene building | `diagram`, `internal/layout` and its `graph`, `internal/lettering`, `internal/limit`, `internal/validate` |
 | `internal/columns` | The boxes of sections and of their items, side by side in columns of one width | `diagram`, `internal/lettering` |
 | `internal/limit` | The check of an amount or an area against its limit, and the default limits of edges and elements | `diagram` |
 | `internal/validate` | What all kinds check, and the IDs of edges and tasks without one | `diagram` |
@@ -98,7 +100,7 @@ lines/
 
 - A kind never imports an output.
 - `terminal` never imports fonts or PNG code, which keeps a program that draws only to the terminal small. There is no convenience package that imports every output, because it would undo this.
-- Only the four graph kinds link the graph layout. In every other kind, the order or the values alone give the positions.
+- Only the kinds with lines between boxes link the graph layout. In every other kind, the order or the values alone give the positions.
 
 ## Main types
 
@@ -122,7 +124,7 @@ Each kind implements the interface, and the three outputs use it. A scene names 
 
 ## Graph layout
 
-Flowcharts, class, state and entity diagrams reduce to one input, a `figure.Figure`: sized boxes, containers, edges, an optional direction per container and an optional width limit.
+Flowcharts, class, state, entity, requirement and use case diagrams reduce to one input, a `figure.Figure`: sized boxes, containers, edges, an optional direction per container and an optional width limit.
 
 ### One attempt per seed
 

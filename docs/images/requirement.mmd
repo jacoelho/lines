@@ -1,0 +1,45 @@
+requirementDiagram
+%% title: Requirement: what a payment terminal must do
+%% check: Each box has its kind above its name and its fields below a line. The long text of Card data has more than one row.
+%% check: The two lines with «contains» are solid with a diamond at Payment. All other lines are dashed with an arrow at the box that the relation is about.
+  requirement Payment {
+    id: 1
+    text: Customers can pay without cash.
+    risk: high
+    verifymethod: demonstration
+  }
+
+  functionalRequirement "Card data" {
+    id: 1.1
+    text: "The terminal keeps no card data after the payment ends, and shows only the last four digits."
+    risk: high
+    verifymethod: inspection
+  }
+
+  performanceRequirement Speed {
+    id: 1.2
+    text: A payment takes at most 3 seconds.
+    risk: medium
+    verifymethod: test
+  }
+
+  designConstraint Keypad {
+    id: 1.2.1
+    text: "Each key has a raised sign."
+    risk: low
+  }
+
+  element Terminal {
+    type: device
+    docref: docs/terminal.md
+  }
+
+  element "Load test" {
+    type: test suite
+  }
+
+  Payment - contains -> "Card data"
+  Payment - contains -> Speed
+  Speed - traces -> Keypad
+  Terminal - satisfies -> "Card data"
+  "Load test" - verifies -> Speed

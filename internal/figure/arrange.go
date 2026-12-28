@@ -37,6 +37,7 @@ type boxText struct {
 	dividers []int // heights
 	bands    []diagram.Band
 	size     graph.Size
+	parts    []diagram.Rect // of a symbol with its text below it: the symbol and the text, nil for any other box
 }
 
 // Arrange places the figure for a medium. When the natural drawing is wider than the medium, the boxes are placed
@@ -101,7 +102,7 @@ func (a *arranger) labels() []string {
 		for _, s := range b.Sections {
 			for _, r := range s {
 				if len(r.Cells) == 1 {
-					all = append(all, r.Cells[0].Text)
+					all = append(all, a.wrapRow(r)...)
 				}
 			}
 		}
@@ -115,6 +116,17 @@ func (a *arranger) labels() []string {
 }
 
 func (a *arranger) wrap(text string) []string { return lettering.Wrap(text, a.limit, a.width) }
+
+func (a *arranger) wrapRow(r Row) []string {
+	if r.Letters == 0 {
+		return a.wrap(r.Cells[0].Text)
+	}
+	limit := r.Letters * a.width("x")
+	if a.limit > 0 {
+		limit = min(limit, a.limit)
+	}
+	return lettering.Wrap(r.Cells[0].Text, limit, a.width)
+}
 
 func (a *arranger) measure(text []string, role diagram.TextRole) graph.Size {
 	return graph.Size(lettering.Measure(a.m, text, role))
@@ -136,8 +148,10 @@ func (a *arranger) problem() (*graph.Problem, [][]diagram.Text) {
 		if b.Kind == graph.Leaf {
 			it.Size = a.boxes[i].size
 			it.LongSides = b.Shape == diagram.Bar
-			it.Rigid = len(b.Sections) > 1 || slices.Contains(rigid, b.Shape)
-			if a.m.Slants != nil {
+			it.Rigid = len(b.Sections) > 1 || slices.Contains(rigid, b.Shape) || a.boxes[i].parts != nil
+			if content := a.boxes[i]; content.parts != nil {
+				it.Slants = content.misses
+			} else if a.m.Slants != nil {
 				it.Slants = func(s graph.Size, p graph.Point) bool { return a.m.Slants(b.Shape, diagram.Size(s), diagram.Point(p)) }
 			}
 			if lettering.InCells(a.m) {
@@ -220,7 +234,7 @@ func (a *arranger) content(b Box) boxText {
 		for k, r := range section {
 			var l line
 			if len(r.Cells) == 1 {
-				l.text = a.wrap(r.Cells[0].Text)
+				l.text = a.wrapRow(r)
 				if sign := a.sign(b.Shape); i == 0 && k == 0 && sign != "" {
 					l.text[0] = strings.TrimSpace(sign + " " + l.text[0])
 				}
@@ -288,19 +302,67 @@ func (a *arranger) content(b Box) boxText {
 	}
 	t.size = graph.Size{Width: inner + 2*pad.Width, Height: y}
 	if b.Kind == graph.Leaf && !lettering.InCells(a.m) && last == 0 {
-		t.grow(b, graph.Size{Width: inner, Height: y - 2*pad.Height}, pad)
+		t.grow(b, graph.Size{Width: inner, Height: y - 2*pad.Height}, pad, a.m.Gap.Height)
 	}
 	return t
 }
 
 // grow makes room for the shape around a box with one section. In a table without rows, that section is the header.
-func (t *boxText) grow(b Box, text, pad graph.Size) {
+func (t *boxText) grow(b Box, text, pad graph.Size, gap int) {
+	if b.Shape == diagram.Person {
+		t.addSymbol(text, pad, gap)
+		return
+	}
 	grown, nudge := RoomFor(b.Shape, text, pad)
 	t.shift((grown.Width-t.size.Width)/2+nudge.X, (grown.Height-t.size.Height)/2+nudge.Y)
 	t.size = grown
 	if b.Look == Table {
 		t.bands = append(t.bands, diagram.Band{Kind: diagram.HeaderBand, Height: grown.Height})
 	}
+}
+
+// addSymbol makes room for a symbol above the text.
+func (t *boxText) addSymbol(text, pad graph.Size, gap int) {
+	symbol := graph.Size{Width: gap, Height: gap * 3 / 2}
+	below := graph.Size{Width: text.Width + pad.Width, Height: text.Height + pad.Height}
+	t.size = graph.Size{Width: max(symbol.Width, below.Width), Height: symbol.Height + below.Height}
+	t.shift((t.size.Width-text.Width)/2-pad.Width, symbol.Height-pad.Height/2)
+	t.parts = []diagram.Rect{
+		{X: (t.size.Width - symbol.Width) / 2, Width: symbol.Width, Height: symbol.Height},
+		{X: (t.size.Width-text.Width)/2 - pad.Width/4, Y: symbol.Height + pad.Height/2, Width: text.Width + pad.Width/2, Height: text.Height},
+	}
+}
+
+// misses reports whether a level line to a point at the side of the box passes between its parts.
+func (t *boxText) misses(s graph.Size, p graph.Point) bool {
+	if p.X != 0 && p.X != s.Width {
+		return false
+	}
+	y := p.Y - (s.Height-t.size.Height)/2
+	return !slices.ContainsFunc(t.parts, func(r diagram.Rect) bool { return r.Y <= y && y <= r.Y+r.Height })
+}
+
+// meet returns the end of a line that comes from a point, moved on to the first of the parts that it meets.
+func meet(parts []diagram.Rect, from, end diagram.Point) diagram.Point {
+	if from.Y > end.Y {
+		parts = slices.Clone(parts)
+		slices.Reverse(parts)
+	}
+	for _, p := range parts {
+		switch {
+		case from.Y == end.Y && p.Y <= end.Y && end.Y <= p.Y+p.Height:
+			if from.X < end.X {
+				return diagram.Point{X: p.X, Y: end.Y}
+			}
+			return diagram.Point{X: p.X + p.Width, Y: end.Y}
+		case from.X == end.X && p.X <= end.X && end.X <= p.X+p.Width:
+			if from.Y < end.Y {
+				return diagram.Point{X: end.X, Y: p.Y}
+			}
+			return diagram.Point{X: end.X, Y: p.Y + p.Height}
+		}
+	}
+	return end
 }
 
 func (c Cell) lines() []string { return strings.Split(c.Text, "\n") }
@@ -467,6 +529,7 @@ func layerOf(s diagram.Shape) int {
 func (a *arranger) scene(p *graph.Problem, d layout.Drawing, edgeTexts [][]diagram.Text) diagram.Scene {
 	s := diagram.Scene{Size: diagram.Size(d.Size), Accessible: a.f.Accessible}
 	grid := graph.Grid(p.Gap)
+	parts := map[string][]diagram.Rect{}
 	for i, b := range a.f.Boxes {
 		if b.Kind == graph.Group {
 			continue
@@ -482,6 +545,13 @@ func (a *arranger) scene(p *graph.Problem, d layout.Drawing, edgeTexts [][]diagr
 			dx, dy = 2*grid.X, grid.Y
 		}
 		content.shift(dx, dy)
+		for _, part := range content.parts {
+			part.X, part.Y = r.X+dx+part.X, r.Y+dy+part.Y
+			parts[b.ID] = append(parts[b.ID], part)
+		}
+		if symbol := parts[b.ID]; symbol != nil {
+			s.Boxes[len(s.Boxes)-1].Rect = symbol[0]
+		}
 		for _, t := range content.texts {
 			t.Rect.X += r.X
 			t.Rect.Y += r.Y
@@ -508,6 +578,9 @@ func (a *arranger) scene(p *graph.Problem, d layout.Drawing, edgeTexts [][]diagr
 		for k, q := range d.Points[i] {
 			points[k] = diagram.Point(q)
 		}
+		last := len(points) - 1
+		points[0] = meet(parts[e.From], points[1], points[0])
+		points[last] = meet(parts[e.To], points[last-1], points[last])
 		s.Lines = append(s.Lines, diagram.Line{
 			ID: e.ID, From: e.From, To: e.To, Points: points, Stroke: e.Stroke, Tail: e.Tail, Head: e.Head, Style: e.Style,
 		})
