@@ -54,7 +54,6 @@ func TestTextsLieInsideTheOutlineOfTheirShape(t *testing.T) {
 	}
 }
 
-// inside counts the sides of a closed path to the right of p.
 func inside(path outline.Path, p outline.Point) bool {
 	in := false
 	var start, at outline.Point

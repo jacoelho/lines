@@ -29,7 +29,7 @@ var cynefinDomains = map[string]cynefin.Domain{
 }
 
 func readCynefin(doc document) (diagram.Diagram, error) {
-	d := cynefin.Diagram{Descriptions: cynefinDescriptions.of(doc.settings)}
+	d := cynefin.Diagram{Descriptions: cynefinDescriptions.lastOf(doc.settings)}
 	items := map[string]*[]string{
 		"complex": &d.Complex, "complicated": &d.Complicated, "clear": &d.Clear, "chaotic": &d.Chaotic, "confusion": &d.Confusion,
 	}

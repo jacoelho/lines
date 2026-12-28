@@ -205,13 +205,13 @@ func TestInvalidChartIsRefused(t *testing.T) {
 	}
 }
 
-// From 4000 to 11000, 11000 is the whole height, 5000 is a seventh of it and 7000 three sevenths.
 func TestBarsAndPointsMeasureTheirValues(t *testing.T) {
 	s := image(t, read(t, sales))
 	whole := box(t, s, "1:7").Height
-	for id, sevenths := range map[string]int{"1:1": 1, "1:2": 2, "1:11": 3} {
-		if got := box(t, s, id).Height; !near(7*got, sevenths*whole, 7) {
-			t.Errorf("bar %s is %d high, want %d/7 of %d", id, got, sevenths, whole)
+	const least, most = 4000, 11000
+	for id, value := range map[string]int{"1:1": 5000, "1:2": 6000, "1:11": 7000} {
+		if got := box(t, s, id).Height; !near((most-least)*got, (value-least)*whole, most-least) {
+			t.Errorf("bar %s is %d high, want %d/%d of %d", id, got, value-least, most-least, whole)
 		}
 	}
 	floor := box(t, s, "1:7").Y + whole
@@ -362,7 +362,6 @@ func TestLinesOfTheAxisDoNotCrossNumbers(t *testing.T) {
 	}
 }
 
-// The line runs through the place above the second bar.
 func TestNumberMovesIntoTheBarWhenALineCrossesIt(t *testing.T) {
 	s := image(t, read(t, numbersShown+"xychart\n  y-axis 0 --> 100\n  bar [50, 50, 3]\n  line [90, 53, 90]\n"))
 	var numbers []diagram.Rect

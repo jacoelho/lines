@@ -91,7 +91,7 @@ func readMindmap(doc document) (diagram.Diagram, error) {
 			topics[i].Topics = append(topics[i].Topics, topics[k])
 		}
 	}
-	return mindmap.Diagram{Title: doc.title, Coloring: mindmapColoring.of(doc.settings), Root: topics[0]}, nil
+	return mindmap.Diagram{Title: doc.title, Coloring: mindmapColoring.lastOf(doc.settings), Root: topics[0]}, nil
 }
 
 // readTopic reads a text alone, or a text in the signs of a shape with an optional name before them.

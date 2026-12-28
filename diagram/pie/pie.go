@@ -72,7 +72,6 @@ func (d Diagram) Arrange(ctx context.Context, m diagram.Medium, _ diagram.Option
 	return s, nil
 }
 
-// validTotal returns the sum of the values of a valid diagram.
 func (d Diagram) validTotal() (float64, error) {
 	if err := limit.Elements(len(d.Slices)); err != nil {
 		return 0, err
@@ -104,7 +103,6 @@ func (d Diagram) validTotal() (float64, error) {
 	return total, nil
 }
 
-// part returns the share of a value in units, where the whole has the given number of units.
 func part(value, whole float64, units int) int {
 	return int(math.Round(value / whole * float64(units)))
 }

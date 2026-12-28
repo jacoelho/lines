@@ -84,7 +84,6 @@ func (c *drawing) point(along, height int) diagram.Point {
 	return diagram.Point{X: along, Y: c.height - height}
 }
 
-// rect returns the rectangle between two positions.
 func (c *drawing) rect(along, height, alongEnd, heightEnd int) diagram.Rect {
 	a, b := c.point(along, height), c.point(alongEnd, heightEnd)
 	return diagram.Rect{X: min(a.X, b.X), Y: min(a.Y, b.Y), Width: max(a.X, b.X) - min(a.X, b.X), Height: max(a.Y, b.Y) - min(a.Y, b.Y)}
@@ -176,7 +175,6 @@ func (c *drawing) ticks(r Range, length int, side side, count bool) []tick {
 	}
 }
 
-// side is where an axis stands.
 type side int
 
 const (
@@ -290,7 +288,6 @@ func (c *drawing) atBar(plot, place int) remark {
 	return remark{owner: owner, along: (from + to) / 2, value: value, up: value >= 0, inside: length}
 }
 
-// values writes the number of each bar.
 func (c *drawing) values(ctx context.Context) error {
 	if c.d.Values != ValuesShown {
 		return nil

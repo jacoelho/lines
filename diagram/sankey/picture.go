@@ -200,7 +200,6 @@ func (r lanes) order(ctx context.Context, at []placed, height int) error {
 	return nil
 }
 
-// stack sorts a column by position and moves its nodes apart, inside the height of the picture.
 func stack(column []int, at []placed, height int) {
 	slices.SortStableFunc(column, func(a, b int) int { return cmp.Compare(at[a].middle(), at[b].middle()) })
 	free := 0

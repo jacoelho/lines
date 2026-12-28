@@ -49,7 +49,7 @@ var namespaceModes = choice[namespaceMode]{
 
 func readClasses(doc document) (diagram.Diagram, error) {
 	r := classReader{
-		doc: doc, mode: namespaceModes.of(doc.settings), nest: newNest[classContent](doc, quotedID("`"), ""), namespaces: map[string]boxIndex{},
+		doc: doc, mode: namespaceModes.lastOf(doc.settings), nest: newNest[classContent](doc, quotedID("`"), ""), namespaces: map[string]boxIndex{},
 	}
 	if err := doc.afterKind.expectEnd(); err != nil {
 		return nil, err
@@ -122,7 +122,7 @@ func (r *classReader) statement(c *cursor) error {
 func (r *classReader) findNamespace(id string) boxIndex {
 	i, known := r.namespaces[id]
 	if !known {
-		i = r.nest.add(id)
+		i = r.nest.addUnregistered(id)
 		r.nest.content(i).isNamespace = true
 		r.namespaces[id] = i
 	}

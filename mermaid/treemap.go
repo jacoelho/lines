@@ -73,7 +73,7 @@ type treemapRow struct {
 }
 
 func readTreemap(doc document) (diagram.Diagram, error) {
-	d := treemap.Diagram{Values: treemapValues.of(doc.settings)}
+	d := treemap.Diagram{Values: treemapValues.lastOf(doc.settings)}
 	for _, s := range doc.settings {
 		if s.name() == treemapFormat {
 			d.Format, _ = readValueFormat(cmp.Or(s.value, ","))

@@ -34,7 +34,7 @@ var (
 )
 
 func readSankey(doc document) (diagram.Diagram, error) {
-	d := sankey.Diagram{Title: doc.title, Amounts: sankeyAmounts.of(doc.settings)}
+	d := sankey.Diagram{Title: doc.title, Amounts: sankeyAmounts.lastOf(doc.settings)}
 	for _, s := range doc.settings {
 		name := s.name()
 		if s.value == "null" {

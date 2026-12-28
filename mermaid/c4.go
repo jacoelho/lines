@@ -25,8 +25,7 @@ func (r c4Row) accepts(s setting) bool {
 	return valid && s.name() == "config.c4."+r.name
 }
 
-// of returns the last of the accepted settings, and 0 without one.
-func (r c4Row) of(settings []setting) int {
+func (r c4Row) lastOf(settings []setting) int {
 	count := 0
 	for _, s := range settings {
 		if r.accepts(s) {
@@ -218,8 +217,8 @@ func readC4(doc document, numbered bool) (diagram.Diagram, error) {
 	return c4.Diagram{
 		Title: title, Accessible: doc.accessible, Numbered: numbered,
 		Elements: all.Elements, Boundaries: all.Boundaries, Relations: relations,
-		ElementsInRow:   cmp.Or(r.rows[0], c4Elements.of(doc.settings)),
-		BoundariesInRow: cmp.Or(r.rows[1], c4Boundaries.of(doc.settings)),
+		ElementsInRow:   cmp.Or(r.rows[0], c4Elements.lastOf(doc.settings)),
+		BoundariesInRow: cmp.Or(r.rows[1], c4Boundaries.lastOf(doc.settings)),
 	}, nil
 }
 

@@ -72,7 +72,7 @@ type chartReader struct {
 }
 
 func readXYChart(doc document) (diagram.Diagram, error) {
-	r := chartReader{chart: xychart.Diagram{Values: chartValues.of(doc.settings), Orientation: chartOrientations.of(doc.settings)}}
+	r := chartReader{chart: xychart.Diagram{Values: chartValues.lastOf(doc.settings), Orientation: chartOrientations.lastOf(doc.settings)}}
 	header := doc.afterKind
 	header.skipSpace()
 	if word := header.takeMatch(orientationWord); word != nil {
