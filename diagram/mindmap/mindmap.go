@@ -44,13 +44,14 @@ type Shape int
 
 // The shapes.
 const (
-	Plain Shape = iota // text alone
+	Auto Shape = iota // rounded for a parent in an image, text alone otherwise
 	Square
 	Rounded
 	Circle
 	Hexagon
 	Cloud
 	Bang
+	Plain // text alone
 )
 
 var shapes = map[Shape]diagram.Shape{
@@ -72,7 +73,7 @@ func (d Diagram) Arrange(ctx context.Context, m diagram.Medium, _ diagram.Option
 		return diagram.Scene{}, err
 	}
 	var t tree
-	if err := t.add(d.Root, topic{id: "0"}); err != nil {
+	if err := t.add(d.Root, topic{id: "0"}, lettering.InCells(m)); err != nil {
 		return diagram.Scene{}, err
 	}
 	for i := range t {
@@ -102,7 +103,7 @@ type topic struct {
 type tree []topic
 
 // add checks a topic with all below it and adds them.
-func (t *tree) add(from Topic, at topic) error {
+func (t *tree) add(from Topic, at topic, cells bool) error {
 	if err := limit.Check(diagram.Levels, at.depth, mostLevels); err != nil {
 		return err
 	}
@@ -111,6 +112,12 @@ func (t *tree) add(from Topic, at topic) error {
 	}
 	if from.Text == "" {
 		return &diagram.InvalidError{ID: at.id, Reason: "a topic has no text"}
+	}
+	if from.Shape == Auto {
+		from.Shape = Plain
+		if !cells && len(from.Topics) > 0 {
+			from.Shape = Rounded
+		}
 	}
 	shape, err := validate.Lookup(shapes, from.Shape, at.id)
 	if err != nil {
@@ -125,7 +132,7 @@ func (t *tree) add(from Topic, at topic) error {
 			below.series = i + 1
 		}
 		(*t)[self].below = append((*t)[self].below, len(*t))
-		if err := t.add(next, below); err != nil {
+		if err := t.add(next, below, cells); err != nil {
 			return err
 		}
 	}

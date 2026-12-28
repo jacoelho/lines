@@ -69,6 +69,26 @@ func TestLinksMeetTheAskedSidesOfBoxesThatStay(t *testing.T) {
 	}
 }
 
+func TestExitAcrossATurnLeavesTheLocalFlowClear(t *testing.T) {
+	p := &graph.Problem{
+		Direction: diagram.Down,
+		Items: []graph.Item{
+			{ID: "checkout", Kind: graph.Container, Direction: diagram.Right, Parent: graph.NoItem},
+			leaf("pay", 0), leaf("retry", 0), leaf("orders", graph.NoItem),
+		},
+		Links: []graph.Link{{ID: "refused", From: 1, To: 2}, {ID: "again", From: 2, To: 1}, {ID: "accepted", From: 1, To: 3}},
+	}
+	d := given(t, p, []graph.Rect{
+		{Width: 354, Height: 108},
+		{X: 18, Y: 42, Width: 108, Height: 48},
+		{X: 222, Y: 42, Width: 114, Height: 48},
+		{X: 96, Y: 180, Width: 84, Height: 60},
+	})
+	if !meets(d.Points[0][0], d.Rects[1], diagram.Right) || !meets(d.Points[2][0], d.Rects[1], diagram.Down) || len(d.Defects) != 0 {
+		t.Errorf("want retry to the right and acceptance below, got %v with defects %v", d.Points, d.Defects)
+	}
+}
+
 func TestLinkOfAContainerLeavesBesideAnItem(t *testing.T) {
 	p := &graph.Problem{
 		Items: []graph.Item{{ID: "box", Parent: graph.NoItem, Kind: graph.Container}, leaf("a", 0), leaf("b", 0), leaf("c", graph.NoItem)},
@@ -126,4 +146,29 @@ func TestGivenPlacesHaveLimits(t *testing.T) {
 func isLimit(err error, q diagram.Quantity) bool {
 	limit, ok := errors.AsType[*diagram.LimitError](err)
 	return ok && limit.Quantity == q
+}
+
+func TestFeedbackUsesAvailableSides(t *testing.T) {
+	p := graph.Problem{
+		Direction: diagram.Down,
+		Items:     []graph.Item{leaf("first", graph.NoItem), leaf("decision", graph.NoItem), leaf("next", graph.NoItem)},
+		Links:     []graph.Link{{ID: "a", From: 0, To: 1}, {ID: "b", From: 1, To: 0}, {ID: "c", From: 1, To: 2}, {ID: "d", From: 2, To: 0}},
+		Branches:  map[graph.ItemIndex][]graph.ItemIndex{1: {0, 2}},
+	}
+	boxes := []graph.Rect{{Width: 48, Height: 36}, {Y: 120, Width: 48, Height: 36}, {Y: 240, Width: 48, Height: 36}}
+	p.Links[3].ToDock = dock(diagram.Left)
+	d := given(t, &p, boxes)
+	back := d.Points[3]
+	if !meets(back[len(back)-1], d.Rects[0], diagram.Left) {
+		t.Errorf("return ignored left dock: %v", back)
+	}
+	p.Links[3].ToDock = graph.Dock{}
+	p.Items = append(p.Items, leaf("obstacle", graph.NoItem))
+	boxes = append(boxes, graph.Rect{X: 48, Y: 60, Width: 48, Height: 36})
+	d = given(t, &p, boxes)
+	for i, b := range d.Points[3][1:] {
+		if d.Rects[3].Crosses(d.Points[3][i], b) {
+			t.Fatalf("return crosses obstacle: %v", d.Points[3])
+		}
+	}
 }

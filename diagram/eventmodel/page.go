@@ -289,11 +289,9 @@ func (p *page) draw() {
 	}
 	for i := range p.frames {
 		f := &p.frames[i]
-		box := diagram.Box{ID: f.ID, Layer: 1, Rect: f.rect, Shape: diagram.Rounded}
-		if !cells {
-			box.Style.Series = f.look.series
-		}
-		s.Boxes = append(s.Boxes, box)
+		s.Boxes = append(s.Boxes, diagram.Box{
+			ID: f.ID, Layer: 1, Rect: f.rect, Shape: diagram.Rounded, Style: diagram.Style{Series: f.look.series, Tint: true},
+		})
 		p.write(f)
 		for _, source := range f.sources {
 			p.relate(source, i)

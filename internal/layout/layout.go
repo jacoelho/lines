@@ -59,6 +59,9 @@ func Fit(ctx context.Context, p *graph.Problem, seeds []uint64, maxWidth int) (D
 		}
 		return Drawing{}, false, nil
 	}
+	if fan, ok := fanDrawing(p, tried[0].Rects); ok && fits(fan.Size.Width, maxWidth) {
+		tried = append(tried, fan)
+	}
 	chosen, err := improve(ctx, p, choose(p, tried), maxWidth)
 	if err != nil {
 		return Drawing{}, false, err
@@ -321,9 +324,25 @@ func trim(p *graph.Problem, rects []graph.Rect, routed route.Result) Drawing {
 
 func named(p *graph.Problem, d Drawing) graph.Drawing {
 	g := graph.Drawing{Width: d.Size.Width, Height: d.Size.Height}
+	boxes := 0
+	for i := range p.Items {
+		if p.Items[i].Kind != graph.Group {
+			boxes++
+		}
+	}
+	g.Boxes = slices.Grow(g.Boxes, boxes)
+	edges, labels := 0, 0
+	for i, l := range p.Links {
+		if !l.Hidden {
+			edges++
+			labels += len(d.Texts[i])
+		}
+	}
+	g.Edges = slices.Grow(g.Edges, edges)
+	g.Labels = slices.Grow(g.Labels, labels)
 	for i, it := range p.Items {
 		if it.Kind != graph.Group {
-			g.Boxes = append(g.Boxes, graph.Box{ID: it.ID, Parent: p.HolderID(graph.ItemIndex(i)), Rect: d.Rects[i], Open: it.Open})
+			g.Boxes = append(g.Boxes, graph.Box{ID: it.ID, Parent: p.HolderID(graph.ItemIndex(i)), Rect: d.Rects[i], Open: it.Open, Decision: len(p.Branches[graph.ItemIndex(i)]) == 2})
 		}
 	}
 	for i, l := range p.Links {

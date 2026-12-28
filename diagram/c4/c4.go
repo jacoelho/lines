@@ -229,9 +229,18 @@ func (p *plan) box(e Element) (figure.Box, error) {
 			return figure.Box{}, &diagram.InvalidError{ID: e.ID, Reason: "a person is no database or queue"}
 		}
 		shape = diagram.Rounded
+		if !lettering.InCells(p.medium) {
+			shape = diagram.C4Person
+			if e.Style.Series == 0 && e.Style.Fill == (diagram.Color{}) && e.Style.Stroke == (diagram.Color{}) {
+				e.Style.Series, e.Style.Tint = 1, true
+			}
+		}
 	}
 	if e.External {
 		kind = "external " + kind
+		if !lettering.InCells(p.medium) {
+			e.Style.Dash = cmp.Or(e.Style.Dash, diagram.LongDash)
+		}
 	}
 	text := figure.Section{p.row("«"+kind+form+"»", diagram.MutedText), p.row(cmp.Or(e.Label, e.ID), diagram.NameText)}
 	if e.Technology != "" {

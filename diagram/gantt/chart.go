@@ -30,7 +30,7 @@ type look struct {
 }
 
 var (
-	imageLook = look{chart: 680, least: 200, name: 220, indent: 12, padding: 12, between: 8, rows: 8, gap: 16, bar: 16, thinnest: 3, flag: 6, milestone: 18}
+	imageLook = look{chart: 680, least: 200, name: 220, padding: 12, between: 8, rows: 8, gap: 16, bar: 16, thinnest: 3, flag: 6, milestone: 18}
 	cellLook  = look{chart: 60, least: lettering.FewestBars, indent: 2, gap: 2, bar: 1, thinnest: 1, flag: 1, milestone: 1}
 )
 
@@ -81,6 +81,8 @@ func (d Diagram) chart(ctx context.Context, m diagram.Medium) (diagram.Scene, er
 	c := &drawing{look: imageLook, d: d, m: m, cells: lettering.InCells(m)}
 	if c.cells {
 		c.look = cellLook
+	} else if !d.Compact {
+		c.bar = m.Measure("x", diagram.MemberText).Height + c.rows
 	}
 	c.from, c.to = d.extent()
 	if err := c.columns(); err != nil {
@@ -176,7 +178,7 @@ func (c *drawing) columns() error {
 		c.entries = append(c.entries, entries)
 	}
 	column := sections
-	if !c.d.Compact {
+	if c.cells && !c.d.Compact {
 		c.states = c.padding + c.indent + names + c.gap
 		if states > 0 {
 			names += c.gap + states
@@ -442,7 +444,8 @@ func (c *drawing) rowsOfSections(ctx context.Context, y int) (bottom int, err er
 		top := y
 		y += c.between
 		name := c.sections[i]
-		if c.d.Sections[i].Name != "" {
+		named := c.d.Sections[i].Name != ""
+		if named && (c.cells || c.d.Compact) {
 			c.text("", name.Lines, name.Role, c.padding, y)
 			if !c.d.Compact {
 				y += name.Rect.Height + c.rows
@@ -456,10 +459,21 @@ func (c *drawing) rowsOfSections(ctx context.Context, y int) (bottom int, err er
 			y = max(below, y+name.Rect.Height+c.rows)
 		} else {
 			for _, e := range entries {
-				if e.Kind != Marker {
-					y = c.row(e, y)
+				if e.Kind == Marker {
+					continue
+				}
+				if c.cells {
+					y = c.cellRow(e, y)
+				} else {
+					y = c.imageRow(e, y)
 				}
 			}
+		}
+		if named && !c.cells && !c.d.Compact {
+			y = max(y, top+c.between+name.Rect.Height+c.rows)
+			name.Rect.X = c.padding
+			name.Rect.Y = top + (y+c.between-c.rows-top-name.Rect.Height)/2
+			c.s.Texts = append(c.s.Texts, name)
 		}
 		y += c.between - c.rows
 		y = max(y, top+c.bar+c.between)
@@ -470,8 +484,7 @@ func (c *drawing) rowsOfSections(ctx context.Context, y int) (bottom int, err er
 	return y, nil
 }
 
-// row draws a task with its texts beside it, and returns the place below.
-func (c *drawing) row(e entry, y int) int {
+func (c *drawing) cellRow(e entry, y int) int {
 	c.text(e.ID, e.name, diagram.MemberText, c.padding+c.indent, y)
 	c.text(e.ID, e.state, diagram.MutedText, c.states, y)
 	height := c.m.Measure("x", diagram.MemberText).Height
@@ -479,6 +492,47 @@ func (c *drawing) row(e entry, y int) int {
 	b.Rect.Y = y + (height-b.Rect.Height)/2
 	c.s.Boxes = append(c.s.Boxes, b)
 	return y + max(e.nameSize.Height, e.stateSize.Height, height) + c.rows
+}
+
+func (c *drawing) imageRow(e entry, y int) int {
+	b := c.box(e.Task)
+	gap := c.gap / 2
+	inside := e.Kind == Work && e.nameSize.Width+2*gap <= b.Rect.Width && e.nameSize.Height <= b.Rect.Height
+	width := e.stateSize.Width
+	if !inside {
+		if width > 0 {
+			width += gap
+		}
+		width += e.nameSize.Width
+	}
+	left, right := c.left-c.inset(), c.right-c.padding
+	x := b.Rect.X + b.Rect.Width + gap
+	if width > 0 && x+width > right {
+		x = b.Rect.X - gap - width
+	}
+	height := max(c.bar, b.Rect.Height, e.nameSize.Height, e.stateSize.Height)
+	if x < left {
+		x = max(left, min(b.Rect.X, right-max(e.nameSize.Width, e.stateSize.Width)))
+		if !inside {
+			c.text(e.ID, e.name, diagram.MemberText, x, y)
+			y += e.nameSize.Height
+		}
+		c.text(e.ID, e.state, diagram.MutedText, x, y)
+		y += e.stateSize.Height
+		height = max(c.bar, b.Rect.Height)
+	} else {
+		if !inside {
+			c.text(e.ID, e.name, diagram.MemberText, x, y+(height-e.nameSize.Height)/2)
+			x += e.nameSize.Width + gap
+		}
+		c.text(e.ID, e.state, diagram.MutedText, x, y+(height-e.stateSize.Height)/2)
+	}
+	b.Rect.Y = y + (height-b.Rect.Height)/2
+	c.s.Boxes = append(c.s.Boxes, b)
+	if inside {
+		c.text(e.ID, e.name, diagram.MemberText, b.Rect.X+(b.Rect.Width-e.nameSize.Width)/2, b.Rect.Y+(b.Rect.Height-e.nameSize.Height)/2)
+	}
+	return y + height + c.rows
 }
 
 // box returns the bar or the sign of a task, with a place on the axis only.
@@ -543,14 +597,15 @@ func (c *drawing) shared(ctx context.Context, entries []entry, y int) (int, erro
 		r.taken, r.placed = append(r.taken, room), append(r.placed, p)
 		r.name = max(r.name, e.nameSize.Height, e.stateSize.Height)
 	}
+	height := max(c.bar, c.milestone)
 	for _, r := range rows {
 		for _, p := range r.placed {
 			c.text(p.ID, p.name, diagram.MemberText, p.label, y+r.name-p.nameSize.Height)
 			c.text(p.ID, p.state, diagram.MutedText, p.label+p.nameSize.Width+c.gap/2, y+r.name-p.stateSize.Height)
-			p.box.Rect.Y = y + r.name + (c.bar-p.box.Rect.Height)/2
+			p.box.Rect.Y = y + r.name + (height-p.box.Rect.Height)/2
 			c.s.Boxes = append(c.s.Boxes, p.box)
 		}
-		y += r.name + c.bar + c.rows
+		y += r.name + height + c.rows
 	}
 	return y, nil
 }
@@ -590,7 +645,7 @@ func (c *drawing) excluded(top, bottom int) int {
 }
 
 func shade(r diagram.Rect) diagram.Area {
-	a := diagram.Area{Layer: gridLayer, Finish: diagram.Sheer, Style: diagram.Style{Series: greyColor}, Start: diagram.Point{X: r.X, Y: r.Y}}
+	a := diagram.Area{Layer: gridLayer, Finish: diagram.Wash, Style: diagram.Style{Series: greyColor}, Start: diagram.Point{X: r.X, Y: r.Y}}
 	for _, corner := range []diagram.Point{{X: r.X + r.Width, Y: r.Y}, {X: r.X + r.Width, Y: r.Y + r.Height}, {X: r.X, Y: r.Y + r.Height}} {
 		a.Edges = append(a.Edges, diagram.AreaEdge{To: corner})
 	}

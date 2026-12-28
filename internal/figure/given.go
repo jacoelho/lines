@@ -13,6 +13,7 @@ import (
 // Placement gives every box of a figure its rectangle, by graph.ItemIndex. The problem holds the headings of containers
 // and the texts of edges with their sizes, and sizes those of all leaves. The rectangles keep to the rules of
 // layout.Route: the placement leaves room for lines and texts, because nothing moves a box after it.
+// A placement may enlarge the heading of a container in the problem, and lines then keep clear of that area.
 type Placement func(p *graph.Problem, sizes []graph.Size) []graph.Rect
 
 // ArrangeAt draws the figure for a medium with the boxes where place puts them. When the drawing is wider than the

@@ -61,7 +61,7 @@ type tint struct {
 }
 
 func tintOf(s diagram.Style, own diagram.Color) tint {
-	if i, ok := s.SeriesColor(); ok && own == (diagram.Color{}) {
+	if i, ok := s.SeriesColor(); ok && !s.Tint && own == (diagram.Color{}) {
 		return tint{series: uint8(i + 1)}
 	}
 	return tint{fixed: own}

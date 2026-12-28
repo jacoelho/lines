@@ -55,7 +55,9 @@ func Render(ctx context.Context, d diagram.Diagram, o Options) (Image, error) {
 	if description := scene.Accessible.Description; description != "" {
 		w.printf("<desc>%s</desc>", escape(description))
 	}
-	w.printf(`<rect width="100%%" height="100%%" fill="%s"/>`, w.paint(outline.Paint{Theme: outline.Background}))
+	w.raw(`<rect width="100%" height="100%"`)
+	w.paint("fill", outline.Paint{Theme: outline.Background})
+	w.raw("/>")
 	for _, e := range picture.Elements {
 		if err := ctx.Err(); err != nil {
 			return Image{}, err
@@ -78,76 +80,121 @@ type writer struct {
 func (w *writer) printf(format string, args ...any) { fmt.Fprintf(&w.Buffer, format, args...) }
 
 func (w *writer) element(e outline.Element) {
-	if e.ID == "" {
-		w.printf("\n<g>")
-	} else {
-		w.printf("\n<g data-id=\"%s\">", escape(e.ID))
+	w.raw("\n<g")
+	if e.ID != "" {
+		w.raw(` data-id="`)
+		w.escaped(e.ID)
+		w.raw(`"`)
 	}
+	w.raw(">")
 	for _, m := range e.Marks {
 		if m.Rect != nil {
-			w.printf(`<rect x="%d" y="%d" width="%d" height="%d"`, m.Rect.X, m.Rect.Y, m.Rect.Width, m.Rect.Height)
+			w.raw("<rect")
+			w.integer("x", m.Rect.X)
+			w.integer("y", m.Rect.Y)
+			w.integer("width", m.Rect.Width)
+			w.integer("height", m.Rect.Height)
 		} else {
-			w.printf(`<path d="%s"`, pathData(m.Path))
+			w.raw(`<path d="`)
+			w.path(m.Path)
+			w.raw(`"`)
 		}
-		w.printf(` fill="%s"`, w.paint(m.Fill))
+		w.paint("fill", m.Fill)
 		if m.Fill.Transparency > 0 {
-			w.printf(` fill-opacity="%s"`, number(float64(100-m.Fill.Transparency)/100))
+			w.attribute("fill-opacity", float64(100-m.Fill.Transparency)/100)
 		}
 		if !m.Stroke.None() {
-			w.printf(` stroke="%s" stroke-width="%s"`, w.paint(m.Stroke), number(m.Width))
+			w.paint("stroke", m.Stroke)
+			w.attribute("stroke-width", m.Width)
 		}
 		if len(m.Dash) > 0 {
-			dash := make([]string, len(m.Dash))
+			w.raw(` stroke-dasharray="`)
 			for i, d := range m.Dash {
-				dash[i] = number(d)
+				if i > 0 {
+					w.raw(" ")
+				}
+				w.number(d)
 			}
-			w.printf(` stroke-dasharray="%s"`, strings.Join(dash, " "))
+			w.raw(`"`)
 		}
-		w.printf("/>")
+		w.raw("/>")
 	}
 	for _, t := range e.Texts {
 		if t.Text == "" {
 			continue
 		}
-		weight := ""
+		w.raw("<text")
+		w.attribute("x", t.X)
+		w.attribute("y", t.Baseline)
+		w.integer("font-size", t.Size)
 		if t.Weight == typeface.Bold {
-			weight = ` font-weight="bold"`
+			w.raw(` font-weight="bold"`)
 		}
-		w.printf(`<text x="%s" y="%s" font-size="%d"%s textLength="%s" fill="%s" xml:space="preserve">%s</text>`,
-			number(t.X), number(t.Baseline), t.Size, weight, number(float64(t.Width)/64), w.paint(t.Paint), escape(t.Text))
+		w.attribute("textLength", float64(t.Width)/64)
+		w.paint("fill", t.Paint)
+		w.raw(` xml:space="preserve">`)
+		w.escaped(t.Text)
+		w.raw("</text>")
 	}
-	w.printf("</g>")
+	w.raw("</g>")
 }
 
-func (w *writer) paint(p outline.Paint) string {
+func (w *writer) raw(s string)     { _, _ = w.WriteString(s) }
+func (w *writer) escaped(s string) { _ = xml.EscapeText(&w.Buffer, []byte(s)) }
+func (w *writer) integer(name string, n int) {
+	w.raw(" " + name + `="`)
+	var buf [24]byte
+	_, _ = w.Write(strconv.AppendInt(buf[:0], int64(n), 10))
+	w.raw(`"`)
+}
+func (w *writer) attribute(name string, v float64) {
+	w.raw(" " + name + `="`)
+	w.number(v)
+	w.raw(`"`)
+}
+func (w *writer) number(v float64) {
+	var buf [32]byte
+	_, _ = w.Write(appendNumber(buf[:0], v))
+}
+func (w *writer) paint(name string, p outline.Paint) {
+	w.raw(" " + name + `="`)
 	if p.None() {
-		return "none"
+		w.raw(`none"`)
+		return
+	}
+	if p.Theme != "" {
+		w.raw("var(--lines-")
+		w.raw(string(p.Theme))
+		w.raw(", ")
 	}
 	r, g, b, _ := p.Color(w.colors).RGB()
-	color := fmt.Sprintf("#%02x%02x%02x", r, g, b)
+	const digits = "0123456789abcdef"
+	_, _ = w.Write([]byte{'#', digits[r>>4], digits[r&15], digits[g>>4], digits[g&15], digits[b>>4], digits[b&15]})
 	if p.Theme != "" {
-		return "var(--lines-" + string(p.Theme) + ", " + color + ")"
+		w.raw(")")
 	}
-	return color
+	w.raw(`"`)
 }
 
-func pathData(p outline.Path) string {
-	var b strings.Builder
+func (w *writer) path(p outline.Path) {
 	for _, s := range p {
-		b.WriteByte(byte(s.Verb))
+		_ = w.WriteByte(byte(s.Verb))
 		for i, q := range s.Points {
 			if i > 0 {
-				b.WriteByte(' ')
+				_ = w.WriteByte(' ')
 			}
-			b.WriteString(number(q.X) + " " + number(q.Y))
+			w.number(q.X)
+			_ = w.WriteByte(' ')
+			w.number(q.Y)
 		}
 	}
-	return b.String()
 }
 
-func number(v float64) string {
-	s := strconv.FormatFloat(v, 'f', 2, 64)
-	return strings.TrimSuffix(strings.TrimRight(s, "0"), ".")
+func appendNumber(dst []byte, v float64) []byte {
+	if n := int64(v); float64(n) == v {
+		return strconv.AppendInt(dst, n, 10)
+	}
+	return bytes.TrimSuffix(bytes.TrimRight(strconv.AppendFloat(dst, v, 'f', 2, 64), "0"), []byte("."))
 }
 
 // quoted returns names as a list of CSS strings, separated by commas.

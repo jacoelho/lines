@@ -20,6 +20,7 @@ func main() {
 	engines := flag.String("engines", "lines,tala,tala_orthogonal", "comma-separated engines")
 	revision := flag.String("lines-revision", "", "Lines revision override; defaults to build VCS revision, or unknown")
 	timeout := flag.Duration("timeout", 30*time.Second, "deadline for each layout and geometry export")
+	fans := flag.Bool("fans", false, "capture the separate fan calibration suite")
 	list := flag.Bool("list", false, "list fixture names without running layouts")
 	flag.Parse()
 	if flag.NArg() != 0 {
@@ -29,6 +30,9 @@ func main() {
 		fail(errors.New("timeout must be positive"))
 	}
 	allFixtures := fixtures()
+	if *fans {
+		allFixtures = fanFixtures()
+	}
 	caseNames := make([]string, len(allFixtures))
 	for i, f := range allFixtures {
 		caseNames[i] = f.Name

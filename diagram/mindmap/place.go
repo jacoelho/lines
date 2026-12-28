@@ -2,7 +2,6 @@ package mindmap
 
 import (
 	"context"
-	"slices"
 
 	"github.com/jacoelho/lines/diagram"
 	"github.com/jacoelho/lines/internal/lettering"
@@ -59,7 +58,7 @@ func (t tree) write(ctx context.Context, m diagram.Medium, limit int) ([]written
 			return nil, err
 		}
 		w := written{role: diagram.LabelText}
-		if i == 0 {
+		if i == 0 || topic.depth == 1 && len(topic.below) > 0 && !lettering.InCells(m) {
 			w.role = diagram.NameText
 		}
 		text := topic.text
@@ -104,6 +103,7 @@ func room(shape diagram.Shape, text diagram.Size, m diagram.Medium) diagram.Size
 type placed struct {
 	middle       int // from that of the topic that it branches out from, and then in the drawing
 	above, below int
+	port         int // vertical offset of the branch on its parent
 	left         bool
 }
 
@@ -118,15 +118,15 @@ type placing struct {
 func (t tree) place(m diagram.Medium, all []written, where sides) diagram.Scene {
 	p := placing{tree: t, m: m, written: all, at: make([]placed, len(t)), cells: lettering.InCells(m)}
 	for i := len(t) - 1; i > 0; i-- {
-		p.at[i].above, p.at[i].below = p.stack(t[i].below)
+		p.at[i].above, p.at[i].below = p.stack(i, t[i].below)
 		p.enclose(i)
 	}
 	right, left := t[0].below, []int(nil)
 	if where == bothSides {
 		right, left = p.split(t[0].below)
 	}
-	rightAbove, rightBelow := p.stack(right)
-	leftAbove, leftBelow := p.stack(left)
+	rightAbove, rightBelow := p.stack(0, right)
+	leftAbove, leftBelow := p.stack(0, left)
 	p.at[0].above, p.at[0].below = max(rightAbove, leftAbove), max(rightBelow, leftBelow)
 	p.enclose(0)
 	p.at[0].middle = p.at[0].above
@@ -150,7 +150,7 @@ func (p placing) enclose(i int) {
 
 // stack puts topics below each other, and returns the rows that they take on both sides of the topic that they branch out
 // from. That one stands at the middle between the first and the last one, or beside the one in the middle.
-func (p placing) stack(topics []int) (above, below int) {
+func (p placing) stack(parent int, topics []int) (above, below int) {
 	if len(topics) == 0 {
 		return 0, 0
 	}
@@ -166,8 +166,12 @@ func (p placing) stack(topics []int) (above, below int) {
 	if centre := p.at[topics[len(topics)/2]].middle; len(topics)%2 == 1 && max(centre-middle, middle-centre) <= p.m.Gap.Height/2 {
 		middle = centre // a straight line instead of one with a bend that is too small to see
 	}
-	for _, i := range topics {
+	for k, i := range topics {
 		p.at[i].middle -= middle
+		if !p.cells && len(topics) > 1 {
+			spread := min(p.written[parent].box.Height/4, len(topics)*p.m.Gap.Height/8)
+			p.at[i].port = (2*k - len(topics) + 1) * spread / (len(topics) - 1)
+		}
 	}
 	return middle, y - middle
 }
@@ -181,7 +185,7 @@ func (p placing) between(a, b int) int {
 	return p.m.Gap.Height / 2
 }
 
-// split puts branches on the right until they take half of the height, and the others on the left.
+// split puts the middle branch on the left when it balances either side equally in an image.
 func (p placing) split(branches []int) (right, left []int) {
 	total := 0
 	for _, i := range branches {
@@ -189,10 +193,11 @@ func (p placing) split(branches []int) (right, left []int) {
 	}
 	taken := 0
 	for k, i := range branches {
-		if 2*taken >= total {
+		height := p.at[i].above + p.at[i].below
+		if 2*taken >= total || !p.cells && k > 0 && 2*taken+height == total {
 			return branches[:k], branches[k:]
 		}
-		taken += p.at[i].above + p.at[i].below
+		taken += height
 	}
 	return branches, nil
 }
@@ -208,7 +213,7 @@ func (p placing) scene() diagram.Scene {
 		column := &width[p.at[i].left][topic.depth]
 		*column = max(*column, p.written[i].box.Width)
 	}
-	span := 2 * p.m.Gap.Width
+	span := p.m.Gap.Width + p.m.Gap.Width/2
 	if p.cells {
 		span = p.m.Gap.Width
 	}
@@ -258,6 +263,7 @@ func (p placing) box(i, root int, near map[bool][]int) diagram.Box {
 	}
 	if !p.cells { // the terminal does not tell the colour of the text from that of the box
 		b.Style.Series = topic.series
+		b.Style.Tint = topic.series > 0 && topic.shape != diagram.PlainText
 	}
 	return b
 }
@@ -282,7 +288,7 @@ func (p placing) texts(i int, box diagram.Rect) []diagram.Text {
 	return texts
 }
 
-// branch joins a topic to one below it. The branches from one topic share their first part.
+// branch joins a topic to one below it.
 func (p placing) branch(from, to int, boxes []diagram.Box, span int) diagram.Line {
 	a, b := boxes[from].Rect, boxes[to].Rect
 	outside := 0 // from the edge of a box to the first cell beside it, on its left
@@ -296,12 +302,20 @@ func (p placing) branch(from, to int, boxes []diagram.Box, span int) diagram.Lin
 		start.X, end.X = a.X-outside, b.X+b.Width
 		turn = end.X + span/2 - outside
 	}
-	points := []diagram.Point{start, {X: turn, Y: start.Y}, {X: turn, Y: end.Y}, end}
-	if start.Y == end.Y {
-		points = slices.Delete(points, 1, 3)
-	}
-	return diagram.Line{
+	line := diagram.Line{
 		ID: p.tree[from].id + "->" + p.tree[to].id, From: p.tree[from].id, To: p.tree[to].id,
-		Points: points, Style: diagram.Style{Series: p.tree[to].series},
+		Style: diagram.Style{Series: p.tree[to].series},
 	}
+	if !p.cells {
+		start.Y += p.at[to].port
+		turn = (start.X + end.X) / 2
+		line.Layer = -1
+	}
+	if start.Y == end.Y {
+		line.Points = []diagram.Point{start, end}
+	} else {
+		line.Cubic = !p.cells
+		line.Points = []diagram.Point{start, {X: turn, Y: start.Y}, {X: turn, Y: end.Y}, end}
+	}
+	return line
 }

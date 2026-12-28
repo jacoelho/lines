@@ -315,6 +315,44 @@ func TestBarsMeasureTheirTime(t *testing.T) {
 	}
 }
 
+func TestTaskNamesFollowTheirBars(t *testing.T) {
+	d := read(t, `gantt
+section Workshop
+Measure the space :short, 2025-03-01, 1d
+Build :crit, long, after short, 30d
+Open :milestone, opening, after long, 0d
+`)
+	s := image(t, d, 0)
+	if contrast := outline.ReviewContrast(s); contrast.Below != 0 {
+		t.Errorf("unreadable chart text: %+v", contrast)
+	}
+	nodes := s.Nodes()
+	for _, id := range []string{"short", "long", "opening"} {
+		i := slices.IndexFunc(s.Texts, func(text diagram.Text) bool { return text.Owner == id && text.Role == diagram.MemberText })
+		if i < 0 {
+			t.Fatalf("no name for %q", id)
+		}
+		name, bar := s.Texts[i].Rect, nodes[id]
+		if !near(name.Y+name.Height/2, bar.Y+bar.Height/2, 1) {
+			t.Errorf("%s: name %v not aligned with %v", id, name, bar)
+		}
+		switch id {
+		case "short":
+			if name.X <= bar.X+bar.Width || name.X > bar.X+bar.Width+name.Height {
+				t.Errorf("name %v should follow short bar %v", name, bar)
+			}
+		case "long":
+			if name.Width >= bar.Width || !near(name.X+name.Width/2, bar.X+bar.Width/2, 1) {
+				t.Errorf("name %v should be centered in long bar %v", name, bar)
+			}
+		case "opening":
+			if name.X+name.Width >= bar.X || name.X+name.Width < bar.X-name.Height {
+				t.Errorf("name %v should precede milestone %v", name, bar)
+			}
+		}
+	}
+}
+
 func TestEverythingIsInsideTheSceneAndNothingCoversAText(t *testing.T) {
 	long := read(t, plan)
 	long.Sections[0].Name = "Ground work before the season starts"
@@ -347,6 +385,15 @@ func TestEverythingIsInsideTheSceneAndNothingCoversAText(t *testing.T) {
 			}
 			for i, x := range s.Texts {
 				inside("text "+x.Lines[0], x.Rect)
+				for _, box := range s.Boxes {
+					a, b := x.Rect, box.Rect
+					if box.Shape == diagram.Container || a.X >= b.X+b.Width || b.X >= a.X+a.Width || a.Y >= b.Y+b.Height || b.Y >= a.Y+a.Height {
+						continue
+					}
+					if x.Owner != box.ID || box.Shape != diagram.Bar || a.X < b.X || a.Y < b.Y || a.X+a.Width > b.X+b.Width || a.Y+a.Height > b.Y+b.Height {
+						t.Errorf("width %d: text %q at %v covers %s at %v", width, x.Lines, a, box.ID, b)
+					}
+				}
 				for _, l := range s.Lines {
 					if r, p, q := x.Rect, l.Points[0], l.Points[1]; r.X < p.X && p.X < r.X+r.Width && p.Y < r.Y+r.Height && r.Y < q.Y {
 						t.Errorf("compact %v, width %d: the line from %v to %v runs through %q", compact, width, p, q, x.Lines)
@@ -501,5 +548,35 @@ func TestShadedDaysTakeTheirShareOfALongChart(t *testing.T) {
 	}
 	if share := 100 * shaded / bar.Width; share < 20 || share > 37 {
 		t.Errorf("weekends shade %d%% of the time, want about 2 of 7 days", share)
+	}
+}
+
+func TestBarLabelContrast(t *testing.T) {
+	d := read(t, "gantt\n dateFormat YYYY-MM-DD\n section Plan\n Draft :a1, 2025-01-06, 3d\n Review :after a1, 2d\n")
+	s := image(t, d, 0)
+	face, err := typeface.Load(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ fill, ink diagram.Color }{
+		{diagram.Color{}, diagram.RGB(255, 255, 255)},
+		{diagram.RGB(255, 255, 255), diagram.RGB(0x1c, 0x23, 0x33)},
+	} {
+		s.Theme.Series[0] = tc.fill
+		if got := outline.ReviewContrast(s); got.Below != 0 {
+			t.Errorf("unreadable labels: %+v", got)
+		}
+		pic := outline.Draw(s, face)
+		labels := map[string]diagram.Color{}
+		for _, element := range pic.Elements {
+			for _, line := range element.Texts {
+				labels[line.Text] = line.Paint.Color(pic.Colors)
+			}
+		}
+		for _, label := range []string{"Draft", "Review"} {
+			if labels[label] != tc.ink {
+				t.Errorf("%s ink %v, want %v", label, labels[label], tc.ink)
+			}
+		}
 	}
 }

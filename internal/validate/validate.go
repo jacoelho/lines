@@ -32,6 +32,9 @@ func EdgeName(id, from, to string) string { return cmp.Or(id, from+"->"+to) }
 
 // Medium refuses a medium that cannot measure text.
 func Medium(m diagram.Medium) error {
+	if m.IconSize < 0 {
+		return &diagram.InvalidError{Reason: "the size of an icon is negative"}
+	}
 	if m.Measure == nil {
 		return &diagram.InvalidError{Reason: "the medium has no function that measures text"}
 	}

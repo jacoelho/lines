@@ -10,7 +10,9 @@
   section { border-top: 1px solid #ccd; padding: 16px 0 32px; }
   h2 { margin: 0; font-size: 20px; }
   .check { margin: 4px 0 16px; max-width: 80ch; }
-  .drawings { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 24px; align-items: start; }
+  .metrics {display:flex;flex-wrap:wrap;gap:8px 20px;background:#f2f5fb;padding:12px 16px;border-radius:8px;margin:12px 0 20px;font-size:14px;color:#324565;font-variant-numeric:tabular-nums}
+  .metrics b {color:#162942}
+  .drawings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 24px; align-items: start; }
   figure { margin: 0; }
   figcaption { font-weight: 600; margin-bottom: 8px; }
   img { max-width: 100%; border: 1px solid #dde; }
@@ -18,13 +20,31 @@
   .defect { color: #a01818; font-weight: 600; }
 </style>
 <h1>Drawing gallery</h1>
-<p>Each sample states what to check.</p>
+<details><summary>How to read the visual checks</summary>
+<p>Contrast compares the final text colour with its fill before any external CSS changes. Automatic corrections aim for 4.5 to 1. Explicit text colours take precedence. Dimensions exclude the outer margin.</p>
+<p>Alignment counts linked box pairs sharing a centreline. Symmetry counts mirrored reverse arrows and centred two-way forks. Mirrored attachments count distinct ports reflected across the hub centreline for independent pairs that split or merge at one rank. When a decision and the next step both return to the same box, the checks instead count centred forward links and balanced return paths. Spacing checks equal gaps from the parent axis to the facing edges of the two targets. Forks allow half a grid step of rounding. For a single split or merge with at least three peers on one rank, the hub should sit midway between the outer peer centres and connect on the side facing them. Straight routes count links without bends. These measures exclude sequence messages, loops, curves and lines without two named boxes. Only applicable measures appear.</p></details>
 <p>In the terminal drawings, a border can look shifted beside a shape symbol, because the browser takes the symbol from a wider font. Check the alignment in a real terminal.</p>
 <nav>{{range .}}<a href="#{{.Name}}">{{.Title}}</a>{{end}}</nav>
 {{range .}}
 <section id="{{.Name}}">
   <h2>{{.Title}}</h2>
-  <p class="check"><strong>Check:</strong> {{.Check}}</p>
+  {{if .Check}}<p class="check">{{.Check}}</p>{{end}}
+  <div class="metrics">
+    <span>Size <b>{{.Size.Width}} × {{.Size.Height}}</b></span>
+    {{with .Contrast}}{{if .Texts}}<span>Minimum contrast <b>{{printf "%.2f" .Minimum}}∶1</b></span>
+    {{if .Corrected}}<span>Automatic corrections <b>{{.Corrected}}</b></span>{{end}}
+    {{if .Below}}<span class="defect">{{.Below}} below 4.5∶1</span>{{end}}{{end}}{{end}}
+    {{with .Visual}}
+    {{if .Alignment.Total}}<span>Aligned pairs <b>{{.Alignment.Matches}}/{{.Alignment.Total}}</b></span>{{end}}
+    {{if .Symmetry.Total}}<span>Symmetry <b>{{.Symmetry.Matches}}/{{.Symmetry.Total}}</b></span>{{end}}
+    {{if .Attachments.Total}}<span>Mirrored attachments <b>{{.Attachments.Matches}}/{{.Attachments.Total}}</b></span>{{end}}
+    {{if .FanCentre.Total}}<span>Centred hub <b>{{.FanCentre.Matches}}/{{.FanCentre.Total}}</b></span><span>Facing connections <b>{{.Facing.Matches}}/{{.Facing.Total}}</b></span>{{end}}
+    {{if .Through.Total}}<span>Centred forward links <b>{{.Through.Matches}}/{{.Through.Total}}</b></span>{{end}}
+    {{if .Returns.Total}}<span>Balanced returns <b>{{.Returns.Matches}}/{{.Returns.Total}}</b></span>{{end}}
+    {{if .Spacing.Total}}<span>Even gaps <b>{{.Spacing.Matches}}/{{.Spacing.Total}}</b></span>{{end}}
+    {{if .Routing.Total}}<span>Straight routes <b>{{.Routing.Matches}}/{{.Routing.Total}}</b></span>{{end}}
+    {{end}}
+  </div>
   {{range .Defects}}<p class="defect">Defect in the layout: {{.}}</p>{{end}}
   <div class="drawings">
     <figure><figcaption>PNG</figcaption><img src="{{.PNG}}" alt="{{.Title}}, PNG" width="{{.Width}}"></figure>

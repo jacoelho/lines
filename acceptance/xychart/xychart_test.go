@@ -278,6 +278,19 @@ func TestRangeSpreadsTheValues(t *testing.T) {
 	}
 }
 
+func TestSmallBarValuesLineUpWithWholeNumberTicks(t *testing.T) {
+	for _, header := range []string{"xychart", "xychart horizontal"} {
+		s := image(t, read(t, header+"\n x-axis [Mon, Tue, Wed, Thu, Fri]\n bar [5, 8, 6, 9, 4]"))
+		for i, value := range []string{"5", "8", "6", "9", "4"} {
+			bar := box(t, s, "1:"+strconv.Itoa(i+1))
+			mark := middle(text(t, s, value))
+			if header == "xychart" && mark.Y != bar.Y || header == "xychart horizontal" && mark.X != bar.X+bar.Width {
+				t.Errorf("%s: tick %s at %v misses end of bar %v", header, value, mark, bar)
+			}
+		}
+	}
+}
+
 func TestAxisHasRoundNumbers(t *testing.T) {
 	for name, c := range map[string]struct {
 		plots []xychart.Plot

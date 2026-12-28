@@ -21,6 +21,11 @@ var agentflowRoles = map[string]flowchart.Shape{
 	"refdoc": flowchart.LinedDocument, "action": flowchart.Hexagon,
 }
 
+var agentflowSeries = map[flowchart.Shape]int{
+	flowchart.Rounded: 1, flowchart.Subroutine: 7, flowchart.Parallelogram: 2,
+	flowchart.Diamond: 3, flowchart.LinedDocument: 4, flowchart.Hexagon: 5,
+}
+
 // agentflowLinks are the edges for a sequence, a reference and a failure.
 var agentflowLinks = []flowchart.Edge{
 	{Line: flowchart.Solid, Head: flowchart.HeadArrow},
@@ -53,7 +58,22 @@ func readAgentflow(doc document) (diagram.Diagram, error) {
 	}
 	r.settle()
 	r.collapse()
-	return r.diagram(), nil
+	d := r.diagram()
+	colourAgents(d.Nodes, d.Containers)
+	return d, nil
+}
+
+func colourAgents(nodes []flowchart.Node, containers []flowchart.Container) {
+	for i := range nodes {
+		n := &nodes[i]
+		if n.Style.Fill == (diagram.Color{}) && n.Style.Stroke == (diagram.Color{}) {
+			n.Style.Series = agentflowSeries[n.Shape]
+			n.Style.Tint = n.Style.Series != 0
+		}
+	}
+	for _, c := range containers {
+		colourAgents(c.Nodes, c.Containers)
+	}
 }
 
 func (r *agentflowReader) statement(c *cursor) error {

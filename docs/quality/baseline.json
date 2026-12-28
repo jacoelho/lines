@@ -119,21 +119,21 @@
       "case": "diamond_4",
       "track": "controlled_common_boxes",
       "input_sha256": "9e7dea1afb107a44d4ebb01ce41ef1f70d016745d5ff338c97cc490d2704d862",
-      "geometry_sha256": "b6ad385f078a6828704fd9cdda99c3ae7e0b1143a6a2a6a4f82cf4cca2624f91",
-      "native_sha256": "0f388147f0996b80c78b60a04b9556437ed7f496415e6dec6085a725d1c65c83",
+      "geometry_sha256": "ddec5138ee95c00f7721ca2e22b5d0fb74464cb65266a30eff3117474b824bda",
+      "native_sha256": "0fdd47a1f5cae6a949e1d5d716045599c3e0eede9c92021e08186840f775e395",
       "native_image": "golden/lines__diamond_4.png",
-      "source_revision": "ae3a5b592a457a390ce6990d0dddb6de785806f7",
+      "source_revision": "52dbb3fd19a5fa66e8a345ed1376ed07a2d91ecf",
       "ratings": {
         "connections": 5,
         "text": null,
         "structure": 5,
         "routing": 5,
-        "balance": 4
+        "balance": 5
       },
       "review": {
-        "reviewer": "Claude (assistant review, with an independent blind comparison)",
-        "reason": "Fork and join are now symmetric and all four lines are straight (bends 2 to 0). Arrivals stay separate and arrowheads are clear of corners, as in the accepted tree_15. The lines start and end 20 units from the corners of n0 and n3, for which an independent assistant reviewer gave connections 4 on its own scale.",
-        "reviewed_at": "2026-12-27"
+        "reviewer": "Codex (assistant visual review)",
+        "reason": "The two straight paths now mirror one another at both ends. Four separated arrowheads meet the facing edges without crossing a corner. Box positions and text remain clear.",
+        "reviewed_at": "2026-12-28"
       },
       "metrics": {
         "proper_crossings": 0,
@@ -234,6 +234,51 @@
             "max_attachment_residual": 0.0,
             "max_painted_marker_tip_residual": 0.0
           }
+        },
+        {
+          "source_revision": "ae3a5b592a457a390ce6990d0dddb6de785806f7",
+          "ratings": {
+            "connections": 5,
+            "text": null,
+            "structure": 5,
+            "routing": 5,
+            "balance": 4
+          },
+          "geometry_sha256": "b6ad385f078a6828704fd9cdda99c3ae7e0b1143a6a2a6a4f82cf4cca2624f91",
+          "native_sha256": "0f388147f0996b80c78b60a04b9556437ed7f496415e6dec6085a725d1c65c83",
+          "review": {
+            "reviewer": "Claude (assistant review, with an independent blind comparison)",
+            "reason": "Fork and join are now symmetric and all four lines are straight (bends 2 to 0). Arrivals stay separate and arrowheads are clear of corners, as in the accepted tree_15. The lines start and end 20 units from the corners of n0 and n3, for which an independent assistant reviewer gave connections 4 on its own scale.",
+            "reviewed_at": "2026-12-27"
+          },
+          "metrics": {
+            "proper_crossings": 0,
+            "crossings_common_endpoint": 0,
+            "node_box_overlap_pairs": 0,
+            "edge_foreign_leaf_hits": 0,
+            "attachment_outside_tolerance": 0,
+            "node_label_boxes_outside": 0,
+            "label_label_overlap_pairs": 0,
+            "label_foreign_edge_hits": 0,
+            "label_foreign_node_hits": 0,
+            "node_ink_boxes_outside": 0,
+            "painted_marker_tip_outside_tolerance": 0,
+            "marker_intrusions": 0,
+            "marker_marker_overlap_pairs": 0,
+            "marker_label_overlap_pairs": 0,
+            "polyline_bends": 0,
+            "median_stretch": 1.0,
+            "content_width": 241.5,
+            "content_height": 261.5,
+            "content_area": 63152.25,
+            "aligned_leaf_fraction": 1.0,
+            "duplicate_attachment_pairs": 0,
+            "shared_route_pairs": 0,
+            "unrelated_shared_route_pairs": 0,
+            "shared_route_pair_length": 0,
+            "max_attachment_residual": 0.0,
+            "max_painted_marker_tip_residual": 0.0
+          }
         }
       ]
     },
@@ -241,10 +286,10 @@
       "case": "tree_15",
       "track": "controlled_common_boxes",
       "input_sha256": "53384a2d80373123bf0d58015653c400f8d80fb9476a759f5531b1642a509c2a",
-      "geometry_sha256": "7a36237cfe83d8e132607db2ccb2a17253181c4cb9d32a085b0ce67531fa5b14",
-      "native_sha256": "59d722e33b32db063e6686e101eef1001daaac55b7d88a034db718d3514f82db",
+      "geometry_sha256": "cf6ae48380e15d966f940b44a73cbff471a1ee88b4e6e4631a0376481c921f1f",
+      "native_sha256": "05d879eb85f69cd8e50e600f979ab59e19f45224d64a71405a8e4a8b43525efc",
       "native_image": "golden/lines__tree_15.png",
-      "source_revision": "ae3a5b592a457a390ce6990d0dddb6de785806f7",
+      "source_revision": "52dbb3fd19a5fa66e8a345ed1376ed07a2d91ecf",
       "ratings": {
         "connections": 5,
         "text": null,
@@ -253,9 +298,9 @@
         "balance": 5
       },
       "review": {
-        "reviewer": "Claude (assistant review, with an independent blind comparison)",
-        "reason": "Every parent now stands in the middle of its two children, on all levels, so both halves are equal. Six bends instead of five. Ports stay separate and clear, as before.",
-        "reviewed_at": "2026-12-27"
+        "reviewer": "Codex (assistant visual review)",
+        "reason": "Each bottom fork now uses matching offsets from the centre. The outer ports are one grid step from the parent corners and the arrowheads stay inside the child edges. The upper branching and overall balance are unchanged.",
+        "reviewed_at": "2026-12-28"
       },
       "metrics": {
         "proper_crossings": 0,
@@ -356,6 +401,51 @@
             "max_attachment_residual": 0.0,
             "max_painted_marker_tip_residual": 0.0
           }
+        },
+        {
+          "source_revision": "ae3a5b592a457a390ce6990d0dddb6de785806f7",
+          "ratings": {
+            "connections": 5,
+            "text": null,
+            "structure": 5,
+            "routing": 4,
+            "balance": 5
+          },
+          "geometry_sha256": "7a36237cfe83d8e132607db2ccb2a17253181c4cb9d32a085b0ce67531fa5b14",
+          "native_sha256": "59d722e33b32db063e6686e101eef1001daaac55b7d88a034db718d3514f82db",
+          "review": {
+            "reviewer": "Claude (assistant review, with an independent blind comparison)",
+            "reason": "Every parent now stands in the middle of its two children, on all levels, so both halves are equal. Six bends instead of five. Ports stay separate and clear, as before.",
+            "reviewed_at": "2026-12-27"
+          },
+          "metrics": {
+            "proper_crossings": 0,
+            "crossings_common_endpoint": 0,
+            "node_box_overlap_pairs": 0,
+            "edge_foreign_leaf_hits": 0,
+            "attachment_outside_tolerance": 0,
+            "node_label_boxes_outside": 0,
+            "label_label_overlap_pairs": 0,
+            "label_foreign_edge_hits": 0,
+            "label_foreign_node_hits": 0,
+            "node_ink_boxes_outside": 0,
+            "painted_marker_tip_outside_tolerance": 0,
+            "marker_intrusions": 0,
+            "marker_marker_overlap_pairs": 0,
+            "marker_label_overlap_pairs": 0,
+            "polyline_bends": 6,
+            "median_stretch": 1.0,
+            "content_width": 1081.5,
+            "content_height": 361.5,
+            "content_area": 390962.25,
+            "aligned_leaf_fraction": 0.9333333333333333,
+            "duplicate_attachment_pairs": 0,
+            "shared_route_pairs": 0,
+            "unrelated_shared_route_pairs": 0,
+            "shared_route_pair_length": 0,
+            "max_attachment_residual": 0.0,
+            "max_painted_marker_tip_residual": 0.0
+          }
         }
       ]
     },
@@ -363,23 +453,21 @@
       "case": "fan_in_9",
       "track": "controlled_common_boxes",
       "input_sha256": "1d860e4f148116863c9d550da19799a1651f3c45506e28a7c54c67e27e67eee0",
-      "geometry_sha256": "84e1fe227a64b6a063191edb2236b067c98b61e2a2aaf802729b0fb420ed902c",
-      "native_sha256": "0b508fc15f7907edfb93bd86528bb752d1e2025a749cbb010efbed61d4edb2f9",
+      "geometry_sha256": "e494283915761225f22489a9251eed08219c2041405881319905393b87cf3c70",
+      "native_sha256": "d0ef3a0b6caa41e355c471263fa0e5ccdfde01c6c8936b488284b771d391db59",
       "native_image": "golden/lines__fan_in_9.png",
-      "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+      "source_revision": "52dbb3fd19a5fa66e8a345ed1376ed07a2d91ecf",
       "ratings": {
         "connections": 5,
         "text": null,
-        "structure": 4,
-        "routing": 3,
-        "balance": 3
+        "structure": 5,
+        "routing": 4,
+        "balance": 5
       },
       "review": {
-        "reviewer": "ChatGPT",
-        "reviewed_at": "2026-12-24",
-        "kind": "provisional_assistant_review",
-        "reason": "Distinct arrivals, but wrapping one route over the source row and using several sink sides weakens continuity.",
-        "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+        "reviewer": "Codex (assistant visual review)",
+        "reason": "All eight arrowheads are distinct along the upper edge of n0. The inner lanes leave less whitespace above the tips. The hub is centred over the peer span and the four mirrored pairs are easy to follow.",
+        "reviewed_at": "2026-12-28"
       },
       "metrics": {
         "proper_crossings": 0,
@@ -396,12 +484,12 @@
         "marker_intrusions": 0,
         "marker_marker_overlap_pairs": 0,
         "marker_label_overlap_pairs": 0,
-        "polyline_bends": 11,
-        "median_stretch": 1.3331810364565218,
+        "polyline_bends": 16,
+        "median_stretch": 1.2039849016337263,
         "content_width": 1081.5,
-        "content_height": 231.5,
-        "content_area": 250367.25,
-        "aligned_leaf_fraction": 1.0,
+        "content_height": 191.5,
+        "content_area": 207107.25,
+        "aligned_leaf_fraction": 0.8888888888888888,
         "duplicate_attachment_pairs": 0,
         "shared_route_pairs": 0,
         "unrelated_shared_route_pairs": 0,
@@ -432,29 +520,76 @@
           "reason": "Readable shared incoming trunk; separate arrivals cannot be counted at the destination port.",
           "rating_kind": "provisional_assistant_review"
         }
-      }
+      },
+      "history": [
+        {
+          "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+          "ratings": {
+            "connections": 5,
+            "text": null,
+            "structure": 4,
+            "routing": 3,
+            "balance": 3
+          },
+          "geometry_sha256": "84e1fe227a64b6a063191edb2236b067c98b61e2a2aaf802729b0fb420ed902c",
+          "native_sha256": "0b508fc15f7907edfb93bd86528bb752d1e2025a749cbb010efbed61d4edb2f9",
+          "review": {
+            "reviewer": "ChatGPT",
+            "reviewed_at": "2026-12-24",
+            "kind": "provisional_assistant_review",
+            "reason": "Distinct arrivals, but wrapping one route over the source row and using several sink sides weakens continuity.",
+            "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+          },
+          "metrics": {
+            "proper_crossings": 0,
+            "crossings_common_endpoint": 0,
+            "node_box_overlap_pairs": 0,
+            "edge_foreign_leaf_hits": 0,
+            "attachment_outside_tolerance": 0,
+            "node_label_boxes_outside": 0,
+            "label_label_overlap_pairs": 0,
+            "label_foreign_edge_hits": 0,
+            "label_foreign_node_hits": 0,
+            "node_ink_boxes_outside": 0,
+            "painted_marker_tip_outside_tolerance": 0,
+            "marker_intrusions": 0,
+            "marker_marker_overlap_pairs": 0,
+            "marker_label_overlap_pairs": 0,
+            "polyline_bends": 11,
+            "median_stretch": 1.3331810364565218,
+            "content_width": 1081.5,
+            "content_height": 231.5,
+            "content_area": 250367.25,
+            "aligned_leaf_fraction": 1.0,
+            "duplicate_attachment_pairs": 0,
+            "shared_route_pairs": 0,
+            "unrelated_shared_route_pairs": 0,
+            "shared_route_pair_length": 0,
+            "max_attachment_residual": 0.0,
+            "max_painted_marker_tip_residual": 0.0
+          }
+        }
+      ]
     },
     {
       "case": "fan_out_9",
       "track": "controlled_common_boxes",
       "input_sha256": "f1e678132d7af52b338f3af53c86c6c0bbb928c7ae5576f775caadf14c3ecc8c",
-      "geometry_sha256": "ce04c0f3d1576bd79a8eaf674881d5ffa71443eaf46689f1d6e1ce912dcb0424",
-      "native_sha256": "de472189d74750d76e0b6f8a8777432c635a28189e9c99953c29615685a90767",
+      "geometry_sha256": "47f58600d58afd4cd68db70f1dc5d4f81b8e8d616453763a1073e89df6d620bc",
+      "native_sha256": "de59122da89fe3b9ff2e84939770c5feec793d5cf6c301657daf0e83b5d6b521",
       "native_image": "golden/lines__fan_out_9.png",
-      "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+      "source_revision": "52dbb3fd19a5fa66e8a345ed1376ed07a2d91ecf",
       "ratings": {
         "connections": 5,
         "text": null,
-        "structure": 4,
-        "routing": 3,
-        "balance": 3
+        "structure": 5,
+        "routing": 4,
+        "balance": 5
       },
       "review": {
-        "reviewer": "ChatGPT",
-        "reviewed_at": "2026-12-24",
-        "kind": "provisional_assistant_review",
-        "reason": "Distinct children, but asymmetric source-side exits and outer detours.",
-        "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+        "reviewer": "Codex (assistant visual review)",
+        "reason": "The outer links now leave the lower edge without wrapping over n0. The parallel runs add bends but stay visually separate. The hub is centred over the peer span and the four mirrored pairs are easy to follow.",
+        "reviewed_at": "2026-12-28"
       },
       "metrics": {
         "proper_crossings": 0,
@@ -471,12 +606,12 @@
         "marker_intrusions": 0,
         "marker_marker_overlap_pairs": 0,
         "marker_label_overlap_pairs": 0,
-        "polyline_bends": 8,
-        "median_stretch": 1.27454280669954,
+        "polyline_bends": 16,
+        "median_stretch": 1.2039849016337263,
         "content_width": 1081.5,
-        "content_height": 201.5,
-        "content_area": 217922.25,
-        "aligned_leaf_fraction": 1.0,
+        "content_height": 191.5,
+        "content_area": 207107.25,
+        "aligned_leaf_fraction": 0.8888888888888888,
         "duplicate_attachment_pairs": 0,
         "shared_route_pairs": 0,
         "unrelated_shared_route_pairs": 0,
@@ -507,7 +642,56 @@
           "reason": "Shared source trunk communicates a simple fan-out clearly.",
           "rating_kind": "provisional_assistant_review"
         }
-      }
+      },
+      "history": [
+        {
+          "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+          "ratings": {
+            "connections": 5,
+            "text": null,
+            "structure": 4,
+            "routing": 3,
+            "balance": 3
+          },
+          "geometry_sha256": "ce04c0f3d1576bd79a8eaf674881d5ffa71443eaf46689f1d6e1ce912dcb0424",
+          "native_sha256": "de472189d74750d76e0b6f8a8777432c635a28189e9c99953c29615685a90767",
+          "review": {
+            "reviewer": "ChatGPT",
+            "reviewed_at": "2026-12-24",
+            "kind": "provisional_assistant_review",
+            "reason": "Distinct children, but asymmetric source-side exits and outer detours.",
+            "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+          },
+          "metrics": {
+            "proper_crossings": 0,
+            "crossings_common_endpoint": 0,
+            "node_box_overlap_pairs": 0,
+            "edge_foreign_leaf_hits": 0,
+            "attachment_outside_tolerance": 0,
+            "node_label_boxes_outside": 0,
+            "label_label_overlap_pairs": 0,
+            "label_foreign_edge_hits": 0,
+            "label_foreign_node_hits": 0,
+            "node_ink_boxes_outside": 0,
+            "painted_marker_tip_outside_tolerance": 0,
+            "marker_intrusions": 0,
+            "marker_marker_overlap_pairs": 0,
+            "marker_label_overlap_pairs": 0,
+            "polyline_bends": 8,
+            "median_stretch": 1.27454280669954,
+            "content_width": 1081.5,
+            "content_height": 201.5,
+            "content_area": 217922.25,
+            "aligned_leaf_fraction": 1.0,
+            "duplicate_attachment_pairs": 0,
+            "shared_route_pairs": 0,
+            "unrelated_shared_route_pairs": 0,
+            "shared_route_pair_length": 0,
+            "max_attachment_residual": 0.0,
+            "max_painted_marker_tip_residual": 0.0
+          }
+        }
+      ]
     },
     {
       "case": "layered_12",
@@ -888,10 +1072,10 @@
       "case": "labelled_workflow",
       "track": "controlled_common_boxes",
       "input_sha256": "fcd1d16c6239f424835fa77b79e5aa843e6a8d039ae74d7a3658292f9ba1b906",
-      "geometry_sha256": "8f00e0e83fd132409692f432fda90dbe64c2dc3d5bd440201e2fc1fc6c5c6dd1",
-      "native_sha256": "e0557cdc9ccbe7481239b7b666733bc7baaba38edd454600ac6d0e1f62b476bf",
+      "geometry_sha256": "9e6f0ec6d235ef91d042f870f2c4b0037de9f87c98043e685371736b0aad2f40",
+      "native_sha256": "b55a5c05199e81ea2ce414ec051fbe1f61a07c20aaaddaad75dd16506b8a699c",
       "native_image": "golden/lines__labelled_workflow.png",
-      "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+      "source_revision": "52dbb3fd19a5fa66e8a345ed1376ed07a2d91ecf",
       "ratings": {
         "connections": 4,
         "text": null,
@@ -900,11 +1084,9 @@
         "balance": 3
       },
       "review": {
-        "reviewer": "ChatGPT",
-        "reviewed_at": "2026-12-24",
-        "kind": "provisional_assistant_review",
-        "reason": "Readable branches and retry; asymmetric alignment and long narrow composition.",
-        "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+        "reviewer": "Codex (assistant visual review)",
+        "reason": "Yes and no sit on the same row between Valid and the two outcomes. The elbow to Reject, retry path and two entries to Done remain distinct. The tall composition and spacing are unchanged.",
+        "reviewed_at": "2026-12-28"
       },
       "metrics": {
         "proper_crossings": 0,
@@ -957,16 +1139,110 @@
           "reason": "Clear routes, but branch heights and spacing are uneven.",
           "rating_kind": "provisional_assistant_review"
         }
-      }
+      },
+      "history": [
+        {
+          "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+          "ratings": {
+            "connections": 4,
+            "text": null,
+            "structure": 4,
+            "routing": 4,
+            "balance": 3
+          },
+          "geometry_sha256": "8f00e0e83fd132409692f432fda90dbe64c2dc3d5bd440201e2fc1fc6c5c6dd1",
+          "native_sha256": "e0557cdc9ccbe7481239b7b666733bc7baaba38edd454600ac6d0e1f62b476bf",
+          "review": {
+            "reviewer": "ChatGPT",
+            "reviewed_at": "2026-12-24",
+            "kind": "provisional_assistant_review",
+            "reason": "Readable branches and retry; asymmetric alignment and long narrow composition.",
+            "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+          },
+          "metrics": {
+            "proper_crossings": 0,
+            "crossings_common_endpoint": 0,
+            "node_box_overlap_pairs": 0,
+            "edge_foreign_leaf_hits": 0,
+            "attachment_outside_tolerance": 0,
+            "node_label_boxes_outside": 0,
+            "label_label_overlap_pairs": 0,
+            "label_foreign_edge_hits": 0,
+            "label_foreign_node_hits": 0,
+            "node_ink_boxes_outside": 0,
+            "painted_marker_tip_outside_tolerance": 0,
+            "marker_intrusions": 0,
+            "marker_marker_overlap_pairs": 0,
+            "marker_label_overlap_pairs": 0,
+            "polyline_bends": 5,
+            "median_stretch": 1.0138505146235408,
+            "content_width": 241.5,
+            "content_height": 1001.5,
+            "content_area": 241862.25,
+            "aligned_leaf_fraction": 0.8571428571428571,
+            "duplicate_attachment_pairs": 0,
+            "shared_route_pairs": 0,
+            "unrelated_shared_route_pairs": 0,
+            "shared_route_pair_length": 0,
+            "max_attachment_residual": 0.012657324021978233,
+            "max_painted_marker_tip_residual": 0.012657324021978233
+          }
+        },
+        {
+          "source_revision": "52dbb3fd19a5fa66e8a345ed1376ed07a2d91ecf",
+          "ratings": {
+            "connections": 4,
+            "text": null,
+            "structure": 4,
+            "routing": 4,
+            "balance": 3
+          },
+          "geometry_sha256": "8f00e0e83fd132409692f432fda90dbe64c2dc3d5bd440201e2fc1fc6c5c6dd1",
+          "native_sha256": "6b4da475380f67266befa38ac57bfde42f8469159533c3d2301b70580c62c5ee",
+          "review": {
+            "reviewer": "Codex (assistant visual review)",
+            "reason": "The retry, yes and no labels are darker and legible. The paths, two arrowheads at Done and spacing remain distinct. Only edge label ink darkened. Geometry, grouping and balance are unchanged.",
+            "reviewed_at": "2026-12-28"
+          },
+          "metrics": {
+            "proper_crossings": 0,
+            "crossings_common_endpoint": 0,
+            "node_box_overlap_pairs": 0,
+            "edge_foreign_leaf_hits": 0,
+            "attachment_outside_tolerance": 0,
+            "node_label_boxes_outside": 0,
+            "label_label_overlap_pairs": 0,
+            "label_foreign_edge_hits": 0,
+            "label_foreign_node_hits": 0,
+            "node_ink_boxes_outside": 0,
+            "painted_marker_tip_outside_tolerance": 0,
+            "marker_intrusions": 0,
+            "marker_marker_overlap_pairs": 0,
+            "marker_label_overlap_pairs": 0,
+            "polyline_bends": 5,
+            "median_stretch": 1.0138505146235408,
+            "content_width": 241.5,
+            "content_height": 1001.5,
+            "content_area": 241862.25,
+            "aligned_leaf_fraction": 0.8571428571428571,
+            "duplicate_attachment_pairs": 0,
+            "shared_route_pairs": 0,
+            "unrelated_shared_route_pairs": 0,
+            "shared_route_pair_length": 0,
+            "max_attachment_residual": 0.012657324021978233,
+            "max_painted_marker_tip_residual": 0.012657324021978233
+          }
+        }
+      ]
     },
     {
       "case": "nested_architecture",
       "track": "controlled_common_boxes",
       "input_sha256": "be9caa0c29f06a3b90f70dd6d52e7260fa02b3b566959e053e031db854b25e0e",
       "geometry_sha256": "8d2e3206d95d00c4e5c1c1cf12e8ccae1f73faa4810c8460a37445cfa2aa3cb0",
-      "native_sha256": "0237863a09eff5986f053d10a4f59bb54843e7c530bb64c200081f6ad2765526",
+      "native_sha256": "136397b5291525dcc017fab33fb51db2394847e91347a699094bf3f2b95c42d3",
       "native_image": "golden/lines__nested_architecture.png",
-      "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+      "source_revision": "52dbb3fd19a5fa66e8a345ed1376ed07a2d91ecf",
       "ratings": {
         "connections": 4,
         "text": null,
@@ -975,11 +1251,9 @@
         "balance": 3
       },
       "review": {
-        "reviewer": "ChatGPT",
-        "reviewed_at": "2026-12-24",
-        "kind": "provisional_assistant_review",
-        "reason": "Clear containment and docked status edge; oversized Gateway weakens balance.",
-        "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+        "reviewer": "Codex (assistant visual review)",
+        "reason": "Darker save and fill labels stay clear of the Storage nodes. The status label retains its close position by the Platform border. Only edge label ink darkened. Geometry, grouping and balance are unchanged.",
+        "reviewed_at": "2026-12-28"
       },
       "metrics": {
         "proper_crossings": 0,
@@ -1032,16 +1306,65 @@
           "reason": "Clear containment and status boundary contact; request detour and unused space weaken balance.",
           "rating_kind": "provisional_assistant_review"
         }
-      }
+      },
+      "history": [
+        {
+          "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+          "ratings": {
+            "connections": 4,
+            "text": null,
+            "structure": 4,
+            "routing": 4,
+            "balance": 3
+          },
+          "geometry_sha256": "8d2e3206d95d00c4e5c1c1cf12e8ccae1f73faa4810c8460a37445cfa2aa3cb0",
+          "native_sha256": "0237863a09eff5986f053d10a4f59bb54843e7c530bb64c200081f6ad2765526",
+          "review": {
+            "reviewer": "ChatGPT",
+            "reviewed_at": "2026-12-24",
+            "kind": "provisional_assistant_review",
+            "reason": "Clear containment and docked status edge; oversized Gateway weakens balance.",
+            "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+          },
+          "metrics": {
+            "proper_crossings": 0,
+            "crossings_common_endpoint": 0,
+            "node_box_overlap_pairs": 0,
+            "edge_foreign_leaf_hits": 0,
+            "attachment_outside_tolerance": 0,
+            "node_label_boxes_outside": 0,
+            "label_label_overlap_pairs": 0,
+            "label_foreign_edge_hits": 0,
+            "label_foreign_node_hits": 0,
+            "node_ink_boxes_outside": 0,
+            "painted_marker_tip_outside_tolerance": 0,
+            "marker_intrusions": 0,
+            "marker_marker_overlap_pairs": 0,
+            "marker_label_overlap_pairs": 0,
+            "polyline_bends": 1,
+            "median_stretch": 1.0,
+            "content_width": 861.25,
+            "content_height": 421.0,
+            "content_area": 362586.25,
+            "aligned_leaf_fraction": 0.4,
+            "duplicate_attachment_pairs": 0,
+            "shared_route_pairs": 0,
+            "unrelated_shared_route_pairs": 0,
+            "shared_route_pair_length": 0,
+            "max_attachment_residual": 0.0,
+            "max_painted_marker_tip_residual": 0.0
+          }
+        }
+      ]
     },
     {
       "case": "mixed_shapes_ports",
       "track": "controlled_common_boxes",
       "input_sha256": "7ed75ba83f94032679642adac912bb8602e7474c4e2443bf5420708001cadfcf",
-      "geometry_sha256": "a9dba8fbb1d149ca750823d16fc1016cd84ede51f5069f0758678dbb43b1c92c",
-      "native_sha256": "e649d2ffe86d6ac3adfc71b8b35f14d1aafcf0885a6fe8f168321c87fafb5711",
+      "geometry_sha256": "2bf54d19fc0b98e991c4929fbde42dafe7fe74f58abdae9550c372eb0f9ff7be",
+      "native_sha256": "aa17515f567b9748d097aec2c3bd59f62d1f5e11f607d2ec2b5afe48c8654b9f",
       "native_image": "golden/lines__mixed_shapes_ports.png",
-      "source_revision": "ae3a5b592a457a390ce6990d0dddb6de785806f7",
+      "source_revision": "52dbb3fd19a5fa66e8a345ed1376ed07a2d91ecf",
       "ratings": {
         "connections": 4,
         "text": null,
@@ -1050,9 +1373,9 @@
         "balance": 3
       },
       "review": {
-        "reviewer": "Claude (assistant review, with an independent blind comparison)",
-        "reason": "Only Finish moved: it is level with Prepare instead of Queue, so done is straight and ready has the bend. The drawing is lower by 20 units. Inspect stays stretched and the composition stays wide.",
-        "reviewed_at": "2026-12-27"
+        "reviewer": "Codex (assistant visual review)",
+        "reason": "Yes and wait share a column on the right of Ready. The centre retry line stays distinct from both labels and the diamond contacts are unchanged. The long horizontal span remains.",
+        "reviewed_at": "2026-12-28"
       },
       "metrics": {
         "proper_crossings": 0,
@@ -1145,6 +1468,96 @@
             "content_width": 1301.5,
             "content_height": 211.5,
             "content_area": 275267.25,
+            "aligned_leaf_fraction": 0.8571428571428571,
+            "duplicate_attachment_pairs": 0,
+            "shared_route_pairs": 0,
+            "unrelated_shared_route_pairs": 0,
+            "shared_route_pair_length": 0,
+            "max_attachment_residual": 0.0,
+            "max_painted_marker_tip_residual": 0.0
+          }
+        },
+        {
+          "source_revision": "ae3a5b592a457a390ce6990d0dddb6de785806f7",
+          "ratings": {
+            "connections": 4,
+            "text": null,
+            "structure": 4,
+            "routing": 4,
+            "balance": 3
+          },
+          "geometry_sha256": "a9dba8fbb1d149ca750823d16fc1016cd84ede51f5069f0758678dbb43b1c92c",
+          "native_sha256": "e649d2ffe86d6ac3adfc71b8b35f14d1aafcf0885a6fe8f168321c87fafb5711",
+          "review": {
+            "reviewer": "Claude (assistant review, with an independent blind comparison)",
+            "reason": "Only Finish moved: it is level with Prepare instead of Queue, so done is straight and ready has the bend. The drawing is lower by 20 units. Inspect stays stretched and the composition stays wide.",
+            "reviewed_at": "2026-12-27"
+          },
+          "metrics": {
+            "proper_crossings": 0,
+            "crossings_common_endpoint": 0,
+            "node_box_overlap_pairs": 0,
+            "edge_foreign_leaf_hits": 0,
+            "attachment_outside_tolerance": 0,
+            "node_label_boxes_outside": 0,
+            "label_label_overlap_pairs": 0,
+            "label_foreign_edge_hits": 0,
+            "label_foreign_node_hits": 0,
+            "node_ink_boxes_outside": 0,
+            "painted_marker_tip_outside_tolerance": 0,
+            "marker_intrusions": 0,
+            "marker_marker_overlap_pairs": 0,
+            "marker_label_overlap_pairs": 0,
+            "polyline_bends": 5,
+            "median_stretch": 1.0,
+            "content_width": 1301.5,
+            "content_height": 191.5,
+            "content_area": 249237.25,
+            "aligned_leaf_fraction": 0.8571428571428571,
+            "duplicate_attachment_pairs": 0,
+            "shared_route_pairs": 0,
+            "unrelated_shared_route_pairs": 0,
+            "shared_route_pair_length": 0,
+            "max_attachment_residual": 0.0,
+            "max_painted_marker_tip_residual": 0.0
+          }
+        },
+        {
+          "source_revision": "52dbb3fd19a5fa66e8a345ed1376ed07a2d91ecf",
+          "ratings": {
+            "connections": 4,
+            "text": null,
+            "structure": 4,
+            "routing": 4,
+            "balance": 3
+          },
+          "geometry_sha256": "a9dba8fbb1d149ca750823d16fc1016cd84ede51f5069f0758678dbb43b1c92c",
+          "native_sha256": "5f7bb986556696a009be1e19482dd56b8c0f705dec81ae7d2b0071e43ff1ac95",
+          "review": {
+            "reviewer": "Codex (assistant visual review)",
+            "reason": "Darker review and retry labels remain clear of Ready and the queue loop. The two-way log markers remain distinct. Only edge label ink darkened. Geometry, grouping and balance are unchanged.",
+            "reviewed_at": "2026-12-28"
+          },
+          "metrics": {
+            "proper_crossings": 0,
+            "crossings_common_endpoint": 0,
+            "node_box_overlap_pairs": 0,
+            "edge_foreign_leaf_hits": 0,
+            "attachment_outside_tolerance": 0,
+            "node_label_boxes_outside": 0,
+            "label_label_overlap_pairs": 0,
+            "label_foreign_edge_hits": 0,
+            "label_foreign_node_hits": 0,
+            "node_ink_boxes_outside": 0,
+            "painted_marker_tip_outside_tolerance": 0,
+            "marker_intrusions": 0,
+            "marker_marker_overlap_pairs": 0,
+            "marker_label_overlap_pairs": 0,
+            "polyline_bends": 5,
+            "median_stretch": 1.0,
+            "content_width": 1301.5,
+            "content_height": 191.5,
+            "content_area": 249237.25,
             "aligned_leaf_fraction": 0.8571428571428571,
             "duplicate_attachment_pairs": 0,
             "shared_route_pairs": 0,
@@ -1282,10 +1695,10 @@
       "case": "labelled_workflow_native",
       "track": "native_engine_sizing",
       "input_sha256": "0d10d7920512a907450fc039f286a7b9ea50029ce43b12d42fde9917ee9b368f",
-      "geometry_sha256": "54630475733ae05b8fca90148b597e7f136abeb91d1f51408a96a1a68171155b",
-      "native_sha256": "676fb5194adc46063a2a69ea606b4016ebc30377185ed038132e95858135e356",
+      "geometry_sha256": "9cfbce29ed87f4852e68a231120ae30179559dbd0a3debcea08409a120147079",
+      "native_sha256": "fc780336acdfc6530d9a256fee20718f141bf3b02e83c96419f46379152ce336",
       "native_image": "golden/lines__labelled_workflow_native.png",
-      "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+      "source_revision": "52dbb3fd19a5fa66e8a345ed1376ed07a2d91ecf",
       "ratings": {
         "connections": 4,
         "text": 5,
@@ -1294,11 +1707,9 @@
         "balance": 3
       },
       "review": {
-        "reviewer": "ChatGPT",
-        "reviewed_at": "2026-12-24",
-        "kind": "provisional_assistant_review",
-        "reason": "Contained, centered text and clear arrows; initial axis and final merge are asymmetric.",
-        "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+        "reviewer": "Codex (assistant visual review)",
+        "reason": "Both short decision labels sit at the same height on separate vertical runs. Each has clear space above and below. The return path bypasses Process and the two terminal arrows remain distinct. The layout remains tall.",
+        "reviewed_at": "2026-12-28"
       },
       "metrics": {
         "proper_crossings": 0,
@@ -1351,16 +1762,110 @@
           "reason": "Clear labels and contacts; upward yes branch, stretched Process and uneven gaps.",
           "rating_kind": "provisional_assistant_review"
         }
-      }
+      },
+      "history": [
+        {
+          "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+          "ratings": {
+            "connections": 4,
+            "text": 5,
+            "structure": 4,
+            "routing": 4,
+            "balance": 3
+          },
+          "geometry_sha256": "54630475733ae05b8fca90148b597e7f136abeb91d1f51408a96a1a68171155b",
+          "native_sha256": "676fb5194adc46063a2a69ea606b4016ebc30377185ed038132e95858135e356",
+          "review": {
+            "reviewer": "ChatGPT",
+            "reviewed_at": "2026-12-24",
+            "kind": "provisional_assistant_review",
+            "reason": "Contained, centered text and clear arrows; initial axis and final merge are asymmetric.",
+            "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+          },
+          "metrics": {
+            "proper_crossings": 0,
+            "crossings_common_endpoint": 0,
+            "node_box_overlap_pairs": 0,
+            "edge_foreign_leaf_hits": 0,
+            "attachment_outside_tolerance": 0,
+            "node_label_boxes_outside": 0,
+            "label_label_overlap_pairs": 0,
+            "label_foreign_edge_hits": 0,
+            "label_foreign_node_hits": 0,
+            "node_ink_boxes_outside": 0,
+            "painted_marker_tip_outside_tolerance": 0,
+            "marker_intrusions": 0,
+            "marker_marker_overlap_pairs": 0,
+            "marker_label_overlap_pairs": 0,
+            "polyline_bends": 4,
+            "median_stretch": 1.0067681370136041,
+            "content_width": 193.5,
+            "content_height": 697.5,
+            "content_area": 134966.25,
+            "aligned_leaf_fraction": 0.8571428571428571,
+            "duplicate_attachment_pairs": 0,
+            "shared_route_pairs": 0,
+            "unrelated_shared_route_pairs": 0,
+            "shared_route_pair_length": 0,
+            "max_attachment_residual": 0.024722410216233316,
+            "max_painted_marker_tip_residual": 0.024722410216233316
+          }
+        },
+        {
+          "source_revision": "52dbb3fd19a5fa66e8a345ed1376ed07a2d91ecf",
+          "ratings": {
+            "connections": 4,
+            "text": 5,
+            "structure": 4,
+            "routing": 4,
+            "balance": 3
+          },
+          "geometry_sha256": "54630475733ae05b8fca90148b597e7f136abeb91d1f51408a96a1a68171155b",
+          "native_sha256": "4a647beb0c9985593de117aca1537b3a13c2d703af7db1966e986ea4eb541f74",
+          "review": {
+            "reviewer": "Codex (assistant visual review)",
+            "reason": "The retry, yes and no labels are darker and legible. The paths, two arrowheads at Done and spacing remain distinct. Only edge label ink darkened. Geometry, grouping and balance are unchanged.",
+            "reviewed_at": "2026-12-28"
+          },
+          "metrics": {
+            "proper_crossings": 0,
+            "crossings_common_endpoint": 0,
+            "node_box_overlap_pairs": 0,
+            "edge_foreign_leaf_hits": 0,
+            "attachment_outside_tolerance": 0,
+            "node_label_boxes_outside": 0,
+            "label_label_overlap_pairs": 0,
+            "label_foreign_edge_hits": 0,
+            "label_foreign_node_hits": 0,
+            "node_ink_boxes_outside": 0,
+            "painted_marker_tip_outside_tolerance": 0,
+            "marker_intrusions": 0,
+            "marker_marker_overlap_pairs": 0,
+            "marker_label_overlap_pairs": 0,
+            "polyline_bends": 4,
+            "median_stretch": 1.0067681370136041,
+            "content_width": 193.5,
+            "content_height": 697.5,
+            "content_area": 134966.25,
+            "aligned_leaf_fraction": 0.8571428571428571,
+            "duplicate_attachment_pairs": 0,
+            "shared_route_pairs": 0,
+            "unrelated_shared_route_pairs": 0,
+            "shared_route_pair_length": 0,
+            "max_attachment_residual": 0.024722410216233316,
+            "max_painted_marker_tip_residual": 0.024722410216233316
+          }
+        }
+      ]
     },
     {
       "case": "nested_architecture_native",
       "track": "native_engine_sizing",
       "input_sha256": "6077e5680bca16f18fe1baba82a6b54b267b02c50ade94dbfa47cd14c841156a",
       "geometry_sha256": "8f3cb8a4534eb5cd21d153d002133056fa194e273e5b636f8e84b7adcdbcb415",
-      "native_sha256": "3c476452f0c88158f69c7602214d1b2d261f48176afbdd939556ea8718a0f517",
+      "native_sha256": "69c6b911b474a7c58fdd46605afa4306a8ca6bd9b399dae786f2698cda096f3b",
       "native_image": "golden/lines__nested_architecture_native.png",
-      "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+      "source_revision": "52dbb3fd19a5fa66e8a345ed1376ed07a2d91ecf",
       "ratings": {
         "connections": 4,
         "text": 3,
@@ -1369,11 +1874,9 @@
         "balance": 3
       },
       "review": {
-        "reviewer": "ChatGPT",
-        "reviewed_at": "2026-12-24",
-        "kind": "provisional_assistant_review",
-        "reason": "Status reaches Platform but its label is outside the boundary while the shaft is inside; otherwise clear.",
-        "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+        "reviewer": "Codex (assistant visual review)",
+        "reason": "Darker save and fill labels stay clear of the Storage nodes. The status label retains its close position by the Platform border. Only edge label ink darkened. Geometry, grouping and balance are unchanged.",
+        "reviewed_at": "2026-12-28"
       },
       "metrics": {
         "proper_crossings": 0,
@@ -1426,16 +1929,65 @@
           "reason": "Status shaft begins inside Worker and stops inside Platform; its label mask hides the destination arrowhead.",
           "rating_kind": "provisional_assistant_review"
         }
-      }
+      },
+      "history": [
+        {
+          "source_revision": "4a5e6d6fdef0b128881c36ad5e3e4d7b4090d619",
+          "ratings": {
+            "connections": 4,
+            "text": 3,
+            "structure": 4,
+            "routing": 4,
+            "balance": 3
+          },
+          "geometry_sha256": "8f3cb8a4534eb5cd21d153d002133056fa194e273e5b636f8e84b7adcdbcb415",
+          "native_sha256": "3c476452f0c88158f69c7602214d1b2d261f48176afbdd939556ea8718a0f517",
+          "review": {
+            "reviewer": "ChatGPT",
+            "reviewed_at": "2026-12-24",
+            "kind": "provisional_assistant_review",
+            "reason": "Status reaches Platform but its label is outside the boundary while the shaft is inside; otherwise clear.",
+            "baseline_reason": "Import the 2026-12-24 native visual review; preserve known defects as explicit non-regression limits."
+          },
+          "metrics": {
+            "proper_crossings": 0,
+            "crossings_common_endpoint": 0,
+            "node_box_overlap_pairs": 0,
+            "edge_foreign_leaf_hits": 0,
+            "attachment_outside_tolerance": 0,
+            "node_label_boxes_outside": 0,
+            "label_label_overlap_pairs": 0,
+            "label_foreign_edge_hits": 0,
+            "label_foreign_node_hits": 0,
+            "node_ink_boxes_outside": 0,
+            "painted_marker_tip_outside_tolerance": 0,
+            "marker_intrusions": 0,
+            "marker_marker_overlap_pairs": 0,
+            "marker_label_overlap_pairs": 0,
+            "polyline_bends": 1,
+            "median_stretch": 1.0,
+            "content_width": 667.25,
+            "content_height": 304.5,
+            "content_area": 203177.625,
+            "aligned_leaf_fraction": 0.4,
+            "duplicate_attachment_pairs": 0,
+            "shared_route_pairs": 0,
+            "unrelated_shared_route_pairs": 0,
+            "shared_route_pair_length": 0,
+            "max_attachment_residual": 0.0,
+            "max_painted_marker_tip_residual": 0.0
+          }
+        }
+      ]
     },
     {
       "case": "mixed_shapes_ports_native",
       "track": "native_engine_sizing",
       "input_sha256": "ea037da21b7adb3246419c377c01ab6bc17c4e74e5d018c9753165d65b3c0867",
-      "geometry_sha256": "60ea20413b8f9b7615447591446503b10390b3e07fae11e3cbdbe4384cf1e0a7",
-      "native_sha256": "3c996d6ce093df54d5bd324dc44b68a0d81fa7f1e1a0d2a81473d3269f23eba1",
+      "geometry_sha256": "4f27f8427192a0067abae2cf6897d818cace66b18c1f03db3c1e035b20f2f53b",
+      "native_sha256": "3307d9cc7a0f846f6d9b090e4cd1ca558e159b0500e5c6c8d988cd6bd5b5e292",
       "native_image": "golden/lines__mixed_shapes_ports_native.png",
-      "source_revision": "ae3a5b592a457a390ce6990d0dddb6de785806f7",
+      "source_revision": "52dbb3fd19a5fa66e8a345ed1376ed07a2d91ecf",
       "ratings": {
         "connections": 4,
         "text": 5,
@@ -1444,9 +1996,9 @@
         "balance": 3
       },
       "review": {
-        "reviewer": "Claude (assistant review, with an independent blind comparison)",
-        "reason": "Only Finish moved: it is level with Prepare instead of Queue, so done is straight and ready has the bend. All labels stay clear. Inspect stays tall and the composition stays wide.",
-        "reviewed_at": "2026-12-27"
+        "reviewer": "Codex (assistant visual review)",
+        "reason": "The labels for the two forward branches are vertically aligned, clear of arrowheads, corners and the central retry. The return route still enters the lower right slope of Ready. Node spacing and the wide shape are unchanged.",
+        "reviewed_at": "2026-12-28"
       },
       "metrics": {
         "proper_crossings": 0,
@@ -1539,6 +2091,96 @@
             "content_width": 913.5,
             "content_height": 145.5,
             "content_area": 132914.25,
+            "aligned_leaf_fraction": 0.7142857142857143,
+            "duplicate_attachment_pairs": 0,
+            "shared_route_pairs": 0,
+            "unrelated_shared_route_pairs": 0,
+            "shared_route_pair_length": 0,
+            "max_attachment_residual": 1.4210854715202004e-14,
+            "max_painted_marker_tip_residual": 1.4210854715202004e-14
+          }
+        },
+        {
+          "source_revision": "ae3a5b592a457a390ce6990d0dddb6de785806f7",
+          "ratings": {
+            "connections": 4,
+            "text": 5,
+            "structure": 4,
+            "routing": 4,
+            "balance": 3
+          },
+          "geometry_sha256": "60ea20413b8f9b7615447591446503b10390b3e07fae11e3cbdbe4384cf1e0a7",
+          "native_sha256": "3c996d6ce093df54d5bd324dc44b68a0d81fa7f1e1a0d2a81473d3269f23eba1",
+          "review": {
+            "reviewer": "Claude (assistant review, with an independent blind comparison)",
+            "reason": "Only Finish moved: it is level with Prepare instead of Queue, so done is straight and ready has the bend. All labels stay clear. Inspect stays tall and the composition stays wide.",
+            "reviewed_at": "2026-12-27"
+          },
+          "metrics": {
+            "proper_crossings": 0,
+            "crossings_common_endpoint": 0,
+            "node_box_overlap_pairs": 0,
+            "edge_foreign_leaf_hits": 0,
+            "attachment_outside_tolerance": 0,
+            "node_label_boxes_outside": 0,
+            "label_label_overlap_pairs": 0,
+            "label_foreign_edge_hits": 0,
+            "label_foreign_node_hits": 0,
+            "node_ink_boxes_outside": 0,
+            "painted_marker_tip_outside_tolerance": 0,
+            "marker_intrusions": 0,
+            "marker_marker_overlap_pairs": 0,
+            "marker_label_overlap_pairs": 0,
+            "polyline_bends": 5,
+            "median_stretch": 1.0,
+            "content_width": 913.5,
+            "content_height": 139.5,
+            "content_area": 127433.25,
+            "aligned_leaf_fraction": 0.7142857142857143,
+            "duplicate_attachment_pairs": 0,
+            "shared_route_pairs": 0,
+            "unrelated_shared_route_pairs": 0,
+            "shared_route_pair_length": 0,
+            "max_attachment_residual": 1.4210854715202004e-14,
+            "max_painted_marker_tip_residual": 1.4210854715202004e-14
+          }
+        },
+        {
+          "source_revision": "52dbb3fd19a5fa66e8a345ed1376ed07a2d91ecf",
+          "ratings": {
+            "connections": 4,
+            "text": 5,
+            "structure": 4,
+            "routing": 4,
+            "balance": 3
+          },
+          "geometry_sha256": "60ea20413b8f9b7615447591446503b10390b3e07fae11e3cbdbe4384cf1e0a7",
+          "native_sha256": "4b0d61925285e069e1bb40675cb1ce901e069cd7d2fbdae4e8be36f2cffe1889",
+          "review": {
+            "reviewer": "Codex (assistant visual review)",
+            "reason": "Darker review and retry labels remain clear of Ready and the queue loop. The two-way log markers remain distinct. Only edge label ink darkened. Geometry, grouping and balance are unchanged.",
+            "reviewed_at": "2026-12-28"
+          },
+          "metrics": {
+            "proper_crossings": 0,
+            "crossings_common_endpoint": 0,
+            "node_box_overlap_pairs": 0,
+            "edge_foreign_leaf_hits": 0,
+            "attachment_outside_tolerance": 0,
+            "node_label_boxes_outside": 0,
+            "label_label_overlap_pairs": 0,
+            "label_foreign_edge_hits": 0,
+            "label_foreign_node_hits": 0,
+            "node_ink_boxes_outside": 0,
+            "painted_marker_tip_outside_tolerance": 0,
+            "marker_intrusions": 0,
+            "marker_marker_overlap_pairs": 0,
+            "marker_label_overlap_pairs": 0,
+            "polyline_bends": 5,
+            "median_stretch": 1.0,
+            "content_width": 913.5,
+            "content_height": 139.5,
+            "content_area": 127433.25,
             "aligned_leaf_fraction": 0.7142857142857143,
             "duplicate_attachment_pairs": 0,
             "shared_route_pairs": 0,

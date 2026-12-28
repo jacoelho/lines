@@ -188,7 +188,7 @@ func TestTextsStayWhereLinksKeepTheirWays(t *testing.T) {
 					}
 				}
 				before := drawn(t, p)
-				again, err := route.Reroute(t.Context(), p, before.Rects, flows(p), make([]bool, len(p.Items)), before.Points)
+				again, err := new(route.Workspace).Reroute(t.Context(), p, before.Rects, flows(p), make([]bool, len(p.Items)), before.Points)
 				if err != nil {
 					t.Fatal(err)
 				}

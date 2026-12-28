@@ -109,6 +109,8 @@ lines/
 - `terminal` never imports fonts or PNG code, which keeps a program that draws only to the terminal small. There is no convenience package that imports every output, because it would undo this.
 - Only the kinds with lines between boxes link the graph layout. In every other kind, the order or the values alone give the positions.
 
+A PNG canvas reuses stroke vertices only until that render finishes. Each stroke is rasterised before the next overwrites them. Only `png.Draw` constructs the node map. The encoded image and caller-owned pixels never share scratch storage.
+
 ## Main types
 
 `diagram.Diagram` is the interface between kinds and outputs: `Arrange(ctx, Medium, Options) (Scene, error)`. A `Medium` holds a text measuring function, gaps, padding, the room that line ends need, where the outline of a shape leaves its rectangle, and a maximum width, all in whole units. A `Scene` holds placed areas, boxes, lines and texts, each with the ID it had in the input (a namespace with the ID of a class gets another), and the defects that remain.
@@ -116,6 +118,8 @@ lines/
 A kind gives each area, box and line a layer, and an output draws the layers from the lowest to the highest. The kind knows whether a line runs behind a box, as an edge does, or in front of it, as the divider of a table does. An output knows only the shapes. Within one layer its order is fixed: areas, boxes, lines, and then lines with a text.
 
 An *area* is a filled outline of straight lines and arcs, such as a slice of a pie. Cells cannot show one, so a terminal refuses a scene that has areas, and a kind that draws them has another form for a medium of cells. An element of a chart has its place in a series of data as its style, and the theme of the output has a colour for each place.
+
+A diagram can ask for a tinted series fill with `Style.Tint`. The outline code mixes 17% of the series colour into the background once per used tint. An opaque fill keeps the lines behind a box out of its text. Explicit fill and text colours take precedence. A terminal leaves the tint out because it does not know the background.
 
 A fill can be translucent. The scene states the transparency in percent, and `outline` chooses the colour of a text for the mix that the reader sees.
 
@@ -129,21 +133,27 @@ Colours travel beside the diagram: `mermaid.Parse` returns a `diagram.Themed`, w
 
 Each kind implements the interface, and the three outputs use it. A scene names shapes ("diamond") instead of curves, so the terminal can choose its own sign for them. `outline` turns the names into curves once, which keeps SVG and PNG equal.
 
+An image medium reserves space for built-in architecture icons. The figure places the icon with its label, and the outline code draws the icon from local paths. Mind maps supply cubic control points for image branches because overlapping orthogonal branches can hide one another’s colours. Terminals keep the orthogonal branches and icon words.
+
 ## Graph layout
 
 Flowcharts, class, state, entity, requirement and use case diagrams reduce to one input, a `figure.Figure`: sized boxes, containers, edges, an optional direction per container and an optional width limit.
+
+Class diagrams without a width limit or an explicit direction use vertical layers for two to five inheritance or realisation relations when every parent is written on the same end. Parent-first relations run down and parent-last relations run up. This preserves the written endpoints and puts parents above their children. Mixed relations and larger graphs keep free placement. Five children still fit a compact row in the comparison. Forcing all 64 children into one row added overlapping links. For an unlabelled connection between rigid boxes in an image, routing breaks ties toward the narrower side’s centre if it projects at least two grid steps inside the other side. Applying that preference to labelled relations crowded multiplicity labels against corners.
+
+Multi-series radar charts and Gantt calendars use the light `Wash` finish behind outlines and task bars. The shared SVG and PNG outline uses 20% opacity for these fills. A single radar series and Sankey bands keep the 40% `Sheer` finish.
 
 ### One attempt per seed
 
 Each seed works on its own copy of the graph:
 
 1. **Discover** chains, trees, hubs, cycles and separate parts.
-2. **Place** boxes, from the innermost container outwards. A container with a direction is placed in layers. One without is placed freely, starting from the seed. In layers, a box with exactly two edges after it, or two before it, can have two branches there: boxes in the next layer that each have only this one edge on that side. The box then stands as close to their middle as the boxes beside it allow, because its place shows that the branches are equals. A third edge on that side, also one that passes the layer, turns this rule off. A box with two branches on both sides takes the middle of all four. This rule comes before a straight edge.
+2. **Place** boxes, from the innermost container outwards. A container with a direction is placed in layers. One without is placed freely, starting from the seed. In layers, a box with exactly two edges after it, or two before it, can have two branches there: boxes in the next layer that each have only this one edge on that side. The box then stands as close to their middle as the boxes beside it allow, because its place shows that the branches are equals. A third edge on that side, also one that passes the layer, turns this rule off. When the two closest grid positions tie in an image, the facing edges of the children decide which leaves more even gaps. A box with two branches on both sides takes the middle of all four. This rule comes before a straight edge.
 3. **Route** edges along horizontal and vertical segments around the boxes.
 4. **Label** edges in the space that is left.
-5. **Score** the drawing: count its defects, then compute one weighted sum of crossings, shared lines, bends, length and area.
+5. **Score** the drawing: compare defect counts, then overlapping edge pairs, then a weighted sum of routing cost, area and visual measures.
 
-The defects that count are boxes that overlap, hidden text, and edges through a foreign box. Edges that still run over each other in the chosen drawing are reported as a defect and do not affect the choice, except through the sum.
+The defects that count are boxes that overlap, hidden text, and edges through a foreign box. When these counts tie, fewer overlapping edge pairs win. The final drawing reports any remaining overlaps as defects.
 
 A seed is tried again with wider distances only in these cases:
 
@@ -155,7 +165,9 @@ A seed whose boxes alone exceed the width limit is given up before its edges are
 
 ### Choice between drawings
 
-The drawings of one arrangement compare by defects, then weighted sum, then lower seed. The choice comes before the improvement, so improving never replaces a drawing by one with more bends.
+The drawings of one arrangement compare by defects, then overlapping edge pairs, then weighted sum, then lower seed. The choice comes before the improvement, so improving never replaces a drawing by one with more bends.
+
+For directed images with a single split or merge of 3–16 links, `layout.fanDrawing` can offer one extra candidate from the first successful placement. It keeps the peer positions, centres the hub and allocates separate ports two grid steps apart. It needs an extensible hub, clear attachment points, enough space for the signs and lanes, and unlabelled links without prescribed docks. The ordinary width and drawing comparisons still apply. This adds no placement or route search. Sharing a trunk would obscure which lines enter a merge. The hub span across the flow is the larger of its placed span and twice the branch count plus two, measured in grid steps. This happens before refinement and can exceed its 2.5× stretch limit. For example, eight horizontal connections can grow a 60-pixel hub to 180 pixels tall. The extra bends and larger hub buy distinct attachment points.
 
 ### Improvement of the chosen drawing
 
@@ -184,9 +196,35 @@ Free placement adds a cost for the estimated width beyond the limit, except in a
 
 ### Boxes with given places
 
-In architecture, swimlane, block and C4 diagrams the text decides where the boxes stand. The kind computes their rectangles with `internal/tracks`, and `layout.Route` adds the lines and their labels. This path has no seeds and moves no box, so a line has more bends when the text puts its two boxes far apart.
+In architecture, swimlane, block and C4 diagrams the text decides where the boxes stand. The kind computes their rectangles with `internal/tracks`, and `layout.Route` adds the lines and their labels. A C4 person reserves space for a circular head above the text. The outline and connection endpoints use the same two shapes. This path has no seeds and moves no box, so a line has more bends when the text puts its two boxes far apart.
+
+Swimlanes place independent inputs immediately before their earliest consumer. When an edge crosses a container whose flow runs across the outer flow, the router favours the outer direction more strongly, leaving the other sides free for local links. This changes the cost of existing attachment choices without adding a routing pass.
 
 An edge can name the side of a box where it ends. A line that other boxes shut in is drawn over them and reported as a defect.
+
+For two opposite links between aligned boxes in graphical output, the router prefers equal offsets on either side of the centreline when both ends have room and neither link specifies a dock. Only the preferred ports are exempt from the slant penalty. Straight links get centred labels when the midpoint is clear. When the labels would push the ports beyond the available side, the router keeps the spacing required by the arrowheads and tries the labels outside the pair at the same midpoint. This adds one candidate per middle label without another routing pass.
+
+For a two-way decision, the figure records the visible destinations. When they share a rank and their centres lie beyond opposite tips of the diamond, the router favours those tips. It keeps the forward direction when it can lead straight to a destination. The preference is a cost because an obstacle can block either tip. An explicit side still takes precedence.
+
+In a layered image with one leaf per rank and no container vertices, intermediate points on a long return link reserve space without pulling boxes out of alignment. If a decision and its next step both return to the preceding box, the router tries two clear paths at equal distances outside the three aligned boxes. Fixed return docks, blocked paths and container boundaries leave the ordinary search in control. The reserved paths still participate in normal conflict resolution.
+
+When two outgoing decision links each have one middle label, the image router looks for parallel runs. It tests the midpoint of the overlap of their longest straight segments and up to two grid steps either way. Both labels must clear the other label and all existing obstacles. Otherwise each label uses the ordinary search. This reserves the pair together during the existing label pass.
+
+### Visual preferences in images
+
+The score counts aligned pairs once per pair of connected boxes and straight routes once per link. Symmetry covers mirrored reverse links and independent forks whose two targets share a rank and have no other incoming links. Spacing measures the gaps from the parent axis to the facing edges. Both fork measures allow half a grid step. A missing comparison adds no penalty. The measurements use linear work and storage in boxes and links, with no extra layouts. Refinement uses the same preferences and shares one intersection scan between its score and overlap check.
+
+For a pair of independent same-rank branches, the score charges up to one bend for missing mirrored attachments, using the fraction of splits and merges with unequal port offsets. Centred boxes alone missed cases where one inheritance arrow used a side and the other used the bottom. This check reuses the incident links recorded during the alignment scan.
+
+For a downward fork into a container holding two independent flexible leaves, image placement can equalise their widths and widen the source so both arrows enter at the centres clear of the heading. Growth is capped at twice the original width, and placement within a width limit leaves the sizes alone. The image router looks for mirrored offsets that clear both peers. At a sloped hub it can use opposite sides and matching elbows. A terminal sibling pair occupying the final layer can move together when the parent has no room to shift. The router reserves space for middle labels crossing container boundaries, and refinement can align an outside box on an unlabelled link with a clear entrance when that removes bends without adding defects.
+
+For a single split or merge with at least three distinct peers on one rank, the rater charges three bends for a hub more than half a grid step from the midpoint of the outer peer centres and 1¼ bends per connection on the wrong side. A single bend per connection left the five-way split cheaper to route around both sides. The [fan comparison](docs/quality/FANS.md) records the trade-off.
+
+The weights in `internal/layout/score` scale the alignment, symmetry, spacing and straightness penalties to less than one bend in total. For routes with bends, area outside a 2 to 1 envelope costs an additional five percent of its area charge, capped at two bends. Straight chains can remain long. A strict alignment rule added detours during refinement, and doubling the bend weight globally made more free layouts lose to their layered alternatives. Neither rule is used.
+
+When a decision and its continuation both return to the same box, the rater checks the two forward links through the decision centre and compares the offsets of the two outside returns. The two arrows between the decision and its predecessor have different roles here, so the ordinary mirrored-pair test does not apply. The cost of missing the centre on each forward link is two bends, as is the cost of unbalanced returns, averaged over these decisions. These weights reflect the preference for an uninterrupted main path and have no user-study calibration.
+
+Colour is common to layout candidates. When a solid first-series box carries automatic text, the default blue deepens across that series so white text clears 4.5:1 and legend swatches still match. Solid series areas with automatic labels use a deeper palette throughout the chart so default in-slice labels share white ink. Custom series colours keep their specified values. The gallery measures final ink against the resolved fill through the same code that paints the image. A numeric colour preference could allow better geometry to compensate for unreadable text, so contrast stays a separate rendering rule. Text colours in a style remain authoritative and the gallery flags any below the threshold. Those of a theme give way when they miss it. A terminal scores only crossings, shared lines, bends, length and area, but its router also applies the side preferences for decision branches and for links that cross a container border.
 
 ### Algorithms
 
@@ -201,7 +239,7 @@ Seeds that produce exactly the same rectangles share one routing result within t
 
 During the search for one edge the guides, occupancy and target stay fixed. When a straight scan passes through an unowned cell where that heading cannot stop, the router records its cost in the distance table. A later scan that reaches the same cell in the same direction at equal or higher cost stops there. Both scans have the same continuation, and neither can incur a first-step penalty beyond that cell. These intermediate records never enter the queue or the selected path. Owned cells are excluded, because a search can start at a box door.
 
-The queue sorts a batch of equal estimates once and keeps the search order. One buffer for waiting states serves all priorities. When the router removes a path, it releases its visits and keeps the empty step slice for the replacement. Scratch buffers belong to one routing call.
+The queue sorts a batch of equal estimates once and keeps the search order. One buffer for waiting states serves all priorities. When the router removes a path, it releases its visits and keeps the empty step slice for the replacement. Each seed routes with private storage. Sequential refinement trials share a workspace for the grid, distances and predecessors. Each trial starts with clean cells and generations. Results own their points and labels, and the workspace expires with refinement.
 
 Full-width distances are separate from packed predecessor and generation metadata, which holds occupancy and search storage at 72 bytes per grid cell. Metadata is cleared before a generation is reused. The [second performance investigation](docs/performance/ROUND2.md) documents the bounds, measurements and output-equivalence checks.
 

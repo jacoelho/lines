@@ -277,6 +277,55 @@ func TestBranchesStandOnBothSidesInOrder(t *testing.T) {
 	}
 }
 
+func TestBranchesLeaveSeparatePointsOnTheRoot(t *testing.T) {
+	s := image(t, read(t, "mindmap\n  root((Plan))\n    A\n    B\n    C\n    D\n"), 0)
+	face, err := typeface.Load(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	starts := map[outline.Point]string{}
+	for _, e := range outline.Draw(s, face).Elements {
+		if !strings.HasPrefix(e.ID, "0->") {
+			continue
+		}
+		path := e.Marks[0].Path
+		if len(path) != 2 || path[0].Verb != outline.MoveTo || path[1].Verb != outline.CurveTo {
+			t.Fatalf("%s is not a single curve: %v", e.ID, path)
+		}
+		start, curve := path[0].Points[0], path[1].Points
+		if start.Y != curve[0].Y || curve[1].Y != curve[2].Y {
+			t.Errorf("%s does not meet both topics horizontally", e.ID)
+		}
+		if other, ok := starts[start]; ok {
+			t.Errorf("%s covers the start of %s", e.ID, other)
+		}
+		starts[start] = e.ID
+	}
+	if len(starts) != 4 {
+		t.Errorf("got %d distinct branches, want 4", len(starts))
+	}
+}
+
+func TestOnlyUnshapedParentsGetDefaultFrames(t *testing.T) {
+	d := read(t, "mindmap\n  Root\n    A\n      Leaf\n    [B]\n      Leaf\n    C\n      Leaf\n")
+	d.Root.Topics[2].Shape = mindmap.Plain
+	want := map[string]diagram.Shape{
+		"0": diagram.Rounded, "0.0": diagram.Rounded, "0.0.0": diagram.PlainText,
+		"0.1": diagram.Rectangle, "0.2": diagram.PlainText,
+	}
+	for _, box := range image(t, d, 0).Boxes {
+		if shape, ok := want[box.ID]; ok {
+			if box.Shape != shape {
+				t.Errorf("%s has shape %v, want %v", box.ID, box.Shape, shape)
+			}
+			delete(want, box.ID)
+		}
+	}
+	if len(want) != 0 {
+		t.Errorf("missing topics %v", want)
+	}
+}
+
 func TestMiddleTopicOfThreeHasAStraightBranch(t *testing.T) {
 	d := mindmap.Diagram{Root: plain("r", plain("Marketing", plain("one\ntwo\nthree"), plain("media"), shaped("party", mindmap.Bang)))}
 	for _, l := range image(t, d, 0).Lines {
@@ -401,6 +450,20 @@ func TestMarkdownTextLosesTheSignsAroundItsWords(t *testing.T) {
 	} {
 		if got := read(t, "mindmap\n  a[\"`"+text+"`\"]\n").Root.Text; got != want {
 			t.Errorf("%s: got %q, want %q", text, got, want)
+		}
+	}
+}
+
+func TestOddBranchesKeepTheFirstTopicOnItsOwnSide(t *testing.T) {
+	s := image(t, read(t, "mindmap\n  root((Holiday))\n    Beach\n    Mountains\n    City\n"), 0)
+	nodes := s.Nodes()
+	root := nodes["0"]
+	if nodes["0.0"].X < root.X+root.Width || nodes["0.1"].X >= root.X || nodes["0.2"].X >= root.X {
+		t.Errorf("unbalanced branches %v", nodes)
+	}
+	for _, line := range s.Lines {
+		if line.Stroke == diagram.Thick || line.Layer >= s.Boxes[0].Layer {
+			t.Errorf("branch obscures the central outline: %v", line)
 		}
 	}
 }

@@ -116,7 +116,7 @@ func TestDrawClearsGoals(t *testing.T) {
 				Gap:   graph.Size{Width: 4, Height: 4},
 			}
 			rects := []graph.Rect{{Width: 6, Height: 5}, {X: 12, Width: 6, Height: 5}}
-			r, err := newRouter(ctx, p, rects, []diagram.Direction{diagram.Right})
+			r, err := new(Workspace).newRouter(ctx, p, rects, []diagram.Direction{diagram.Right})
 			if err != nil {
 				t.Fatal(err)
 			}

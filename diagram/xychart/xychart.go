@@ -202,7 +202,7 @@ func (d Diagram) measured(withZero bool) Range {
 		}
 		r.From, r.To = r.From-around, r.To+around
 	}
-	s := stepOf(r, mostTicks)
+	s := stepOf(r, usualSteps)
 	return Range{min(r.From, s.times(math.Floor(s.count(r.From)))), max(r.To, s.times(math.Ceil(s.count(r.To))))}
 }
 

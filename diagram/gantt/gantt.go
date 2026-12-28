@@ -12,7 +12,7 @@ import (
 	"github.com/jacoelho/lines/internal/validate"
 )
 
-// Diagram is a Gantt chart. It has a row for each task, with its name and its progress beside its bar. Times are shown
+// Diagram is a Gantt chart. It has a row for each task, with its name on or beside its bar where space permits. Times are shown
 // in UTC, to the millisecond.
 type Diagram struct {
 	Title      string

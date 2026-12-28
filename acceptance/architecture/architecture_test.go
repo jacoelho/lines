@@ -14,6 +14,7 @@ import (
 	"github.com/jacoelho/lines/internal/outline"
 	"github.com/jacoelho/lines/internal/typeface"
 	"github.com/jacoelho/lines/mermaid"
+	"github.com/jacoelho/lines/render/png"
 	"github.com/jacoelho/lines/render/svg"
 	"github.com/jacoelho/lines/render/terminal"
 )
@@ -537,7 +538,7 @@ func checkEnds(t *testing.T, d architecture.Diagram, s diagram.Scene) {
 
 func TestEveryTextIsInTheOutputs(t *testing.T) {
 	want := []string{
-		"System", "shop", "cloud", "Storefront", "internet", "Orders", "server", "Data", "customers", "aws-aurora", "Spare", "mail", "bills", "Alone",
+		"System", "shop", "Storefront", "Orders", "Data", "customers", "aws-aurora", "Spare", "mail", "bills", "Alone",
 		"calls", "reads", "events",
 	}
 	page, err := svg.Render(t.Context(), system(), svg.Options{})
@@ -545,6 +546,11 @@ func TestEveryTextIsInTheOutputs(t *testing.T) {
 		t.Fatal(err)
 	}
 	narrow := rows(t, system(), 90)
+	for _, name := range []string{"cloud", "internet", "server"} {
+		if !strings.Contains(narrow, name) || strings.Contains(string(page.Data), ">"+name+"</text>") {
+			t.Errorf("want %q as a word only in the terminal", name)
+		}
+	}
 	for _, word := range want {
 		for name, shown := range map[string]string{"SVG": string(page.Data), "terminal": rows(t, system(), 0), "narrow terminal": narrow} {
 			if !strings.Contains(shown, word) {
@@ -559,16 +565,72 @@ func TestEveryTextIsInTheOutputs(t *testing.T) {
 	}
 }
 
-func TestIconIsAWordUnlessTheLabelSaysIt(t *testing.T) {
-	s := image(t, read(t, first), 0)
+func TestUnknownIconsKeepTheirNames(t *testing.T) {
+	s := image(t, read(t, "architecture\ngroup g(logos:server)[Group]\nservice s(queue)[Queue] in g\nservice a(bus)[A] in g\n"), 0)
 	muted := map[string]string{}
 	for _, x := range s.Texts {
 		if x.Role == diagram.MutedText {
 			muted[x.Owner] = strings.Join(x.Lines, " ")
 		}
 	}
-	if want := map[string]string{"api": "cloud", "disk1": "disk", "disk2": "disk"}; !reflect.DeepEqual(muted, want) {
+	if want := map[string]string{"g": "server", "a": "bus"}; !reflect.DeepEqual(muted, want) {
 		t.Errorf("got the icons %v, want %v", muted, want)
+	}
+}
+
+func TestBuiltInIconsArePicturesInsideTheirBoxes(t *testing.T) {
+	d := read(t, first+"service web(internet)[Web] in api\n")
+	d.Title = "The architecture of a shop"
+	scene := image(t, d, 0)
+	page, err := svg.Render(t.Context(), d, svg.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pixels, err := png.Draw(t.Context(), d, png.Options{Scale: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]diagram.IconKind{
+		"api": diagram.CloudIcon, "db": diagram.DatabaseIcon, "disk1": diagram.DiskIcon,
+		"disk2": diagram.DiskIcon, "server": diagram.ServerIcon, "web": diagram.InternetIcon,
+	}
+	for _, b := range scene.Boxes {
+		i := b.Icon
+		if i == nil || i.Kind != want[b.ID] {
+			t.Errorf("%q has icon %v, want %v", b.ID, i, want[b.ID])
+			continue
+		}
+		delete(want, b.ID)
+		r := diagram.Rect{X: b.Rect.X + i.At.X, Y: b.Rect.Y + i.At.Y, Width: i.Size, Height: i.Size}
+		if !holds(b.Rect, r) {
+			t.Errorf("icon at %v outside %q", r, b.ID)
+		}
+		for _, label := range scene.Texts {
+			if cover(r, label.Rect) || label.Role == diagram.MutedText {
+				t.Errorf("unexpected label %q at %v with icon at %v", label.Lines, label.Rect, r)
+			}
+		}
+		_, group, _ := strings.Cut(string(page.Data), `<g data-id="`+b.ID+`">`)
+		group, _, _ = strings.Cut(group, "</g>")
+		if !strings.Contains(group, "<path ") {
+			t.Errorf("missing SVG icon in %s", group)
+		}
+		r = outline.Place(r)
+		background := pixels.Image.RGBAAt(r.X, r.Y)
+		ink := 0
+		for y := range r.Height {
+			for x := range r.Width {
+				if pixels.Image.RGBAAt(r.X+x, r.Y+y) != background {
+					ink++
+				}
+			}
+		}
+		if ink == 0 {
+			t.Errorf("empty PNG icon for %q", b.ID)
+		}
+	}
+	if len(want) > 0 {
+		t.Errorf("missing icons for %v", want)
 	}
 }
 

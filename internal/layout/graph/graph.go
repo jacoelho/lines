@@ -5,8 +5,9 @@ import "github.com/jacoelho/lines/diagram"
 
 // Problem is a graph to lay out. A container comes before the items inside it.
 type Problem struct {
-	Items     []Item // by ItemIndex
-	Links     []Link // by LinkIndex
+	Items     []Item                    // by ItemIndex
+	Links     []Link                    // by LinkIndex
+	Branches  map[ItemIndex][]ItemIndex // destinations of visible links leaving a decision
 	Direction diagram.Direction
 	Gap       Size
 }
@@ -35,6 +36,11 @@ type Item struct {
 	LongSides bool                   // lines should meet one of the two long sides of a leaf, and only those may grow
 	Rigid     bool                   // a leaf must not grow to meet a line, because that would distort its outline or contents
 	Slants    func(Size, Point) bool // whether the outline of a leaf leaves its rectangle at a point on it, nil for never
+}
+
+// SlantsAt reports whether the outline of an item placed at r leaves its rectangle at the point q on it.
+func (i Item) SlantsAt(r Rect, q Point) bool {
+	return i.Slants != nil && i.Slants(Size{Width: r.Width, Height: r.Height}, Point{X: q.X - r.X, Y: q.Y - r.Y})
 }
 
 // ItemKind says whether an item holds others.
@@ -68,6 +74,9 @@ type Link struct {
 	FromDock Dock
 	ToDock   Dock
 }
+
+// Docked reports whether a link asks for the place of either end.
+func (l Link) Docked() bool { return l.FromDock != (Dock{}) || l.ToDock != (Dock{}) }
 
 // Dock asks for the place where a link meets its item. The zero value leaves the place to the router. A link from an
 // item to itself has no use for it.
@@ -115,6 +124,7 @@ type (
 type Box struct {
 	ID, Parent string // Parent is the container, empty at the top level
 	Rect       Rect
+	Decision   bool
 	Open       bool
 }
 
@@ -147,6 +157,9 @@ func (r Rect) Union(s Rect) Rect {
 	return Rect{X: x, Y: y, Width: max(r.Right(), s.Right()) - x, Height: max(r.Bottom(), s.Bottom()) - y}
 }
 
+// Transposed returns r with its axes exchanged.
+func (r Rect) Transposed() Rect { return Rect{X: r.Y, Y: r.X, Width: r.Height, Height: r.Width} }
+
 // Crosses reports whether the horizontal or vertical segment from a to b enters the inside of r.
 func (r Rect) Crosses(a, b Point) bool {
 	return min(a.X, b.X) < r.Right() && max(a.X, b.X) > r.X && min(a.Y, b.Y) < r.Bottom() && max(a.Y, b.Y) > r.Y
@@ -154,6 +167,9 @@ func (r Rect) Crosses(a, b Point) bool {
 
 // Pitch is the distance between neighbouring lines of the grid on which boxes and lines stand.
 type Pitch struct{ X, Y int }
+
+// Fine reports whether both axes have steps between units. A grid of cells has none.
+func (p Pitch) Fine() bool { return p.X > 1 && p.Y > 1 }
 
 // Grid returns the pitch for a gap: four steps to a gap, or one unit when a gap is smaller than that.
 func Grid(gap Size) Pitch { return Pitch{max(1, gap.Width/4), max(1, gap.Height/4)} }
@@ -227,7 +243,7 @@ func (p *Problem) HolderID(i ItemIndex) string {
 func Bundles(links []Link) [][]LinkIndex {
 	pairs := map[[2]ItemIndex][]LinkIndex{}
 	for i, l := range links {
-		if len(l.Labels) > 0 && l.From != l.To {
+		if !l.Hidden && l.From != l.To && len(l.Labels) > 0 {
 			pair := [2]ItemIndex{min(l.From, l.To), max(l.From, l.To)}
 			pairs[pair] = append(pairs[pair], LinkIndex(i))
 		}

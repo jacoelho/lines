@@ -211,3 +211,29 @@ func direction(s string) diagram.Direction {
 		return diagram.Free
 	}
 }
+
+// fanFixtures keeps the calibration and holdout inputs separate from the reviewed regression suite.
+func fanFixtures() []fixture {
+	var all []fixture
+	for _, dir := range []string{"down", "right", "up", "left"} {
+		split, counts := "calibrate", []int{3, 5, 6, 8}
+		if dir == "up" || dir == "left" {
+			split, counts = "holdout", []int{4, 7, 9, 10}
+		}
+		for _, n := range counts {
+			for _, way := range []string{"in", "out"} {
+				f := basic(fmt.Sprintf("%s_%s_%s_%d", split, dir, way, n), dir, n+1)
+				f.NativeMetrics = split == "holdout"
+				for i := 1; i <= n; i++ {
+					from, to := 0, i
+					if way == "in" {
+						from, to = to, from
+					}
+					connect(&f, from, to, "")
+				}
+				all = append(all, f)
+			}
+		}
+	}
+	return all
+}

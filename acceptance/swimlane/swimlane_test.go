@@ -421,13 +421,59 @@ func checkLanes(t *testing.T, s diagram.Scene, direction diagram.Direction, ids 
 	}
 }
 
+func edgeCount(t *testing.T, s diagram.Scene) int {
+	t.Helper()
+	count := 0
+	for _, l := range s.Lines {
+		if l.Role != diagram.DividerLine {
+			count++
+		}
+	}
+	if len(s.Lines)-count != 1 {
+		t.Errorf("want one lane heading divider, got %v", s.Lines)
+	}
+	return count
+}
+
+func TestHorizontalLaneHeadingsShareAColumn(t *testing.T) {
+	for _, dir := range []string{"LR", "RL"} {
+		s := image(t, read(t, strings.Replace(labelled, "LR", dir, 1)), 0)
+		nodes := s.Nodes()
+		sales, finance := nodes["sales"], nodes["finance"]
+		divider := lineOf(t, s, "")
+		if divider.Role != diagram.DividerLine || len(divider.Points) != 2 {
+			t.Fatalf("want a straight divider, got %v", divider)
+		}
+		a, b := divider.Points[0], divider.Points[1]
+		if a.X != b.X || a.Y != sales.Y || b.Y != finance.Y+finance.Height {
+			t.Errorf("divider %v does not span %v and %v", divider, sales, finance)
+		}
+		for _, id := range []string{"sales", "finance"} {
+			lane := nodes[id]
+			if textsOf(s, id) == "" {
+				t.Fatalf("missing %s heading", id)
+			}
+			for _, text := range s.Texts {
+				if r := text.Rect; text.Owner == id && (r.X+r.Width >= a.X || r.Y != lane.Y+(lane.Height-r.Height)/2 || r.X != lane.X+(a.X-lane.X-r.Width)/2) {
+					t.Errorf("%s heading at %v is not centered in the strip", id, r)
+				}
+			}
+		}
+		for _, id := range []string{"lead", "quote", "review", "approve"} {
+			if nodes[id].X <= a.X {
+				t.Errorf("%s enters heading column", id)
+			}
+		}
+	}
+}
+
 func TestLanesShareTheOrderOfTheSteps(t *testing.T) {
 	s := image(t, read(t, support), 0)
 	checkLanes(t, s, diagram.Right, "Customer", "Support", "Engineering")
 	if !before(t, s, "request", "triage", "investigate", "fix", "answer", "receive") {
 		t.Errorf("the steps are not in order: %v", s.Nodes())
 	}
-	if len(s.Lines) != 6 || textsOf(s, "triage->answer") != "Known issue" || textsOf(s, "triage->investigate") != "Needs code change" {
+	if edgeCount(t, s) != 6 || textsOf(s, "triage->answer") != "Known issue" || textsOf(s, "triage->investigate") != "Needs code change" {
 		t.Errorf("got the lines %v and the texts %v", s.Lines, s.Texts)
 	}
 	for _, b := range s.Boxes {
@@ -439,10 +485,37 @@ func TestLanesShareTheOrderOfTheSteps(t *testing.T) {
 	}
 }
 
+func TestIndependentInputPrecedesItsFirstUse(t *testing.T) {
+	const body = `
+subgraph Workshop
+  check --> decide --> repair --> ship
+end
+subgraph Stock
+  parts
+end
+parts -.-> ship
+parts -.-> repair
+`
+	for _, direction := range []string{"LR", "RL", "TB", "BT"} {
+		s := image(t, read(t, "swimlane "+direction+body), 0)
+		nodes := s.Nodes()
+		centre := func(id string) int {
+			r := nodes[id]
+			if direction == "LR" || direction == "RL" {
+				return r.X + r.Width/2
+			}
+			return r.Y + r.Height/2
+		}
+		if centre("parts") != centre("decide") || centre("parts") == centre("check") {
+			t.Errorf("%s: parts should align with the step before repair, got %v", direction, nodes)
+		}
+	}
+}
+
 func TestCycleLeadsBack(t *testing.T) {
 	s := image(t, read(t, shapes), 0)
 	nodes := s.Nodes()
-	if len(s.Lines) != 5 || !before(t, s, "start", "task", "decision", "fix") || !before(t, s, "decision", "done") {
+	if edgeCount(t, s) != 5 || !before(t, s, "start", "task", "decision", "fix") || !before(t, s, "decision", "done") {
 		t.Errorf("got the lines %v and the boxes %v", s.Lines, nodes)
 	}
 	if textsOf(s, "decision->done") != "Yes" || textsOf(s, "decision->fix") != "No" {

@@ -26,7 +26,7 @@ type spacing struct {
 }
 
 var (
-	imageSpacing = spacing{step: 12, between: 24, clear: 10, branch: 10, dot: 14, below: 8, apart: 28}
+	imageSpacing = spacing{step: 12, between: 24, clear: 16, branch: 10, dot: 14, below: 8, apart: 28}
 	cellSpacing  = spacing{step: 2, between: 2, line: 1, dot: 1, apart: 1}
 )
 
@@ -284,6 +284,9 @@ func (a *arranger) placeRepeat(t *track, r Repeat) {
 	}
 	if r.Max != 1 {
 		t.down += max(a.clear, t.size.Height/2) + max(a.line, t.size.Height-t.size.Height/2)
+		if a.line == 0 && t.count == "" {
+			t.down += a.step / 2
+		}
 	}
 }
 
@@ -368,7 +371,17 @@ func (a *arranger) drawRepeat(t *track, r Repeat, at diagram.Point, last int) {
 		return
 	}
 	below := t.items[0].down + max(a.clear, t.size.Height/2)
+	if a.line == 0 && r.Min == 0 {
+		left += a.step / 2
+		right -= a.step / 2
+	}
 	a.way(t.id, at, end, diagram.Point{X: right, Y: end.Y}, diagram.Point{X: right, Y: below}, diagram.Point{X: left, Y: below}, diagram.Point{X: left}, item)
+	if a.line == 0 && t.count == "" && right-left >= 2*a.step {
+		mid := (left + right) / 2
+		a.scene.Lines = append(a.scene.Lines, diagram.Line{Head: diagram.ArrowMarker, Points: []diagram.Point{
+			{X: at.X + mid + a.step/2, Y: at.Y + below}, {X: at.X + mid - a.step/2, Y: at.Y + below},
+		}})
+	}
 	if t.count != "" {
 		a.scene.Texts = append(a.scene.Texts, diagram.Text{
 			Owner: t.id, Lines: []string{t.count}, Role: diagram.EdgeText,

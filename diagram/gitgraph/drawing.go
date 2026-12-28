@@ -264,7 +264,7 @@ func (p *picture) moveNotes(commit, right, down int) {
 func (p *picture) drawName(lane int, n note, at diagram.Rect) {
 	id := "branch " + p.Branches[lane]
 	if !p.cells {
-		p.scene.Boxes = append(p.scene.Boxes, diagram.Box{ID: id, Shape: diagram.Rounded, Layer: p.dots, Rect: at, Style: style(lane)})
+		p.scene.Boxes = append(p.scene.Boxes, diagram.Box{ID: id, Shape: diagram.Rounded, Layer: p.dots, Rect: at, Style: diagram.Style{Series: lane + 1, Tint: true}})
 	}
 	p.write(id, n, at, p.branch)
 }

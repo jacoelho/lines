@@ -731,3 +731,30 @@ func TestDiagramIsDrawnConcurrently(t *testing.T) {
 	}
 	all.Wait()
 }
+
+func TestPersonHasAHeadAboveTheCard(t *testing.T) {
+	d := read(t, "C4Context\nPerson(reader, Reader)\nPerson_Ext(guest, Guest)\nSystem(app, Library)\nRel(reader, app, Uses)\n")
+	s := image(t, d, 0)
+	face, err := typeface.Load(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pic := outline.Draw(s, face)
+	for _, id := range []string{"reader", "guest"} {
+		var marks []outline.Mark
+		for _, e := range pic.Elements {
+			if e.ID == id {
+				marks = e.Marks
+			}
+		}
+		if len(marks) != 2 {
+			t.Fatalf("%s has %d shapes, want head and card", id, len(marks))
+		}
+		r := s.Nodes()[id]
+		for _, label := range s.Texts {
+			if label.Owner == id && label.Rect.Y < r.Y+diagram.C4HeadDiameter {
+				t.Errorf("%q overlaps the head", label.Lines)
+			}
+		}
+	}
+}

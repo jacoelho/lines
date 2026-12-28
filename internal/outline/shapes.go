@@ -107,7 +107,7 @@ func figureOf(s diagram.Shape, r diagram.Rect) (figure, bool) {
 	return symbolOf(s, r)
 }
 
-// symbolOf returns the curves of the shapes that stand above a name.
+// symbolOf returns the curves of the symbols and people.
 func symbolOf(s diagram.Shape, r diagram.Rect) (figure, bool) {
 	_, y0, _, y1 := edges(r)
 	h, x := y1-y0, centre(r).X
@@ -117,6 +117,9 @@ func symbolOf(s diagram.Shape, r diagram.Rect) (figure, bool) {
 	radius := h * 0.4
 	disc := Point{x, y1 - radius}
 	switch s {
+	case diagram.C4Person:
+		card, head, corner := personParts(r)
+		return figure{bodies: []Path{ellipse(Point{x, y0 + head}, head, head), roundedRect(card, corner)}}, true
 	case diagram.Person:
 		head, shoulder, hip := h*0.19, y0+h*0.48, y0+h*0.66
 		return body(ellipse(Point{x, y0 + head}, head, head),
@@ -135,6 +138,13 @@ func symbolOf(s diagram.Shape, r diagram.Rect) (figure, bool) {
 		return body(ellipse(disc, radius, radius), polyline(Point{x - radius, y1}, Point{x + radius, y1}))
 	}
 	return figure{}, false
+}
+
+func personParts(r diagram.Rect) (card diagram.Rect, headRadius, cornerRadius float64) {
+	diameter := min(diagram.C4HeadDiameter, r.Width, r.Height/2)
+	r.Y += diameter
+	r.Height -= diameter
+	return r, float64(diameter) / 2, min(8, float64(r.Width)/2, float64(r.Height)/2)
 }
 
 // proportions returns the reach of a slope, a bend and a cut corner in a shape.

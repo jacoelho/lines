@@ -39,12 +39,19 @@ func (d Diagram) circle(m diagram.Medium, total float64) diagram.Scene {
 		if slice.Emphasis == Highlighted {
 			at = around(at, middle, highlightShift)
 		}
-		if share >= leastNamed {
-			label := d.outsideLabel(i, total, m)
-			label.Rect = beside(middle, outside, label.Rect, labels)
-			labels = append(labels, label)
-		}
 		area := diagram.Area{ID: slice.Label, Start: at, Finish: diagram.Gapped, Style: diagram.Style{Series: i + 1}}
+		if share >= leastNamed {
+			label := d.sliceLabel(i, total, m, i+1 >= diagram.SeriesColors)
+			if r, fits := inside(at, middle, share, label.Rect); fits {
+				label.Rect = r
+				s.Texts = append(s.Texts, label)
+				s.Boxes = append(s.Boxes, diagram.Box{ID: slice.Label, Rect: r, Shape: diagram.AreaLabel, Style: area.Style})
+			} else {
+				label = d.sliceLabel(i, total, m, true)
+				label.Rect = beside(middle, outside, label.Rect, labels)
+				labels = append(labels, outsideLabel{label, i})
+			}
+		}
 		rim := radius
 		if share < thinnest {
 			area.Layer, area.Finish = 1, diagram.Stroked
@@ -72,7 +79,7 @@ func (d Diagram) circle(m diagram.Medium, total float64) diagram.Scene {
 	lettering.Move(&s, across, down)
 	table := d.table(m, total)
 	lettering.Move(&table, s.Size.Width+m.Gap.Width, max(0, (s.Size.Height-table.Size.Height)/2))
-	s.Boxes, s.Texts = append(s.Boxes, table.Boxes...), append(s.Texts, table.Texts...)
+	s.Boxes, s.Texts = append(table.Boxes, s.Boxes...), append(s.Texts, table.Texts...)
 	s.Size.Width += m.Gap.Width + table.Size.Width
 	s.Size.Height = max(s.Size.Height, table.Size.Height)
 	return s
@@ -83,13 +90,11 @@ type outsideLabel struct {
 	slice int
 }
 
-// outsideLabel returns the text beside a slice with its size. When slices share a colour, the text also names the slice,
-// with the share on a line of its own when both do not fit on one.
-func (d Diagram) outsideLabel(i int, total float64, m diagram.Medium) outsideLabel {
+func (d Diagram) sliceLabel(i int, total float64, m diagram.Medium, named bool) diagram.Text {
 	slice := d.Slices[i]
 	label := diagram.Text{Owner: slice.Label, Lines: []string{percent(slice.Value, total)}, Role: slice.role()}
 	size := m.Measure(label.Lines[0], label.Role)
-	if len(d.Slices) > diagram.SeriesColors {
+	if named && len(d.Slices) > diagram.SeriesColors {
 		share := label.Lines[0]
 		label.Lines = []string{slice.Label + ": " + share}
 		if size = lettering.Measure(m, label.Lines, label.Role); size.Width > radius || strings.Contains(slice.Label, "\n") {
@@ -100,7 +105,35 @@ func (d Diagram) outsideLabel(i int, total float64, m diagram.Medium) outsideLab
 		}
 	}
 	label.Rect.Width, label.Rect.Height = size.Width, size.Height
-	return outsideLabel{label, i}
+	return label
+}
+
+// The two radii bound a convex sector up to a half turn. For larger slices use its inner half turn.
+func inside(centre diagram.Point, turn, share float64, text diagram.Rect) (diagram.Rect, bool) {
+	const clearance = 4
+	sin, cos := math.Sincos(2 * math.Pi * turn)
+	side, forward := math.Sincos(math.Pi * min(share, 0.5))
+	fits := func(x, y float64) bool {
+		if x*x+y*y > (radius-clearance)*(radius-clearance) {
+			return false
+		}
+		along, across := x*sin-y*cos, x*cos+y*sin
+		return share == 1 || along*side-math.Abs(across)*forward >= clearance
+	}
+	distance := radius * 2 / 3
+	if share == 1 {
+		distance = 0
+	}
+	for ; distance < radius; distance++ {
+		at := around(diagram.Point{}, turn, distance)
+		x, y := float64(at.X-text.Width/2), float64(at.Y-text.Height/2)
+		right, bottom := x+float64(text.Width), y+float64(text.Height)
+		if fits(x, y) && fits(right, y) && fits(x, bottom) && fits(right, bottom) {
+			text.X, text.Y = centre.X+int(x), centre.Y+int(y)
+			return text, true
+		}
+	}
+	return diagram.Rect{}, false
 }
 
 // apart returns the labels of the slices from some value up, the lowest one at which no two of them overlap.

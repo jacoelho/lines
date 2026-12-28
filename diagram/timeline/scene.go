@@ -19,6 +19,24 @@ func (d Diagram) style(m diagram.Medium, named bool, section, period int) diagra
 	return diagram.Style{Series: period + 1}
 }
 
+func eventStyle(period diagram.Style) diagram.Style {
+	period.Tint = period.Series != 0
+	return period
+}
+
+func addDot(s *diagram.Scene, style diagram.Style, x, y int) {
+	if style.Series == 0 {
+		return
+	}
+	const radius = 5
+	s.Boxes = append(s.Boxes, diagram.Box{
+		Layer: boxLayer, Shape: diagram.StartDot, Style: style,
+		Rect: diagram.Rect{X: x - radius, Y: y - radius, Width: 2 * radius, Height: 2 * radius},
+	})
+	s.Size.Width = max(s.Size.Width, x+radius)
+	s.Size.Height = max(s.Size.Height, y+radius)
+}
+
 // across has the periods beside each other above the axis, and the events of each below it.
 func (d Diagram) across(m diagram.Medium) diagram.Scene {
 	named := d.named()
@@ -42,19 +60,21 @@ func (d Diagram) across(m diagram.Medium) diagram.Scene {
 	for i, section := range d.Sections {
 		for k, period := range section.Periods {
 			head := heads.Rects[i][k]
+			style := d.style(m, named, i, k)
 			y, last := axis+step, axis
 			for n, event := range period.Events {
 				lines, size := lettering.WrapToSize(m, event, heads.Text, diagram.LabelText)
 				r := diagram.Rect{X: head.X, Y: y, Width: head.Width, Height: size.Height + 2*m.Padding.Height}
-				lettering.AddBox(&s, diagram.Box{ID: eventID(i, k, n), Layer: boxLayer, Rect: r}, lines, size, diagram.LabelText)
+				lettering.AddBox(&s, diagram.Box{ID: eventID(i, k, n), Layer: boxLayer, Style: eventStyle(style), Rect: r}, lines, size, diagram.LabelText)
 				s.Size.Height = max(s.Size.Height, y+r.Height)
 				last = y
 				y += r.Height + m.Gap.Height/3
 			}
 			middle := head.X + head.Width/2
+			addDot(&s, style, middle, axis)
 			s.Lines = append(s.Lines, diagram.Line{
 				Points: []diagram.Point{{X: middle, Y: from}, {X: middle, Y: last}},
-				Stroke: diagram.Dotted, Style: d.style(m, named, i, k),
+				Stroke: diagram.Dotted, Style: style,
 			})
 		}
 	}
@@ -116,12 +136,13 @@ func (d Diagram) down(m diagram.Medium) diagram.Scene {
 			first, last, below := height, y, y
 			for n, event := range period.Events {
 				last = below
-				h := add(diagram.Box{ID: eventID(i, k, n), Rect: diagram.Rect{X: right, Y: below, Width: events}}, event, diagram.LabelText)
+				h := add(diagram.Box{ID: eventID(i, k, n), Style: eventStyle(style), Rect: diagram.Rect{X: right, Y: below, Width: events}}, event, diagram.LabelText)
 				if n == 0 {
 					first = min(height, h)
 				}
 				below += h + between
 			}
+			addDot(&s, style, axis, y+first/2)
 			line := diagram.Line{Points: []diagram.Point{{X: left + periods, Y: y + first/2}}, Stroke: diagram.Dotted, Style: style}
 			if len(period.Events) == 0 {
 				line.Points = append(line.Points, diagram.Point{X: axis, Y: y + first/2})
@@ -141,6 +162,7 @@ func (d Diagram) down(m diagram.Medium) diagram.Scene {
 	s.Lines = append(s.Lines, diagram.Line{
 		ID: "axis", Points: []diagram.Point{{X: axis}, {X: axis, Y: end}}, Head: diagram.ArrowMarker,
 	})
-	s.Size = diagram.Size{Width: max(axis+1, right+events), Height: end + 1}
+	s.Size.Width = max(s.Size.Width, axis+1, right+events)
+	s.Size.Height = max(s.Size.Height, end+1)
 	return s
 }

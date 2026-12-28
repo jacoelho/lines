@@ -20,7 +20,7 @@ type plan struct {
 	last     int // rank
 }
 
-func place(p *graph.Problem, sizes []graph.Size) []graph.Rect {
+func place(p *graph.Problem, sizes []graph.Size, sideLabels bool) []graph.Rect {
 	count := len(p.Items)
 	l := plan{p: p, children: make([][]graph.ItemIndex, count), along: make([]tracks.Span, count), across: make([]tracks.Span, count)}
 	var lanes, loose []graph.ItemIndex
@@ -45,7 +45,7 @@ func place(p *graph.Problem, sizes []graph.Size) []graph.Rect {
 			l.along[i] = tracks.Span{First: l.last - s.Last, Last: l.last - s.First}
 		}
 	}
-	return l.rects(sizes, lanes)
+	return l.rects(sizes, lanes, sideLabels)
 }
 
 // stand returns the item in whose place a link to a container ends: the first leaf in it.
@@ -56,7 +56,8 @@ func (l *plan) stand(i graph.ItemIndex) graph.ItemIndex {
 	return i
 }
 
-// rankItems ranks the items by the longest way to them. Links that close a cycle do not count.
+// rankItems ranks the items by the longest way to them, then brings independent inputs up to
+// the first step that uses them. Links that close a cycle do not count.
 func (l *plan) rankItems() {
 	count := len(l.p.Items)
 	next, entered := make([][]graph.ItemIndex, count), make([]bool, count)
@@ -105,6 +106,16 @@ func (l *plan) rankItems() {
 			}
 		}
 	}
+	for i, uses := range next {
+		if entered[i] || len(uses) == 0 {
+			continue
+		}
+		first := l.rank[uses[0]]
+		for _, to := range uses[1:] {
+			first = min(first, l.rank[to])
+		}
+		l.rank[i] = first - 1
+	}
 }
 
 // fill gives a container the next slots. The leaves in it come first, and each container in it has slots of its own.
@@ -145,7 +156,7 @@ func (l *plan) line(items []graph.ItemIndex) {
 	}
 }
 
-func (l *plan) rects(sizes []graph.Size, lanes []graph.ItemIndex) []graph.Rect {
+func (l *plan) rects(sizes []graph.Size, lanes []graph.ItemIndex, sideLabels bool) []graph.Rect {
 	p, grid := l.p, graph.Grid(l.p.Gap)
 	across, down := l.across, l.along
 	if sideways(p.Direction) {
@@ -153,12 +164,20 @@ func (l *plan) rects(sizes []graph.Size, lanes []graph.ItemIndex) []graph.Rect {
 	}
 	l.leaveForLoops()
 	tracks.Frame(p, across, down)
+	strip := 0
+	if sideLabels {
+		for _, lane := range lanes {
+			h := p.Items[lane].Heading
+			strip = max(strip, stripWidth(h.Width, grid.X))
+			down[lane].Lead -= graph.RoundUp(h.Height, grid.Y)
+		}
+	}
 	var ends tracks.Span
 	for _, lane := range lanes {
 		ends.Lead, ends.Trail = max(ends.Lead, l.along[lane].Lead), max(ends.Trail, l.along[lane].Trail)
 	}
 	for _, lane := range lanes {
-		l.along[lane].Lead, l.along[lane].Trail = ends.Lead, ends.Trail
+		l.along[lane].Lead, l.along[lane].Trail = ends.Lead+strip, ends.Trail
 	}
 	passing := l.passing()
 	step := grid.X
@@ -191,11 +210,20 @@ func (l *plan) rects(sizes []graph.Size, lanes []graph.ItemIndex) []graph.Rect {
 	}
 	l.leaveForLinks(columns, rows)
 	for i, it := range slices.Backward(p.Items) {
-		if it.Kind == graph.Container {
+		if sideLabels && it.Open {
+			tracks.WidenFor(rows, down[i], it.Heading.Height+2*grid.Y, grid.Y)
+		} else if it.Kind == graph.Container {
 			tracks.WidenFor(columns, across[i], it.Heading.Width+across[i].Lead+across[i].Trail, 2*grid.X)
 		}
 	}
-	return tracks.Rects(p, sizes, across, down, columns, rows)
+	rects := tracks.Rects(p, sizes, across, down, columns, rows)
+	if sideLabels {
+		for _, lane := range lanes {
+			// Keep the full heading strip clear when routing between lanes.
+			p.Items[lane].Heading = graph.Size{Width: strip - 2*grid.X, Height: rects[lane].Height}
+		}
+	}
+	return rects
 }
 
 // leaveForLoops makes room beside an item for a link from it to itself.

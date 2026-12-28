@@ -53,3 +53,19 @@ func draftOf(at []place, ends ...[2]pieceIndex) *draft {
 	}
 	return d
 }
+
+func TestBoardKeepsOccupantsAcrossGrowth(t *testing.T) {
+	var b board
+	places := []place{{0, 0}, {45, 1}, {-27, 2}, {0, -51}, {46, 63}, {-71, -65}}
+	for i, p := range places {
+		if b.on(p) != noPiece {
+			t.Fatalf("new cell %v is occupied", p)
+		}
+		b.set(p, pieceIndex(i))
+	}
+	for i, p := range places {
+		if got := b.on(p); got != pieceIndex(i) {
+			t.Errorf("at %v got %d, want %d", p, got, i)
+		}
+	}
+}

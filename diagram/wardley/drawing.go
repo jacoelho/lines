@@ -241,8 +241,9 @@ const (
 	gridPlaces = 14
 )
 
-// settle returns the free place that is nearest to a wanted one, and takes it.
-func (p *sketch) settle(id string, r diagram.Rect, ways []diagram.Point) diagram.Rect {
+// settle returns the free place that is nearest to a wanted one, and takes it. The position of a dot has a meaning, so
+// only a text can go to any part of the map.
+func (p *sketch) settle(id string, r diagram.Rect, ways []diagram.Point, text bool) diagram.Rect {
 	r.X = max(p.area.X, min(r.X, p.area.X+p.area.Width-r.Width))
 	r.Y = max(p.area.Y, min(r.Y, p.area.Y+p.area.Height-r.Height))
 	covered := func(r diagram.Rect) int {
@@ -262,7 +263,7 @@ func (p *sketch) settle(id string, r diagram.Rect, ways []diagram.Point) diagram
 				}
 			}
 		}
-		if r.Width != p.dot {
+		if text {
 			swept, free := p.sweep(r, func(r diagram.Rect) bool { return covered(r) < 0 })
 			if free && (!found || p.distance(swept, r) < p.distance(place, r)) {
 				place, found = swept, true
@@ -310,7 +311,6 @@ func (p *sketch) defect(kind diagram.DefectKind, ids ...string) {
 
 // components places the dots, and each pipeline below the dot of its component.
 func (p *sketch) components(ctx context.Context) error {
-	dot := diagram.Size{Width: p.dot, Height: p.dot}
 	for _, c := range p.Components {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -325,8 +325,15 @@ func (p *sketch) components(ctx context.Context) error {
 			at.Y = min(at.Y, p.area.Y+p.area.Height-p.pipeline.Height)
 			at.X = p.variants(c, at.Y)
 		}
-		e := end{id: c.ID, evolvesTo: c.EvolvesTo, at: p.settle(c.ID, around(at, dot), anywhere), texts: p.write(c)}
-		p.scene.Boxes = append(p.scene.Boxes, diagram.Box{ID: c.ID, Layer: dotLayer, Shape: diagram.StartDot, Rect: e.at})
+		shape, diameter := diagram.StartDot, p.dot
+		if !p.cells && len(c.Pipeline) > 0 {
+			shape = diagram.Rectangle
+		} else if !p.cells && c.Sourcing != Unstated {
+			shape, diameter = diagram.EndDot, p.dot+p.dot/2
+		}
+		dot := diagram.Size{Width: diameter, Height: diameter}
+		e := end{id: c.ID, evolvesTo: c.EvolvesTo, at: p.settle(c.ID, around(at, dot), anywhere, false), texts: p.write(c)}
+		p.scene.Boxes = append(p.scene.Boxes, diagram.Box{ID: c.ID, Layer: dotLayer, Shape: shape, Rect: e.at})
 		p.add(e)
 	}
 	return nil
@@ -343,7 +350,7 @@ func (p *sketch) variants(c Component, top int) int {
 	id := p.id("pipeline " + c.ID)
 	for _, v := range c.Pipeline {
 		wanted := around(diagram.Point{X: p.x(v.Evolution), Y: top + p.pipeline.Height/2}, diagram.Size{Width: p.dot, Height: p.dot})
-		at := p.settle(v.ID, wanted, rightLeft)
+		at := p.settle(v.ID, wanted, rightLeft, false)
 		left, right = min(left, at.X), max(right, at.X+at.Width)
 		p.scene.Boxes = append(p.scene.Boxes, diagram.Box{ID: v.ID, Parent: id, Layer: dotLayer, Shape: diagram.StartDot, Rect: at})
 		p.add(end{id: v.ID, evolvesTo: v.EvolvesTo, at: at, texts: p.write(Component{Label: v.Label})})
@@ -401,7 +408,7 @@ func (p *sketch) sign(id string, shape diagram.Shape, text string, role diagram.
 		box.Width = max(box.Width, box.Height)
 		box.Height = box.Width
 	}
-	r := p.settle(id, around(at, box), anywhere)
+	r := p.settle(id, around(at, box), anywhere, true)
 	p.scene.Boxes = append(p.scene.Boxes, diagram.Box{ID: id, Layer: dotLayer, Shape: shape, Rect: r})
 	p.text(id, lines, role, around(centre(r), size))
 	return r
@@ -422,7 +429,7 @@ func (p *sketch) evolutions(ctx context.Context) error {
 			ways = []diagram.Point{{X: -1}, {X: 1}}
 		}
 		id := p.id(e.id + " evolved")
-		at := p.settle(id, around(diagram.Point{X: x, Y: from.Y}, diagram.Size{Width: p.dot, Height: p.dot}), ways)
+		at := p.settle(id, around(diagram.Point{X: x, Y: from.Y}, diagram.Size{Width: p.dot, Height: p.dot}), ways, false)
 		p.scene.Boxes = append(p.scene.Boxes, diagram.Box{ID: id, Layer: dotLayer, Shape: diagram.Circle, Rect: at})
 		if p.cells {
 			p.text(id, []string{"o"}, diagram.LabelText, at)
@@ -450,11 +457,7 @@ func (p *sketch) signs(ctx context.Context) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		arrow := ">> "
-		if f.Effect == Slows {
-			arrow = "<< "
-		}
-		p.sign(p.id(fmt.Sprint("force ", i+1)), diagram.Hexagon, arrow+f.Name, diagram.LabelText, p.at(f.At))
+		p.force(p.id(fmt.Sprint("force ", i+1)), f)
 	}
 	for i, n := range p.Notes {
 		if err := ctx.Err(); err != nil {
@@ -463,6 +466,39 @@ func (p *sketch) signs(ctx context.Context) error {
 		p.sign(p.id(fmt.Sprint("note ", i+1)), diagram.Note, n.Text, diagram.MutedText, p.at(n.At))
 	}
 	return nil
+}
+
+func (p *sketch) force(id string, f Force) {
+	if p.cells {
+		arrow := ">> "
+		if f.Effect == Slows {
+			arrow = "<< "
+		}
+		p.sign(id, diagram.PlainText, arrow+f.Name, diagram.LabelText, p.at(f.At))
+		return
+	}
+	lines, size := lettering.WrapToSize(p.Medium, f.Name, p.widest, diagram.LabelText)
+	head, overhang := 2*p.padding.Width, 2*p.padding.Height
+	box := diagram.Size{Width: size.Width + 2*p.padding.Width + head, Height: size.Height + 2*(p.padding.Height+overhang)}
+	r := p.settle(id, around(p.at(f.At), box), anywhere, true)
+	tail, tip, shoulder := r.X, r.X+r.Width, r.X+r.Width-head
+	series := 1
+	if f.Effect == Slows {
+		tail, tip, shoulder = tip, tail, r.X+head
+		series = 8
+	}
+	top, bottom := r.Y+overhang, r.Y+r.Height-overhang
+	style := diagram.Style{Series: series, Tint: true}
+	p.scene.Areas = append(p.scene.Areas, diagram.Area{Layer: dotLayer, Style: style, Start: diagram.Point{X: tail, Y: top}, Edges: []diagram.AreaEdge{
+		{To: diagram.Point{X: shoulder, Y: top}},
+		{To: diagram.Point{X: shoulder, Y: r.Y}},
+		{To: diagram.Point{X: tip, Y: centre(r).Y}},
+		{To: diagram.Point{X: shoulder, Y: r.Y + r.Height}},
+		{To: diagram.Point{X: shoulder, Y: bottom}},
+		{To: diagram.Point{X: tail, Y: bottom}},
+	}})
+	p.scene.Boxes = append(p.scene.Boxes, diagram.Box{ID: id, Layer: dotLayer, Shape: diagram.AreaLabel, Rect: r, Style: style})
+	p.text(id, lines, diagram.LabelText, around(diagram.Point{X: (tail + shoulder) / 2, Y: centre(r).Y}, size))
 }
 
 // links draws the links, and then every label where it covers least.
